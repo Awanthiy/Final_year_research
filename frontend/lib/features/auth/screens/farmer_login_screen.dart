@@ -1,0 +1,441 @@
+import 'dart:ui';
+import 'package:flutter/material.dart';
+import 'otp_login_screen.dart';
+import 'register_screen.dart';
+
+
+
+class FarmerLoginScreen extends StatefulWidget {
+  const FarmerLoginScreen({super.key});
+
+  @override
+  State<FarmerLoginScreen> createState() => _FarmerLoginScreenState();
+}
+
+class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
+
+  // FIXED: Controls whether we are in Password or OTP layout mode
+  bool passwordLogin = true; 
+  // FIXED: Controls the interactive state of the checkbox
+  bool rememberMe = true; 
+  // FIXED: Controls password visibility toggling
+  bool obscurePassword = true; 
+
+  @override
+  Widget build(BuildContext context) {
+
+    final size = MediaQuery.of(context).size;
+
+    return Scaffold(
+      body: Stack(
+        children: [
+
+          /// Background
+          SizedBox(
+            height: size.height,
+            width: size.width,
+            child: Image.asset(
+              "assets/images/login.png",
+              fit: BoxFit.cover,
+            ),
+          ),
+
+          /// Dark Overlay
+          Container(
+            color: Colors.black.withOpacity(.35),
+          ),
+
+          SafeArea(
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 18,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+
+                    /// Top Row
+                    Row(
+                      mainAxisAlignment:
+                          MainAxisAlignment.spaceBetween,
+                      children: [
+
+                        InkWell(
+                          borderRadius:
+                              BorderRadius.circular(50),
+                          onTap: () {
+                            Navigator.pop(context);
+                          },
+                          child: Container(
+                            padding:
+                                const EdgeInsets.all(8),
+                            decoration: const BoxDecoration(
+                              color: Colors.white24,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.arrow_back_ios_new,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                          ),
+                        ),
+
+                        const Row(
+                          children: [
+                            Icon(
+                              Icons.language,
+                              color: Colors.white,
+                              size: 18,
+                            ),
+                            SizedBox(width: 6),
+                            Text(
+                              "English",
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 15,
+                                fontWeight:
+                                    FontWeight.w500,
+                              ),
+                            )
+                          ],
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 45),
+
+                    /// Welcome Text
+                    const Text(
+                      "Welcome Back!",
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 34,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+
+                    const SizedBox(height: 8),
+
+                    const Text(
+                      "Login to continue to your account",
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 16,
+                      ),
+                    ),
+
+                    const SizedBox(height: 30),
+
+                    /// Login Tabs
+                    Container(
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius:
+                            BorderRadius.circular(16),
+                      ),
+                      child: Row(
+                        children: [
+
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () {
+                                // FIXED: Toggles layout to Password Mode instead of instantly routing away
+                                setState(() {
+                                  passwordLogin = true;
+                                });
+                              },
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 250),
+                                decoration: BoxDecoration(
+                                  // FIXED: Active color toggles smoothly matching your design logic
+                                  color: passwordLogin
+                                      ? const Color(0xff0B6B2D)
+                                      : Colors.white,
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    "Password", // FIXED: Was labeled "OTP Login"
+                                    style: TextStyle(
+                                      color: passwordLogin
+                                          ? Colors.white
+                                          : Colors.black87,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () {
+                                setState(() {
+                                  passwordLogin = false;
+                                });
+                              },
+                              child: AnimatedContainer(
+                                duration: const Duration(
+                                    milliseconds: 250),
+                                decoration: BoxDecoration(
+                                  color: !passwordLogin
+                                      ? const Color(
+                                          0xff0B6B2D)
+                                      : Colors.white,
+                                  borderRadius:
+                                      BorderRadius.circular(
+                                          16),
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    "OTP Login",
+                                    style: TextStyle(
+                                      color:
+                                          !passwordLogin
+                                              ? Colors.white
+                                              : Colors.black87,
+                                      fontWeight:
+                                          FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 25),
+
+                    /// Glass Card
+                    ClipRRect(
+                      borderRadius:
+                          BorderRadius.circular(26),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(
+                          sigmaX: 18,
+                          sigmaY: 18,
+                        ),
+                        child: Container(
+                          padding:
+                              const EdgeInsets.all(24),
+                          decoration: BoxDecoration(
+                            color:
+                                Colors.white.withOpacity(.82),
+                            borderRadius:
+                                BorderRadius.circular(26),
+                            border: Border.all(
+                              color: Colors.white54,
+                            ),
+                          ),
+
+                          child: Column(
+                            children: [
+
+                              TextFormField(
+                                keyboardType: TextInputType.phone,
+                                decoration: InputDecoration(
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  hintText: "Phone Number",
+                                  hintStyle: const TextStyle(
+                                    color: Colors.grey,
+                                    fontSize: 14,
+                                  ),
+                                  prefixIcon: const Icon(
+                                    Icons.person_outline,
+                                    color: Colors.black54,
+                                  ),
+                                  suffixIcon: const Icon(
+                                    Icons.call,
+                                    color: Colors.black54,
+                                  ),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(15),
+                                    borderSide: BorderSide.none,
+                                  ),
+                                ),
+                              ),
+
+                              const SizedBox(height: 18),
+
+                              // FIXED: Dynamically hides the password layout block if "OTP Login" is selected
+                              if (passwordLogin) ...[
+                                TextFormField(
+                                  obscureText: obscurePassword, // FIXED: Controlled by state
+                                  decoration: InputDecoration(
+                                    filled: true,
+                                    fillColor: Colors.white,
+                                    hintText: "Password",
+                                    hintStyle: const TextStyle(
+                                      color: Colors.grey,
+                                      fontSize: 14,
+                                    ),
+                                    prefixIcon: const Icon(
+                                      Icons.lock_outline,
+                                      color: Colors.black54,
+                                    ),
+                                    suffixIcon: IconButton(
+                                      // FIXED: Wrapped icon in an IconButton to make it clickable
+                                      icon: Icon(
+                                        obscurePassword 
+                                            ? Icons.visibility_off_outlined 
+                                            : Icons.visibility_outlined,
+                                        color: Colors.black54,
+                                      ),
+                                      onPressed: () {
+                                        setState(() {
+                                          obscurePassword = !obscurePassword;
+                                        });
+                                      },
+                                    ),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(15),
+                                      borderSide: BorderSide.none,
+                                    ),
+                                  ),
+                                ),
+
+                                const SizedBox(height: 18),
+
+                                Row(
+                                  children: [
+                                    Checkbox(
+                                      value: rememberMe, // FIXED: Controlled by state
+                                      activeColor: const Color(0xff0B6B2D),
+                                      onChanged: (value) {
+                                        setState(() {
+                                          rememberMe = value ?? false;
+                                        });
+                                      },
+                                    ),
+
+                                    const Text(
+                                      "Remember Me",
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+
+                                    const Spacer(),
+
+                                    TextButton(
+                                      onPressed: () {},
+                                      child: const Text(
+                                        "Forgot Password?",
+                                        style: TextStyle(
+                                          color: Color(0xff0B6B2D),
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+
+                              const SizedBox(height: 15),
+
+                              SizedBox(
+                                width: double.infinity,
+                                height: 55,
+                                child: ElevatedButton(
+                                  onPressed: () {
+                                    if (passwordLogin) {
+                                      // TODO: Run normal sign-in logic
+                                    } else {
+                                      // FIXED: Routely triggers when explicit OTP context is chosen 
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) => const OtpLoginScreen(),
+                                        ),
+                                      );
+                                    }
+                                  },
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xff0B6B2D),
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(15),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    passwordLogin ? "Login" : "Continue with OTP", // FIXED: Adjusts to layout
+                                    style: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ),
+
+                              const SizedBox(height: 22),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 25),
+
+                    Center(
+                      child: RichText(
+                        textAlign: TextAlign.center,
+                        text: TextSpan(
+                          style: const TextStyle(
+                            fontSize: 15,
+                          ),
+                          children: [
+                            const TextSpan(
+                              text: "Don't have an account? ",
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            WidgetSpan(
+                              alignment: PlaceholderAlignment.middle,
+                              child: InkWell(
+                                onTap: () {
+  Navigator.push(
+    context,
+    MaterialPageRoute(builder: (context) => const RegisterScreen()),
+  );
+},
+                                child: const Padding(
+                                  padding: EdgeInsets.only(left: 2),
+                                  child: Text(
+                                    "Register Here",
+                                    style: TextStyle(
+                                      color: Color(0xFF4CAF50),
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.bold,
+                                      decoration: TextDecoration.underline,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 20),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
