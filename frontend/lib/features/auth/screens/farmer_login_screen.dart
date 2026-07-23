@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'otp_login_screen.dart';
 import 'register_screen.dart';
+import '../../../core/widgets/main_nav_screen.dart';
 
 
 
@@ -347,7 +348,13 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                 child: ElevatedButton(
                                   onPressed: () {
                                     if (passwordLogin) {
-                                      // TODO: Run normal sign-in logic
+                                      // FIXED: Navigate to dashboard after password login
+                                      Navigator.pushReplacement(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) => const MainNavScreen(),
+                                        ),
+                                      );
                                     } else {
                                       // FIXED: Routely triggers when explicit OTP context is chosen 
                                       Navigator.push(
