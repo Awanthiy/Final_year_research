@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import 'otp_login_screen.dart';
 import 'register_screen.dart';
 import '../../../core/widgets/main_nav_screen.dart';
-
-
+import '../../../core/services/auth_service.dart'; // NEW: import auth service
 
 class FarmerLoginScreen extends StatefulWidget {
   const FarmerLoginScreen({super.key});
@@ -14,24 +13,73 @@ class FarmerLoginScreen extends StatefulWidget {
 }
 
 class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
+  bool passwordLogin = true;
+  bool rememberMe = true;
+  bool obscurePassword = true;
 
-  // FIXED: Controls whether we are in Password or OTP layout mode
-  bool passwordLogin = true; 
-  // FIXED: Controls the interactive state of the checkbox
-  bool rememberMe = true; 
-  // FIXED: Controls password visibility toggling
-  bool obscurePassword = true; 
+  // NEW: controllers to capture text field input
+  final TextEditingController phoneController = TextEditingController();
+  final TextEditingController passwordController = TextEditingController();
+
+  // NEW: loading state for the button
+  bool isLoading = false;
+
+  // NEW: handles the login button press
+  Future<void> _handleLogin() async {
+    final phone = phoneController.text.trim();
+    final password = passwordController.text.trim();
+
+    if (phone.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please enter phone number and password")),
+      );
+      return;
+    }
+
+    setState(() {
+      isLoading = true;
+    });
+
+    final result = await AuthService.loginWithPassword(
+      phoneNumber: phone,
+      password: password,
+    );
+
+    setState(() {
+      isLoading = false;
+    });
+
+    if (!mounted) return;
+
+    if (result['success'] == true) {
+      // TODO: save result['token'] using shared_preferences later
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const MainNavScreen(),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result['message'] ?? 'Login failed')),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    phoneController.dispose();
+    passwordController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-
     final size = MediaQuery.of(context).size;
 
     return Scaffold(
       body: Stack(
         children: [
-
-          /// Background
           SizedBox(
             height: size.height,
             width: size.width,
@@ -40,12 +88,9 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
               fit: BoxFit.cover,
             ),
           ),
-
-          /// Dark Overlay
           Container(
             color: Colors.black.withOpacity(.35),
           ),
-
           SafeArea(
             child: SingleChildScrollView(
               child: Padding(
@@ -56,22 +101,16 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-
-                    /// Top Row
                     Row(
-                      mainAxisAlignment:
-                          MainAxisAlignment.spaceBetween,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-
                         InkWell(
-                          borderRadius:
-                              BorderRadius.circular(50),
+                          borderRadius: BorderRadius.circular(50),
                           onTap: () {
                             Navigator.pop(context);
                           },
                           child: Container(
-                            padding:
-                                const EdgeInsets.all(8),
+                            padding: const EdgeInsets.all(8),
                             decoration: const BoxDecoration(
                               color: Colors.white24,
                               shape: BoxShape.circle,
@@ -83,7 +122,6 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                             ),
                           ),
                         ),
-
                         const Row(
                           children: [
                             Icon(
@@ -97,8 +135,7 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 15,
-                                fontWeight:
-                                    FontWeight.w500,
+                                fontWeight: FontWeight.w500,
                               ),
                             )
                           ],
@@ -108,7 +145,6 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
 
                     const SizedBox(height: 45),
 
-                    /// Welcome Text
                     const Text(
                       "Welcome Back!",
                       style: TextStyle(
@@ -130,21 +166,17 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
 
                     const SizedBox(height: 30),
 
-                    /// Login Tabs
                     Container(
                       height: 56,
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius:
-                            BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(16),
                       ),
                       child: Row(
                         children: [
-
                           Expanded(
                             child: GestureDetector(
                               onTap: () {
-                                // FIXED: Toggles layout to Password Mode instead of instantly routing away
                                 setState(() {
                                   passwordLogin = true;
                                 });
@@ -152,7 +184,6 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                               child: AnimatedContainer(
                                 duration: const Duration(milliseconds: 250),
                                 decoration: BoxDecoration(
-                                  // FIXED: Active color toggles smoothly matching your design logic
                                   color: passwordLogin
                                       ? const Color(0xff0B6B2D)
                                       : Colors.white,
@@ -160,7 +191,7 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                 ),
                                 child: Center(
                                   child: Text(
-                                    "Password", // FIXED: Was labeled "OTP Login"
+                                    "Password",
                                     style: TextStyle(
                                       color: passwordLogin
                                           ? Colors.white
@@ -172,7 +203,6 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                               ),
                             ),
                           ),
-
                           Expanded(
                             child: GestureDetector(
                               onTap: () {
@@ -181,27 +211,21 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                 });
                               },
                               child: AnimatedContainer(
-                                duration: const Duration(
-                                    milliseconds: 250),
+                                duration: const Duration(milliseconds: 250),
                                 decoration: BoxDecoration(
                                   color: !passwordLogin
-                                      ? const Color(
-                                          0xff0B6B2D)
+                                      ? const Color(0xff0B6B2D)
                                       : Colors.white,
-                                  borderRadius:
-                                      BorderRadius.circular(
-                                          16),
+                                  borderRadius: BorderRadius.circular(16),
                                 ),
                                 child: Center(
                                   child: Text(
                                     "OTP Login",
                                     style: TextStyle(
-                                      color:
-                                          !passwordLogin
-                                              ? Colors.white
-                                              : Colors.black87,
-                                      fontWeight:
-                                          FontWeight.w600,
+                                      color: !passwordLogin
+                                          ? Colors.white
+                                          : Colors.black87,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ),
@@ -214,32 +238,22 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
 
                     const SizedBox(height: 25),
 
-                    /// Glass Card
                     ClipRRect(
-                      borderRadius:
-                          BorderRadius.circular(26),
+                      borderRadius: BorderRadius.circular(26),
                       child: BackdropFilter(
-                        filter: ImageFilter.blur(
-                          sigmaX: 18,
-                          sigmaY: 18,
-                        ),
+                        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
                         child: Container(
-                          padding:
-                              const EdgeInsets.all(24),
+                          padding: const EdgeInsets.all(24),
                           decoration: BoxDecoration(
-                            color:
-                                Colors.white.withOpacity(.82),
-                            borderRadius:
-                                BorderRadius.circular(26),
-                            border: Border.all(
-                              color: Colors.white54,
-                            ),
+                            color: Colors.white.withOpacity(.82),
+                            borderRadius: BorderRadius.circular(26),
+                            border: Border.all(color: Colors.white54),
                           ),
-
                           child: Column(
                             children: [
-
+                              // UPDATED: added controller
                               TextFormField(
+                                controller: phoneController,
                                 keyboardType: TextInputType.phone,
                                 decoration: InputDecoration(
                                   filled: true,
@@ -266,10 +280,11 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
 
                               const SizedBox(height: 18),
 
-                              // FIXED: Dynamically hides the password layout block if "OTP Login" is selected
                               if (passwordLogin) ...[
+                                // UPDATED: added controller
                                 TextFormField(
-                                  obscureText: obscurePassword, // FIXED: Controlled by state
+                                  controller: passwordController,
+                                  obscureText: obscurePassword,
                                   decoration: InputDecoration(
                                     filled: true,
                                     fillColor: Colors.white,
@@ -283,10 +298,9 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                       color: Colors.black54,
                                     ),
                                     suffixIcon: IconButton(
-                                      // FIXED: Wrapped icon in an IconButton to make it clickable
                                       icon: Icon(
-                                        obscurePassword 
-                                            ? Icons.visibility_off_outlined 
+                                        obscurePassword
+                                            ? Icons.visibility_off_outlined
                                             : Icons.visibility_outlined,
                                         color: Colors.black54,
                                       ),
@@ -308,7 +322,7 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                 Row(
                                   children: [
                                     Checkbox(
-                                      value: rememberMe, // FIXED: Controlled by state
+                                      value: rememberMe,
                                       activeColor: const Color(0xff0B6B2D),
                                       onChanged: (value) {
                                         setState(() {
@@ -316,16 +330,11 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                         });
                                       },
                                     ),
-
                                     const Text(
                                       "Remember Me",
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w500,
-                                      ),
+                                      style: TextStyle(fontWeight: FontWeight.w500),
                                     ),
-
                                     const Spacer(),
-
                                     TextButton(
                                       onPressed: () {},
                                       child: const Text(
@@ -342,29 +351,25 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
 
                               const SizedBox(height: 15),
 
+                              // UPDATED: button now shows loading spinner + calls _handleLogin
                               SizedBox(
                                 width: double.infinity,
                                 height: 55,
                                 child: ElevatedButton(
-                                  onPressed: () {
-                                    if (passwordLogin) {
-                                      // FIXED: Navigate to dashboard after password login
-                                      Navigator.pushReplacement(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (context) => const MainNavScreen(),
-                                        ),
-                                      );
-                                    } else {
-                                      // FIXED: Routely triggers when explicit OTP context is chosen 
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (context) => const OtpLoginScreen(),
-                                        ),
-                                      );
-                                    }
-                                  },
+                                  onPressed: isLoading
+                                      ? null
+                                      : () {
+                                          if (passwordLogin) {
+                                            _handleLogin();
+                                          } else {
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                builder: (context) => const OtpLoginScreen(),
+                                              ),
+                                            );
+                                          }
+                                        },
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: const Color(0xff0B6B2D),
                                     elevation: 0,
@@ -372,14 +377,23 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                       borderRadius: BorderRadius.circular(15),
                                     ),
                                   ),
-                                  child: Text(
-                                    passwordLogin ? "Login" : "Continue with OTP", // FIXED: Adjusts to layout
-                                    style: const TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.white,
-                                    ),
-                                  ),
+                                  child: isLoading
+                                      ? const SizedBox(
+                                          height: 22,
+                                          width: 22,
+                                          child: CircularProgressIndicator(
+                                            color: Colors.white,
+                                            strokeWidth: 2.5,
+                                          ),
+                                        )
+                                      : Text(
+                                          passwordLogin ? "Login" : "Continue with OTP",
+                                          style: const TextStyle(
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.white,
+                                          ),
+                                        ),
                                 ),
                               ),
 
@@ -396,9 +410,7 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                       child: RichText(
                         textAlign: TextAlign.center,
                         text: TextSpan(
-                          style: const TextStyle(
-                            fontSize: 15,
-                          ),
+                          style: const TextStyle(fontSize: 15),
                           children: [
                             const TextSpan(
                               text: "Don't have an account? ",
@@ -411,11 +423,11 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                               alignment: PlaceholderAlignment.middle,
                               child: InkWell(
                                 onTap: () {
-  Navigator.push(
-    context,
-    MaterialPageRoute(builder: (context) => const RegisterScreen()),
-  );
-},
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(builder: (context) => const RegisterScreen()),
+                                  );
+                                },
                                 child: const Padding(
                                   padding: EdgeInsets.only(left: 2),
                                   child: Text(
