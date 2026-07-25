@@ -3,7 +3,7 @@ import '../constants/app_colors.dart';
 import '../../features/dashboard/screens/home_screen.dart';
 import '../../features/dashboard/screens/passbook_screen.dart';
 import '../../features/dashboard/screens/history_screen.dart';
-import '../../features/dashboard/screens/payment_screen.dart';
+import '../../features/dashboard/screens/notification_screen.dart';
 import '../../features/dashboard/screens/profile_screen.dart';
 
 class MainNavScreen extends StatefulWidget {
@@ -20,7 +20,7 @@ class _MainNavScreenState extends State<MainNavScreen> {
     HomeScreen(),
     PassbookScreen(),
     HistoryScreen(),
-    PaymentScreen(),
+    NotificationScreen(),
     ProfileScreen(),
   ];
 
@@ -55,7 +55,7 @@ class _MainNavScreenState extends State<MainNavScreen> {
             label: '',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.account_balance_wallet_rounded),
+            icon: Icon(Icons.notifications_rounded),
             label: '',
           ),
           BottomNavigationBarItem(
