@@ -5,80 +5,60 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const primaryGreen = Color(0xFF0C5E33);
-    const cardBgColor = Color(0xFFF2F7F4);
+    const primaryGreen = Color(0xFF1E7A3F);
+    const darkGreen = Color(0xFF0C5E33);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFAFAFA),
+      backgroundColor: const Color(0xFFF7F9F8),
       body: SafeArea(
+        bottom: false,
         child: SingleChildScrollView(
+          padding: const EdgeInsets.only(bottom: 24),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header Stack
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  // Green Header Banner
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 80), 
-                    decoration: const BoxDecoration(
-                      color: primaryGreen,
-                      borderRadius: BorderRadius.only(
-                        bottomLeft: Radius.circular(24),
-                        bottomRight: Radius.circular(24),
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildTopBar(context),
-                        const SizedBox(height: 12),
-                        _buildHeaderGreeting(),
-                      ],
-                    ),
-                  ),
+              // Header with greeting + earnings card
+              _buildHeader(darkGreen, primaryGreen),
 
-                  // Overlapping Weather Card
-                  Positioned(
-                    left: 16,
-                    right: 16,
-                    bottom: -55,
-                    child: _buildWeatherCard(),
-                  ),
-                ],
-              ),
+              const SizedBox(height: 16),
 
-              const SizedBox(height: 65),
-
-              // Dashboard Content
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildStatsRow(cardBgColor, primaryGreen),
+                    _buildStatsGrid(primaryGreen),
                     const SizedBox(height: 20),
-                    _buildOverviewHeader(primaryGreen),
-                    const SizedBox(height: 10),
-                    _buildCollectionChartCard(primaryGreen),
+                    _buildMonthlyEarningsCard(primaryGreen),
                     const SizedBox(height: 20),
-                    _buildRecentCollectionsTitle(primaryGreen),
+                    _buildEarningsHistoryHeader(primaryGreen),
                     const SizedBox(height: 10),
-                    _buildRecentCollectionItem(
-                      date: 'May 12, 2024',
+                    _buildHistoryItem(
+                      icon: Icons.eco,
+                      date: 'May 16, 2024',
+                      subtitle: 'Green Leaf Collection',
                       weight: '120 kg',
-                      amount: 'LKR 48,600',
-                      status: 'Paid',
-                      statusColor: const Color(0xFF2E7D32),
+                      amount: '+ LKR 48,600',
+                      primaryGreen: primaryGreen,
                     ),
-                    _buildRecentCollectionItem(
-                      date: 'May 10, 2024',
+                    _buildHistoryItem(
+                      icon: Icons.eco,
+                      date: 'May 15, 2024',
+                      subtitle: 'Green Leaf Collection',
                       weight: '95 kg',
-                      amount: 'LKR 38,475',
-                      status: 'Paid',
-                      statusColor: const Color(0xFF2E7D32),
+                      amount: '+ LKR 38,475',
+                      primaryGreen: primaryGreen,
                     ),
+                    _buildHistoryItem(
+                      icon: Icons.eco,
+                      date: 'May 10, 2024',
+                      subtitle: 'Green Leaf Collection',
+                      weight: '80 kg',
+                      amount: '+ LKR 32,400',
+                      primaryGreen: primaryGreen,
+                    ),
+                    const SizedBox(height: 16),
+                    _buildSummaryStrip(primaryGreen),
                   ],
                 ),
               ),
@@ -89,28 +69,77 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  // ---------- Top Bar (Only Back Arrow) ----------
-  Widget _buildTopBar(BuildContext context) {
-    return Row(
-      children: [
-        IconButton(
-          constraints: const BoxConstraints(),
-          padding: EdgeInsets.zero,
-          onPressed: () {
-            // Navigator.pop(context);
-          },
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            color: Colors.white,
-            size: 20,
-          ),
+  // ---------------- Header ----------------
+  Widget _buildHeader(Color darkGreen, Color primaryGreen) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [darkGreen, primaryGreen],
         ),
-      ],
+        borderRadius: const BorderRadius.only(
+          bottomLeft: Radius.circular(28),
+          bottomRight: Radius.circular(28),
+        ),
+      ),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // Full-width background image
+          Positioned.fill(
+            child: ClipRRect(
+              borderRadius: const BorderRadius.only(
+                bottomLeft: Radius.circular(28),
+                bottomRight: Radius.circular(28),
+              ),
+              child: Image.asset(
+                'assets/images/home.png',
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) => Container(color: darkGreen),
+              ),
+            ),
+          ),
+          // Smooth scrim so the text stays readable, fading out towards the right
+          Positioned.fill(
+            child: ClipRRect(
+              borderRadius: const BorderRadius.only(
+                bottomLeft: Radius.circular(28),
+                bottomRight: Radius.circular(28),
+              ),
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [
+                      darkGreen,
+                      darkGreen,
+                      darkGreen.withOpacity(0.35),
+                    ],
+                    stops: const [0.0, 0.42, 1.0],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildTopBar(),
+              const SizedBox(height: 18),
+              _buildEarningsCard(),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
-  // ---------- Greeting Row ----------
-  Widget _buildHeaderGreeting() {
+  // ---------- Top Bar (Greeting + Notification + Avatar) ----------
+  Widget _buildTopBar() {
     return Row(
       children: [
         Expanded(
@@ -122,19 +151,19 @@ class HomeScreen extends StatelessWidget {
                   Text(
                     'Good Morning,',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 13,
                       color: Colors.white.withOpacity(0.9),
                     ),
                   ),
                   const SizedBox(width: 4),
-                  const Text('🍃', style: TextStyle(fontSize: 12)),
+                  const Text('🍃', style: TextStyle(fontSize: 13)),
                 ],
               ),
               const SizedBox(height: 2),
               const Text(
                 'Kamal Perera',
                 style: TextStyle(
-                  fontSize: 18,
+                  fontSize: 20,
                   fontWeight: FontWeight.bold,
                   color: Colors.white,
                 ),
@@ -143,22 +172,23 @@ class HomeScreen extends StatelessWidget {
           ),
         ),
         Stack(
+          clipBehavior: Clip.none,
           children: [
-            const Icon(Icons.notifications_none, color: Colors.white, size: 28),
+            const Icon(Icons.notifications_none, color: Colors.white, size: 26),
             Positioned(
-              right: 0,
-              top: 0,
+              right: -1,
+              top: -1,
               child: Container(
                 padding: const EdgeInsets.all(3),
                 decoration: const BoxDecoration(
-                  color: Colors.red,
+                  color: Colors.redAccent,
                   shape: BoxShape.circle,
                 ),
                 child: const Text(
                   '3',
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 9,
+                    fontSize: 8,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -166,281 +196,176 @@ class HomeScreen extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 14),
         const CircleAvatar(
-          radius: 20,
+          radius: 19,
+          backgroundColor: Colors.white,
           backgroundImage: NetworkImage('https://i.pravatar.cc/150?img=12'),
         ),
       ],
     );
   }
 
-  // ---------- Weather Card ----------
-  Widget _buildWeatherCard() {
+  // ---------- Total Earnings Card ----------
+  Widget _buildEarningsCard() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.08),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          const _WeatherIcon(size: 46),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text(
-                      '24',
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF1B1B1B),
-                      ),
-                    ),
-                    Text(
-                      '°C',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF1B1B1B),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 1),
-                const Text(
-                  'Partly Cloudy',
-                  style: TextStyle(fontSize: 12, color: Colors.black87),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Nuwara Eliya',
-                  style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-                ),
-              ],
-            ),
-          ),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _weatherStatTile('Humidity', '78%'),
-              const SizedBox(height: 6),
-              _weatherStatTile('Rain Chance', '10%'),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _weatherStatTile(String title, String val) {
-    return Container(
-      width: 95,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF7F8FA),
-        borderRadius: BorderRadius.circular(8),
+        color: Colors.white.withOpacity(0.12),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white.withOpacity(0.25)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            title,
-            style: TextStyle(fontSize: 10, color: Colors.grey.shade600),
+            'Total Earnings',
+            style: TextStyle(fontSize: 12, color: Colors.white.withOpacity(0.9)),
           ),
-          const SizedBox(height: 2),
-          Text(
-            val,
-            style: const TextStyle(
-              fontSize: 12,
+          const SizedBox(height: 4),
+          const Text(
+            'LKR 48,600',
+            style: TextStyle(
+              fontSize: 30,
               fontWeight: FontWeight.bold,
-              color: Colors.black87,
+              color: Colors.white,
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  // ---------- Highlighted 3 Stat Cards Row ----------
-  Widget _buildStatsRow(Color cardBg, Color primaryGreen) {
-    return Row(
-      children: [
-        Expanded(
-          child: _statCard(
-            title: "Today's Collection",
-            value: '120',
-            unit: 'kg',
-            tag: 'Green Leaf',
-            cardBg: cardBg,
-            primaryGreen: primaryGreen,
+          const SizedBox(height: 4),
+          Text(
+            "Great work! You're making a difference 🌱",
+            style: TextStyle(fontSize: 11.5, color: Colors.white.withOpacity(0.9)),
           ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _statCard(
-            title: 'Monthly Income',
-            value: '48,650',
-            unit: 'LKR',
-            cardBg: cardBg,
-            primaryGreen: primaryGreen,
-            unitAbove: true,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _statCard(
-            title: 'Avg. Price / kg',
-            value: '405',
-            unit: 'LKR',
-            cardBg: cardBg,
-            primaryGreen: primaryGreen,
-            unitAbove: true,
-            hasTagIcon: true,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _statCard({
-    required String title,
-    required String value,
-    required String unit,
-    required Color cardBg,
-    required Color primaryGreen,
-    String? tag,
-    bool unitAbove = false,
-    bool hasTagIcon = false,
-  }) {
-    return Container(
-      height: 108,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: primaryGreen.withOpacity(0.18), width: 1),
-      ),
-      child: Stack(
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          const SizedBox(height: 14),
+          Row(
             children: [
-              Text(
-                title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF1E293B),
-                  height: 1.1,
+              Expanded(
+                child: _earningsChip(
+                  icon: Icons.eco_outlined,
+                  label: 'Green Leaf Collected',
+                  value: '120 kg',
                 ),
               ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (unitAbove)
-                    Text(
-                      unit,
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.grey.shade700,
-                      ),
-                    ),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Text(
-                        value,
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: primaryGreen,
-                        ),
-                      ),
-                      if (!unitAbove) ...[
-                        const SizedBox(width: 3),
-                        Text(
-                          unit,
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.grey.shade700,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
+              const SizedBox(width: 10),
+              Expanded(
+                child: _earningsChip(
+                  icon: Icons.sell_outlined,
+                  label: 'Avg. Price / kg',
+                  value: 'LKR 405',
+                ),
               ),
-              if (tag != null)
-                Text(
-                  tag,
-                  style: TextStyle(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.bold,
-                    color: primaryGreen,
-                  ),
-                )
-              else
-                const SizedBox(height: 12),
             ],
           ),
-          if (tag != null || hasTagIcon)
-            Positioned(
-              right: 0,
-              bottom: 0,
-              child: Icon(
-                Icons.local_offer_outlined,
-                size: 14,
-                color: primaryGreen.withOpacity(0.7),
-              ),
-            ),
         ],
       ),
     );
   }
 
-  // ---------- Overview Header ----------
-  Widget _buildOverviewHeader(Color primaryGreen) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  Widget _earningsChip({
+    required IconData icon,
+    required String label,
+    required String value,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.14),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.2),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 14, color: Colors.white),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 9.5, color: Colors.white.withOpacity(0.85)),
+                ),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---------------- Stats Grid (2x2) ----------------
+  Widget _buildStatsGrid(Color primaryGreen) {
+    return Column(
       children: [
-        const Text(
-          'This Month Collection',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-        ),
         Row(
           children: [
-            Text(
-              '+22.5%',
-              style: TextStyle(
-                color: primaryGreen,
-                fontWeight: FontWeight.bold,
-                fontSize: 12,
+            Expanded(
+              child: _statCard(
+                icon: Icons.calendar_month,
+                iconBg: const Color(0xFFE7F5EC),
+                iconColor: primaryGreen,
+                title: 'This Month Earnings',
+                value: 'LKR 48,600',
+                subtitle: 'May 2024',
+                trendUp: true,
               ),
             ),
-            Text(
-              ' vs last month',
-              style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _statCard(
+                icon: Icons.receipt_long,
+                iconBg: const Color(0xFFE7F5EC),
+                iconColor: primaryGreen,
+                title: 'Total Earnings',
+                value: 'LKR 256,300',
+                subtitle: 'All Time',
+                trendUp: true,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _statCard(
+                icon: Icons.eco,
+                iconBg: const Color(0xFFE7F5EC),
+                iconColor: primaryGreen,
+                title: 'Total Collections',
+                value: '18',
+                subtitle: 'All Time',
+                trendUp: true,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _statCard(
+                icon: Icons.sell_outlined,
+                iconBg: const Color(0xFFE7F5EC),
+                iconColor: primaryGreen,
+                title: 'Average Price / kg',
+                value: 'LKR 405',
+                subtitle: 'All Time',
+                trendUp: true,
+              ),
             ),
           ],
         ),
@@ -448,79 +373,138 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  // ---------- Line Chart Card ----------
-  Widget _buildCollectionChartCard(Color primaryGreen) {
-    const values = [20.0, 38.0, 75.0, 50.0, 82.0, 58.0, 85.0, 68.0, 140.0];
-    const yLabels = ['150', '100', '50', '0'];
-    const xLabels = ['1 Week', '2 Weeks', '3 Weeks', '4 Weeks'];
-
+  Widget _statCard({
+    required IconData icon,
+    required Color iconBg,
+    required Color iconColor,
+    required String title,
+    required String value,
+    required String subtitle,
+    required bool trendUp,
+  }) {
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: Colors.grey.shade200),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            height: 120,
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 22,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: yLabels
-                        .map((l) => Text(
-                              l,
-                              style: TextStyle(
-                                  fontSize: 9, color: Colors.grey.shade500),
-                            ))
-                        .toList(),
-                  ),
-                ),
-                Expanded(
-                  child: CustomPaint(
-                    size: const Size(double.infinity, 120),
-                    painter: _LineChartPainter(
-                      values: values,
-                      lineColor: primaryGreen,
-                      maxValue: 150,
-                    ),
-                  ),
-                ),
-              ],
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(color: iconBg, shape: BoxShape.circle),
+                child: Icon(icon, size: 16, color: iconColor),
+              ),
+              Icon(
+                trendUp ? Icons.trending_up : Icons.trending_down,
+                size: 16,
+                color: iconColor,
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            title,
+            style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF1E293B),
             ),
           ),
-          const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.only(left: 22),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: xLabels
-                  .map((l) => Text(
-                        l,
-                        style: TextStyle(
-                            fontSize: 10, color: Colors.grey.shade600),
-                      ))
-                  .toList(),
-            ),
+          const SizedBox(height: 1),
+          Text(
+            subtitle,
+            style: TextStyle(fontSize: 9.5, color: Colors.grey.shade500),
           ),
         ],
       ),
     );
   }
 
-  // ---------- Recent Collections ----------
-  Widget _buildRecentCollectionsTitle(Color primaryGreen) {
+  // ---------------- Monthly Earnings Chart ----------------
+  Widget _buildMonthlyEarningsCard(Color primaryGreen) {
+    const values = [12.0, 22.0, 42.0, 30.0, 48.6];
+    const xLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'May'];
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Monthly Earnings',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('LKR', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                    Icon(Icons.keyboard_arrow_down, size: 14, color: Colors.grey.shade700),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            height: 130,
+            child: CustomPaint(
+              size: const Size(double.infinity, 130),
+              painter: _LineChartPainter(
+                values: values,
+                lineColor: primaryGreen,
+                maxValue: 60,
+                highlightLabel: '48,600',
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: xLabels
+                .map((l) => Text(
+                      l,
+                      style: TextStyle(fontSize: 10, color: Colors.grey.shade600),
+                    ))
+                .toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---------------- Earnings History ----------------
+  Widget _buildEarningsHistoryHeader(Color primaryGreen) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         const Text(
-          'Recent Collections',
+          'Earnings History',
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
         ),
         Text(
@@ -535,12 +519,13 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildRecentCollectionItem({
+  Widget _buildHistoryItem({
+    required IconData icon,
     required String date,
+    required String subtitle,
     required String weight,
     required String amount,
-    required String status,
-    required Color statusColor,
+    required Color primaryGreen,
   }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -551,31 +536,30 @@ class HomeScreen extends StatelessWidget {
         border: Border.all(color: Colors.grey.shade200),
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                date,
-                style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Green Leaf',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: Colors.grey.shade800,
-                ),
-              ),
-            ],
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE7F5EC),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 16, color: primaryGreen),
           ),
-          Text(
-            weight,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: Colors.black87,
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  date,
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: TextStyle(fontSize: 10.5, color: Colors.grey.shade600),
+                ),
+              ],
             ),
           ),
           Column(
@@ -583,26 +567,16 @@ class HomeScreen extends StatelessWidget {
             children: [
               Text(
                 amount,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 12,
+                  color: primaryGreen,
                 ),
               ),
-              const SizedBox(height: 4),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: statusColor.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  status,
-                  style: TextStyle(
-                    color: statusColor,
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+              const SizedBox(height: 2),
+              Text(
+                weight,
+                style: TextStyle(fontSize: 10.5, color: Colors.grey.shade600),
               ),
             ],
           ),
@@ -610,66 +584,107 @@ class HomeScreen extends StatelessWidget {
       ),
     );
   }
-}
 
-// Weather Illustration Widget
-class _WeatherIcon extends StatelessWidget {
-  final double size;
-  const _WeatherIcon({required this.size});
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Stack(
+  // ---------------- Bottom Summary Strip ----------------
+  Widget _buildSummaryStrip(Color primaryGreen) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE7F5EC),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
         children: [
-          Positioned(
-            top: 2,
-            left: 2,
-            child: Icon(
-              Icons.wb_sunny_rounded,
-              color: Colors.orangeAccent,
-              size: size * 0.55,
+          Expanded(
+            child: _summaryItem(
+              icon: Icons.inventory_2_outlined,
+              label: 'Total Collections',
+              value: '18',
+              primaryGreen: primaryGreen,
             ),
           ),
-          Positioned(
-            bottom: 2,
-            right: 2,
-            child: Icon(
-              Icons.cloud,
-              color: Colors.blue.shade200,
-              size: size * 0.75,
+          _summaryDivider(),
+          Expanded(
+            child: _summaryItem(
+              icon: Icons.scale_outlined,
+              label: 'Total Weight',
+              value: '620 kg',
+              primaryGreen: primaryGreen,
+            ),
+          ),
+          _summaryDivider(),
+          Expanded(
+            child: _summaryItem(
+              icon: Icons.sell_outlined,
+              label: 'Average Price',
+              value: 'LKR 405/kg',
+              primaryGreen: primaryGreen,
             ),
           ),
         ],
       ),
     );
   }
+
+  Widget _summaryDivider() {
+    return Container(
+      width: 1,
+      height: 34,
+      color: Colors.grey.shade300,
+    );
+  }
+
+  Widget _summaryItem({
+    required IconData icon,
+    required String label,
+    required String value,
+    required Color primaryGreen,
+  }) {
+    return Column(
+      children: [
+        Icon(icon, size: 16, color: primaryGreen),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 1),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 9, color: Colors.grey.shade600),
+        ),
+      ],
+    );
+  }
 }
 
-// Line Chart Custom Painter
+// ---------------- Line Chart Painter ----------------
 class _LineChartPainter extends CustomPainter {
   final List<double> values;
   final Color lineColor;
   final double maxValue;
+  final String highlightLabel;
 
   _LineChartPainter({
     required this.values,
     required this.lineColor,
     required this.maxValue,
+    required this.highlightLabel,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
     if (values.isEmpty) return;
 
+    final chartHeight = size.height - 20; // reserve top space for tooltip
+
     final gridPaint = Paint()
       ..color = Colors.grey.shade200
       ..strokeWidth = 1.0;
 
     for (int i = 0; i <= 3; i++) {
-      final y = size.height * (i / 3);
+      final y = 20 + chartHeight * (i / 3);
       canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
     }
 
@@ -677,10 +692,11 @@ class _LineChartPainter extends CustomPainter {
     final points = <Offset>[];
 
     for (int i = 0; i < values.length; i++) {
-      final y = size.height - ((values[i] / maxValue) * size.height);
+      final y = 20 + chartHeight - ((values[i] / maxValue) * chartHeight);
       points.add(Offset(dx * i, y));
     }
 
+    // Fill gradient under line
     final fillPath = Path()..moveTo(points.first.dx, size.height);
     for (final p in points) {
       fillPath.lineTo(p.dx, p.dy);
@@ -692,11 +708,12 @@ class _LineChartPainter extends CustomPainter {
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [lineColor.withOpacity(0.2), lineColor.withOpacity(0.0)],
+        colors: [lineColor.withOpacity(0.22), lineColor.withOpacity(0.0)],
       ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
 
     canvas.drawPath(fillPath, fillPaint);
 
+    // Line
     final linePath = Path()..moveTo(points.first.dx, points.first.dy);
     for (final p in points.skip(1)) {
       linePath.lineTo(p.dx, p.dy);
@@ -705,17 +722,49 @@ class _LineChartPainter extends CustomPainter {
     final linePaint = Paint()
       ..color = lineColor
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0;
+      ..strokeWidth = 2.2;
 
     canvas.drawPath(linePath, linePaint);
 
+    // Dots
     final dotPaint = Paint()..color = lineColor;
     final dotBorderPaint = Paint()..color = Colors.white;
 
-    for (final p in points) {
+    for (int i = 0; i < points.length; i++) {
+      final p = points[i];
       canvas.drawCircle(p, 4.5, dotPaint);
       canvas.drawCircle(p, 2.5, dotBorderPaint);
     }
+
+    // Highlight tooltip on last point
+    final lastPoint = points.last;
+    final textSpan = TextSpan(
+      text: highlightLabel,
+      style: const TextStyle(
+        color: Colors.white,
+        fontSize: 10,
+        fontWeight: FontWeight.bold,
+      ),
+    );
+    final textPainter = TextPainter(
+      text: textSpan,
+      textDirection: TextDirection.ltr,
+    )..layout();
+
+    final badgeWidth = textPainter.width + 14;
+    const badgeHeight = 20.0;
+    final badgeLeft = (lastPoint.dx - badgeWidth).clamp(0.0, size.width - badgeWidth);
+    final badgeRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(badgeLeft, 0, badgeWidth, badgeHeight),
+      const Radius.circular(6),
+    );
+
+    final badgePaint = Paint()..color = lineColor;
+    canvas.drawRRect(badgeRect, badgePaint);
+    textPainter.paint(
+      canvas,
+      Offset(badgeLeft + 7, (badgeHeight - textPainter.height) / 2),
+    );
   }
 
   @override
