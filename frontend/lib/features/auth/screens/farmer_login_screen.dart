@@ -436,7 +436,7 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                       color: Color(0xFF4CAF50),
                                       fontSize: 15,
                                       fontWeight: FontWeight.bold,
-                                      decoration: TextDecoration.underline,
+                                      
                                     ),
                                   ),
                                 ),
