@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../../features/dashboard/screens/home_screen.dart';
 import '../../features/dashboard/screens/passbook_screen.dart';
-import '../../features/dashboard/screens/history_screen.dart';
-import '../../features/dashboard/screens/notification_screen.dart';
+import '../../features/dashboard/screens/summary_screen.dart';
 import '../../features/dashboard/screens/profile_screen.dart';
 
 class MainNavScreen extends StatefulWidget {
@@ -19,8 +18,7 @@ class _MainNavScreenState extends State<MainNavScreen> {
   final List<Widget> _screens = const [
     HomeScreen(),
     PassbookScreen(),
-    HistoryScreen(),
-    NotificationScreen(),
+    SummaryScreen(),
     ProfileScreen(),
   ];
 
@@ -37,30 +35,26 @@ class _MainNavScreenState extends State<MainNavScreen> {
         type: BottomNavigationBarType.fixed,
         selectedItemColor: AppColors.primary,
         unselectedItemColor: AppColors.inactiveGrey,
-        showSelectedLabels: false,
-        showUnselectedLabels: false,
+        showSelectedLabels: true,
+        showUnselectedLabels: true,
         backgroundColor: Colors.white,
         elevation: 8,
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.home_rounded),
-            label: '',
+            label: 'Home',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.menu_book_rounded),
-            label: '',
+            label: 'Passbook',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.history_rounded),
-            label: '',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.notifications_rounded),
-            label: '',
+            icon: Icon(Icons.bar_chart_rounded),
+            label: 'Summary',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.person_rounded),
-            label: '',
+            label: 'Profile',
           ),
         ],
       ),
