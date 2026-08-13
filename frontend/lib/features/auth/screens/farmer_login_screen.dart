@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import 'otp_login_screen.dart';
 import 'register_screen.dart';
 import '../../../core/widgets/main_nav_screen.dart';
-import '../../../core/services/auth_service.dart'; // NEW: import auth service
+import '../../../core/services/auth_service.dart';
+import '../../../core/services/storage_service.dart'; // NEW: import auth service
 
 class FarmerLoginScreen extends StatefulWidget {
   const FarmerLoginScreen({super.key});
@@ -52,7 +53,10 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
     if (!mounted) return;
 
     if (result['success'] == true) {
-      // TODO: save result['token'] using shared_preferences later
+      await StorageService.saveSession(
+        token: result['token'],
+        farmer: result['farmer'],
+      );
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(

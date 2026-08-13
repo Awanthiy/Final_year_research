@@ -38,8 +38,11 @@ exports.loginWithPassword = async (req, res) => {
       token,
       farmer: {
         id: farmer.id,
+        farmer_id: farmer.farmer_id,
         full_name: farmer.full_name,
+        nic_number: farmer.nic_number,
         phone_number: farmer.phone_number,
+        district: farmer.district,
       },
     });
   } catch (err) {
@@ -50,28 +53,47 @@ exports.loginWithPassword = async (req, res) => {
 
 // ============ REGISTER ============
 exports.register = async (req, res) => {
-  const { full_name, phone_number, password, district } = req.body;
+  const { full_name, nic_number, phone_number, password, district } = req.body;
 
-  if (!full_name || !phone_number || !password) {
+  if (!full_name || !nic_number || !phone_number || !password) {
     return res.status(400).json({ success: false, message: 'All required fields must be filled' });
   }
 
   try {
     // Check if phone number already registered
-    const [existing] = await pool.query(
+    const [existingPhone] = await pool.query(
       'SELECT id FROM farmers WHERE phone_number = ?',
       [phone_number]
     );
 
-    if (existing.length > 0) {
+    if (existingPhone.length > 0) {
       return res.status(409).json({ success: false, message: 'Phone number already registered' });
+    }
+
+    // Check if NIC already registered
+    const [existingNic] = await pool.query(
+      'SELECT id FROM farmers WHERE nic_number = ?',
+      [nic_number]
+    );
+
+    if (existingNic.length > 0) {
+      return res.status(409).json({ success: false, message: 'NIC number already registered' });
     }
 
     const password_hash = await bcrypt.hash(password, 10);
 
+    // Insert farmer first (without farmer_id, we'll generate it using the new id)
     const [result] = await pool.query(
-      'INSERT INTO farmers (full_name, phone_number, password_hash, district) VALUES (?, ?, ?, ?)',
-      [full_name, phone_number, password_hash, district || null]
+      'INSERT INTO farmers (full_name, nic_number, phone_number, password_hash, district) VALUES (?, ?, ?, ?, ?)',
+      [full_name, nic_number, phone_number, password_hash, district || null]
+    );
+
+    // Generate farmer_id like FRM00001 using the new auto-increment id
+    const farmerId = `FRM${String(result.insertId).padStart(5, '0')}`;
+
+    await pool.query(
+      'UPDATE farmers SET farmer_id = ? WHERE id = ?',
+      [farmerId, result.insertId]
     );
 
     const token = jwt.sign(
@@ -85,8 +107,11 @@ exports.register = async (req, res) => {
       token,
       farmer: {
         id: result.insertId,
+        farmer_id: farmerId,
         full_name,
+        nic_number,
         phone_number,
+        district: district || null,
       },
     });
   } catch (err) {

@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import '../../auth/screens/personal_info_screen.dart';
 
@@ -34,6 +33,89 @@ class ProfileScreen extends StatelessWidget {
       MaterialPageRoute(
         builder: (_) => const PersonalInfoScreen(),
       ),
+    );
+  }
+
+  // NEW: Language selector bottom sheet
+  Future<void> _showLanguageSelector(BuildContext context) async {
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (bottomSheetContext) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Padding(
+                padding: EdgeInsets.all(18),
+                child: Text(
+                  'Select Language',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: textDark,
+                  ),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.language_rounded, color: primaryGreen),
+                title: const Text('English'),
+                trailing: const Icon(Icons.check_circle, color: primaryGreen),
+                onTap: () => Navigator.pop(bottomSheetContext, 'English'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.language_rounded, color: primaryGreen),
+                title: const Text('සිංහල (Sinhala)'),
+                onTap: () => Navigator.pop(bottomSheetContext, 'Sinhala'),
+              ),
+              const SizedBox(height: 12),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (selected != null && context.mounted) {
+      // TODO: Save selected language (e.g. shared_preferences) and apply app-wide localization.
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Language set to $selected')),
+      );
+    }
+  }
+
+  // NEW: Privacy Policy dialog
+  Future<void> _showPrivacyPolicy(BuildContext context) async {
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Privacy Policy'),
+          content: SingleChildScrollView(
+            child: Text(
+              'Tea Collection Management Platform respects your privacy and is '
+              'committed to protecting your personal data.\n\n'
+              '• Your name, NIC, phone number, and address are collected only '
+              'for account verification and collection record-keeping.\n\n'
+              '• Your data is not shared with third parties without your consent.\n\n'
+              '• Your password is securely encrypted and never stored in plain text.\n\n'
+              '• Collection and payment records are used solely to calculate your '
+              'earnings and generate reports.\n\n'
+              '• You can request account data updates or removal by contacting '
+              'system support.\n\n'
+              'By using this app, you agree to this privacy policy.',
+              style: TextStyle(fontSize: 13.5, height: 1.5, color: textMuted),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Close', style: TextStyle(color: primaryGreen)),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -114,7 +196,8 @@ class ProfileScreen extends StatelessWidget {
                   ],
                 ),
               ),
-            ),          ],
+            ),
+          ],
         ),
       ),
     );
@@ -153,117 +236,76 @@ class ProfileScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Profile',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 28,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    SizedBox(height: 5),
-                    Text(
-                      'Manage your account and\nview your details',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 13,
-                        height: 1.35,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              OutlinedButton.icon(
-                onPressed: () => _openPersonalInfo(context),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  side: const BorderSide(
-                    color: Colors.white,
-                    width: 1.2,
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 13,
-                    vertical: 11,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                icon: const Icon(
-                  Icons.edit_outlined,
-                  color: Colors.white,
-                  size: 17,
-                ),
-                label: const Text(
-                  'Edit Profile',
+                // Header button removed — "Personal Information" tile below covers edit access.
+                const Text(
+                  'Profile',
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 22),
-          Row(
-            children: [
-              Container(
-                width: 76,
-                height: 76,
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.20),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Colors.white.withOpacity(0.35),
+                const SizedBox(height: 5),
+                const Text(
+                  'Manage your account and\nview your details',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 13,
+                    height: 1.35,
                   ),
                 ),
-                child: const Icon(
-                  Icons.person_rounded,
-                  color: Colors.white,
-                  size: 48,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(height: 22),
+                Row(
                   children: [
-                    Text(
-                      userName,
-                      style: const TextStyle(
+                    Container(
+                      width: 76,
+                      height: 76,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.20),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.35),
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.person_rounded,
                         color: Colors.white,
-                        fontSize: 21,
-                        fontWeight: FontWeight.w800,
+                        size: 48,
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    _HeaderInfoRow(
-                      icon: Icons.person_outline_rounded,
-                      text: 'Farmer ID: $farmerId',
-                    ),
-                    const SizedBox(height: 5),
-                    _HeaderInfoRow(
-                      icon: Icons.badge_outlined,
-                      text: 'NIC: $nicNumber',
-                    ),
-                    const SizedBox(height: 5),
-                    _HeaderInfoRow(
-                      icon: Icons.phone_outlined,
-                      text: phoneNumber,
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            userName,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 21,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          _HeaderInfoRow(
+                            icon: Icons.person_outline_rounded,
+                            text: 'Farmer ID: $farmerId',
+                          ),
+                          const SizedBox(height: 5),
+                          _HeaderInfoRow(
+                            icon: Icons.badge_outlined,
+                            text: 'NIC: $nicNumber',
+                          ),
+                          const SizedBox(height: 5),
+                          _HeaderInfoRow(
+                            icon: Icons.phone_outlined,
+                            text: phoneNumber,
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
-              ),
-            ],
-          ),
               ],
             ),
           ),
@@ -300,9 +342,7 @@ class ProfileScreen extends StatelessWidget {
             title: 'Language',
             subtitle: 'Change app language',
             trailingText: 'English',
-            onTap: () {
-              // TODO: Open language selection.
-            },
+            onTap: () => _showLanguageSelector(context), // UPDATED
           ),
           const Divider(height: 1, color: borderColor),
           _SettingsTile(
@@ -318,9 +358,7 @@ class ProfileScreen extends StatelessWidget {
             icon: Icons.shield_outlined,
             title: 'Privacy Policy',
             subtitle: 'View our privacy policy',
-            onTap: () {
-              // TODO: Open privacy policy page.
-            },
+            onTap: () => _showPrivacyPolicy(context), // UPDATED
           ),
         ],
       ),
