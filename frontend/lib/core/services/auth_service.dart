@@ -46,6 +46,7 @@ class AuthService {
   // ============ REGISTER ============
   static Future<Map<String, dynamic>> register({
     required String fullName,
+    required String nicNumber,
     required String phoneNumber,
     required String password,
     String? district,
@@ -58,6 +59,7 @@ class AuthService {
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'full_name': fullName,
+          'nic_number': nicNumber,
           'phone_number': phoneNumber,
           'password': password,
           'district': district,

@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../../core/services/auth_service.dart';
+import '../../../core/services/storage_service.dart';
 import 'farmer_login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -48,6 +49,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     final result = await AuthService.register(
       fullName: fullNameController.text.trim(),
+      nicNumber: nicController.text.trim(),
       phoneNumber: phoneController.text.trim(),
       password: passwordController.text.trim(),
       district: null,
@@ -60,6 +62,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!mounted) return;
 
     if (result['success'] == true) {
+      await StorageService.saveSession(
+        token: result['token'],
+        farmer: result['farmer'],
+      );
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Registration successful! Please login.")),
       );
@@ -152,7 +159,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return Scaffold(
       body: Stack(
         children: [
-          /// Background
           SizedBox(
             height: size.height,
             width: size.width,
@@ -161,12 +167,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
               fit: BoxFit.cover,
             ),
           ),
-
-          /// Dark Overlay
           Container(
             color: Colors.black.withOpacity(.35),
           ),
-
           SafeArea(
             child: SingleChildScrollView(
               child: Padding(
@@ -176,7 +179,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      /// Top Row
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -217,7 +219,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                       const SizedBox(height: 45),
 
-                      /// Title
                       const Text(
                         "Create Account",
                         style: TextStyle(
@@ -239,7 +240,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                       const SizedBox(height: 30),
 
-                      /// Glass Card
                       ClipRRect(
                         borderRadius: BorderRadius.circular(26),
                         child: BackdropFilter(
@@ -343,7 +343,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                                 const SizedBox(height: 14),
 
-                                /// Terms & Conditions
                                 Row(
                                   children: [
                                     Checkbox(
@@ -380,7 +379,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                                 const SizedBox(height: 10),
 
-                                /// Register Button
                                 SizedBox(
                                   width: double.infinity,
                                   height: 55,
@@ -428,7 +426,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                       const SizedBox(height: 25),
 
-                      /// Bottom Login Link
                       Center(
                         child: RichText(
                           textAlign: TextAlign.center,

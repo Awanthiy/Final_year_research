@@ -1,0 +1,74 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'storage_service.dart';
+
+class FarmerService {
+  static const String baseUrl = "http://localhost:5000/api/farmers";
+
+  // ============ GET PROFILE ============
+  static Future<Map<String, dynamic>> getProfile() async {
+    final token = await StorageService.getToken();
+
+    if (token == null) {
+      return {'success': false, 'message': 'Not logged in'};
+    }
+
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/profile'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200 && data['success'] == true) {
+        return {'success': true, 'profile': data['profile']};
+      } else {
+        return {'success': false, 'message': data['message'] ?? 'Failed to load profile'};
+      }
+    } catch (e) {
+      return {'success': false, 'message': 'Could not connect to server'};
+    }
+  }
+
+  // ============ UPDATE PROFILE ============
+  static Future<Map<String, dynamic>> updateProfile({
+    required String fullName,
+    required String phoneNumber,
+    String? district,
+  }) async {
+    final token = await StorageService.getToken();
+
+    if (token == null) {
+      return {'success': false, 'message': 'Not logged in'};
+    }
+
+    try {
+      final response = await http.put(
+        Uri.parse('$baseUrl/profile'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode({
+          'full_name': fullName,
+          'phone_number': phoneNumber,
+          'district': district,
+        }),
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200 && data['success'] == true) {
+        return {'success': true, 'message': data['message']};
+      } else {
+        return {'success': false, 'message': data['message'] ?? 'Update failed'};
+      }
+    } catch (e) {
+      return {'success': false, 'message': 'Could not connect to server'};
+    }
+  }
+}
