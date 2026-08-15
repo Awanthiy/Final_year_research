@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/widgets/custom_button.dart';
 import 'farmer_login_screen.dart';
+import 'collector_login_screen.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
@@ -61,8 +62,8 @@ class WelcomeScreen extends StatelessWidget {
                   const SizedBox(height: 22),
 
                   // Divider with Icon
-                  Row(
-                    children: const [
+                  const Row(
+                    children: [
                       Expanded(
                         child: Divider(
                           color: Color(0xff73D13D),
@@ -90,7 +91,8 @@ class WelcomeScreen extends StatelessWidget {
 
                   // Description
                   const Text(
-                    "Efficient tea collection system for\nfarmers and tea collectors.",
+                    "Efficient tea collection system for\n"
+                    "farmers and tea collectors.",
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: Colors.white70,
@@ -135,7 +137,12 @@ class WelcomeScreen extends StatelessWidget {
                         color: Colors.white,
                       ),
                       onTap: () {
-                        // TODO: Collector Login
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const CollectorLoginScreen(),
+                          ),
+                        );
                       },
                     ),
                   ),
@@ -143,8 +150,8 @@ class WelcomeScreen extends StatelessWidget {
                   const Spacer(),
 
                   // Version
-                  Row(
-                    children: const [
+                  const Row(
+                    children: [
                       Expanded(
                         child: Divider(
                           color: Color(0xff73D13D),
