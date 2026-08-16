@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../core/services/farmer_service.dart';
+import '../../../core/services/storage_service.dart';
 
 class PersonalInfoScreen extends StatefulWidget {
   const PersonalInfoScreen({super.key});
@@ -19,15 +21,15 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
 
   bool _isEditing = false;
   bool _isSaving = false;
+  bool _isLoading = true; // NEW: initial profile fetch state
 
   late final TextEditingController _fullNameController;
-  late final TextEditingController _dateOfBirthController;
+  late final TextEditingController _addressController; // maps to backend "district"
   late final TextEditingController _phoneController;
-  late final TextEditingController _emailController;
-  late final TextEditingController _addressController;
 
-  final String _farmerId = 'FRM00125';
-  final String _nicNumber = '199512345678';
+  // NEW: read-only backend fields, populated after fetch
+  String _farmerId = '---';
+  String _nicNumber = '---';
 
   Map<String, String> _savedValues = {};
 
@@ -35,43 +37,63 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
   void initState() {
     super.initState();
 
-    _fullNameController = TextEditingController(text: 'Kamal Perera');
-    _dateOfBirthController = TextEditingController(text: '1995-05-12');
-    _phoneController = TextEditingController(text: '+94 77 123 4567');
-    _emailController =
-        TextEditingController(text: 'kamal.perera@email.com');
-    _addressController = TextEditingController(
-      text: 'Hapugastenne, Nuwara Eliya, Sri Lanka',
-    );
+    _fullNameController = TextEditingController();
+    _addressController = TextEditingController();
+    _phoneController = TextEditingController();
 
-    _saveCurrentValues();
+    _loadProfile(); // NEW: fetch real data from backend on open
+  }
+
+  // NEW: Fetch the logged-in farmer's real profile from the backend
+  Future<void> _loadProfile() async {
+    final result = await FarmerService.getProfile();
+
+    if (!mounted) return;
+
+    if (result['success'] == true) {
+      final profile = result['profile'] as Map<String, dynamic>;
+
+      _fullNameController.text = profile['full_name'] ?? '';
+      _phoneController.text = profile['phone_number'] ?? '';
+      _addressController.text = profile['district'] ?? '';
+      _farmerId = profile['farmer_id'] ?? '---';
+      _nicNumber = profile['nic_number'] ?? '---';
+
+      _saveCurrentValues();
+
+      setState(() {
+        _isLoading = false;
+      });
+    } else {
+      setState(() {
+        _isLoading = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result['message'] ?? 'Failed to load profile')),
+      );
+    }
   }
 
   @override
   void dispose() {
     _fullNameController.dispose();
-    _dateOfBirthController.dispose();
-    _phoneController.dispose();
-    _emailController.dispose();
     _addressController.dispose();
+    _phoneController.dispose();
     super.dispose();
   }
 
   void _saveCurrentValues() {
     _savedValues = {
       'fullName': _fullNameController.text,
-      'dateOfBirth': _dateOfBirthController.text,
       'phone': _phoneController.text,
-      'email': _emailController.text,
       'address': _addressController.text,
     };
   }
 
   void _restoreSavedValues() {
     _fullNameController.text = _savedValues['fullName'] ?? '';
-    _dateOfBirthController.text = _savedValues['dateOfBirth'] ?? '';
     _phoneController.text = _savedValues['phone'] ?? '';
-    _emailController.text = _savedValues['email'] ?? '';
     _addressController.text = _savedValues['address'] ?? '';
   }
 
@@ -84,17 +106,30 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
     setState(() => _isEditing = false);
   }
 
+  // UPDATED: Actually calls the backend PUT endpoint, then refreshes local cache
   Future<void> _saveChanges() async {
     final isValid = _formKey.currentState?.validate() ?? false;
     if (!isValid) return;
 
     setState(() => _isSaving = true);
 
-    try {
-      // Replace this delay with your backend API request.
-      await Future<void>.delayed(const Duration(milliseconds: 700));
+    final result = await FarmerService.updateProfile(
+      fullName: _fullNameController.text.trim(),
+      phoneNumber: _phoneController.text.trim(),
+      district: _addressController.text.trim(),
+    );
 
-      if (!mounted) return;
+    if (!mounted) return;
+
+    if (result['success'] == true) {
+      // Refresh the cached farmer data used by Home/Profile screens
+      final currentFarmer = await StorageService.getFarmer() ?? {};
+      currentFarmer['full_name'] = _fullNameController.text.trim();
+      currentFarmer['phone_number'] = _phoneController.text.trim();
+      currentFarmer['district'] = _addressController.text.trim();
+      currentFarmer['farmer_id'] = _farmerId;
+      currentFarmer['nic_number'] = _nicNumber;
+      await StorageService.updateFarmer(currentFarmer);
 
       _saveCurrentValues();
 
@@ -109,55 +144,19 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
           backgroundColor: primaryGreen,
         ),
       );
-    } catch (_) {
-      if (!mounted) return;
 
+      // Let the caller know an update happened (so Home/Profile screens can refresh)
+      Navigator.pop(context, true);
+    } else {
       setState(() => _isSaving = false);
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Unable to save changes. Please try again.'),
+        SnackBar(
+          content: Text(result['message'] ?? 'Unable to save changes. Please try again.'),
           backgroundColor: Colors.red,
         ),
       );
     }
-  }
-
-  Future<void> _selectDateOfBirth() async {
-    if (!_isEditing) return;
-
-    final currentDate =
-        DateTime.tryParse(_dateOfBirthController.text) ??
-            DateTime(1995, 5, 12);
-
-    final selectedDate = await showDatePicker(
-      context: context,
-      initialDate: currentDate,
-      firstDate: DateTime(1940),
-      lastDate: DateTime.now(),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: primaryGreen,
-              onPrimary: Colors.white,
-              surface: Colors.white,
-              onSurface: textDark,
-            ),
-          ),
-          child: child!,
-        );
-      },
-    );
-
-    if (selectedDate == null) return;
-
-    _dateOfBirthController.text =
-        '${selectedDate.year.toString().padLeft(4, '0')}-'
-        '${selectedDate.month.toString().padLeft(2, '0')}-'
-        '${selectedDate.day.toString().padLeft(2, '0')}';
-
-    setState(() {});
   }
 
   @override
@@ -196,7 +195,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
             ),
           ),
           actions: [
-            if (!_isEditing)
+            if (!_isEditing && !_isLoading)
               TextButton.icon(
                 onPressed: _startEditing,
                 icon: const Icon(
@@ -214,25 +213,27 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
               ),
           ],
         ),
-        body: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                _buildProfileSummaryCard(),
-                const SizedBox(height: 16),
-                _buildPersonalDetailsCard(),
-                if (_isEditing) ...[
-                  const SizedBox(height: 18),
-                  _buildEditActions(),
-                ],
-                const SizedBox(height: 20),
-              ],
-            ),
-          ),
-        ),
+        body: _isLoading
+            ? const Center(child: CircularProgressIndicator(color: primaryGreen))
+            : Form(
+                key: _formKey,
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      _buildProfileSummaryCard(),
+                      const SizedBox(height: 16),
+                      _buildPersonalDetailsCard(),
+                      if (_isEditing) ...[
+                        const SizedBox(height: 18),
+                        _buildEditActions(),
+                      ],
+                      const SizedBox(height: 20),
+                    ],
+                  ),
+                ),
+              ),
       ),
     );
   }
@@ -399,15 +400,6 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
             },
           ),
           const Divider(height: 24, color: borderColor),
-          _EditableInfoField(
-            icon: Icons.calendar_today_outlined,
-            label: 'Date of Birth',
-            controller: _dateOfBirthController,
-            isEditing: _isEditing,
-            readOnly: true,
-            onTap: _selectDateOfBirth,
-          ),
-          const Divider(height: 24, color: borderColor),
           _ReadOnlyInfoTile(
             icon: Icons.person_pin_outlined,
             label: 'Farmer ID',
@@ -438,27 +430,8 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
           ),
           const Divider(height: 24, color: borderColor),
           _EditableInfoField(
-            icon: Icons.mail_outline_rounded,
-            label: 'Email Address',
-            controller: _emailController,
-            isEditing: _isEditing,
-            keyboardType: TextInputType.emailAddress,
-            validator: (value) {
-              final email = value?.trim() ?? '';
-              if (email.isEmpty) {
-                return 'Please enter an email address.';
-              }
-              if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-                  .hasMatch(email)) {
-                return 'Please enter a valid email address.';
-              }
-              return null;
-            },
-          ),
-          const Divider(height: 24, color: borderColor),
-          _EditableInfoField(
             icon: Icons.location_on_outlined,
-            label: 'Address',
+            label: 'Address / District',
             controller: _addressController,
             isEditing: _isEditing,
             keyboardType: TextInputType.streetAddress,

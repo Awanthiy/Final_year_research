@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../collector/screens/collector_main_nav_screen.dart';
 
 class CollectorLoginScreen extends StatefulWidget {
   const CollectorLoginScreen({super.key});
@@ -39,29 +40,19 @@ class _CollectorLoginScreenState extends State<CollectorLoginScreen> {
     });
 
     try {
-      // TODO:
-      // Connect collector login backend here.
-      //
-      // After successful login:
-      //
-      // Navigator.pushReplacement(
-      //   context,
-      //   MaterialPageRoute(
-      //     builder: (_) => const CollectorMainNavScreen(),
-      //   ),
-      // );
-
+      // TODO: Connect collector login backend here (API call + token save).
+      // For now, this simulates a short loading delay then navigates in.
       await Future.delayed(
         const Duration(seconds: 1),
       );
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Collector login backend will be connected next.',
-          ),
+      // UPDATED: Navigate to Collector Main Nav Screen (bottom-nav shell) on login
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const CollectorMainNavScreen(),
         ),
       );
     } finally {

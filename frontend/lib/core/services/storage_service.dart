@@ -29,6 +29,12 @@ class StorageService {
     return jsonDecode(farmerString) as Map<String, dynamic>;
   }
 
+  // NEW: Update only the farmer data (after profile edit), keeps token untouched
+  static Future<void> updateFarmer(Map<String, dynamic> farmer) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_farmerKey, jsonEncode(farmer));
+  }
+
   // Check if user is logged in
   static Future<bool> isLoggedIn() async {
     final token = await getToken();

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../core/services/storage_service.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
   static const Color primaryGreen = Color(0xFF1E7A3F);
@@ -10,9 +11,44 @@ class HomeScreen extends StatelessWidget {
   static const Color textDark = Color(0xFF14301F);
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  String _farmerName = '';
+  String _farmerId = '';
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadFarmerData();
+  }
+
+  // NEW: Load logged-in farmer's name + ID from local storage
+  Future<void> _loadFarmerData() async {
+    final farmer = await StorageService.getFarmer();
+
+    if (!mounted) return;
+
+    setState(() {
+      _farmerName = farmer?['full_name'] ?? 'Farmer';
+      _farmerId = farmer?['farmer_id'] ?? '---';
+      _isLoading = false;
+    });
+  }
+
+  String _greeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Good Morning,';
+    if (hour < 17) return 'Good Afternoon,';
+    return 'Good Evening,';
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: pageBg,
+      backgroundColor: HomeScreen.pageBg,
       body: SafeArea(
         bottom: false,
         child: SingleChildScrollView(
@@ -69,7 +105,7 @@ class HomeScreen extends StatelessWidget {
           Image.asset(
             'assets/images/home.png',
             fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => Container(color: darkGreen),
+            errorBuilder: (_, __, ___) => Container(color: HomeScreen.darkGreen),
           ),
 
           // Dark scrim so white text stays readable over the tea field.
@@ -96,22 +132,23 @@ class HomeScreen extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Good Morning,',
-                            style: TextStyle(
+                            _greeting(),
+                            style: const TextStyle(
                               fontSize: 16,
                               height: 1.2,
                               color: Colors.white,
                             ),
                           ),
-                          SizedBox(height: 6),
+                          const SizedBox(height: 6),
+                          // UPDATED: Real farmer name from storage (with loading placeholder)
                           Text(
-                            'Kamal Perera',
-                            style: TextStyle(
+                            _isLoading ? '...' : _farmerName,
+                            style: const TextStyle(
                               fontSize: 28,
                               height: 1.1,
                               fontWeight: FontWeight.w800,
@@ -138,7 +175,7 @@ class HomeScreen extends StatelessWidget {
                               const Icon(
                                 Icons.notifications_none_rounded,
                                 size: 20,
-                                color: textDark,
+                                color: HomeScreen.textDark,
                               ),
                               Positioned(
                                 right: -6,
@@ -204,21 +241,22 @@ class HomeScreen extends StatelessWidget {
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(22),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
+                      const Icon(
                         Icons.person_outline_rounded,
                         size: 16,
-                        color: darkGreen,
+                        color: HomeScreen.darkGreen,
                       ),
-                      SizedBox(width: 6),
+                      const SizedBox(width: 6),
+                      // UPDATED: Real farmer ID from storage
                       Text(
-                        'Farmer ID: FRM00125',
-                        style: TextStyle(
+                        'Farmer ID: ${_isLoading ? '...' : _farmerId}',
+                        style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: darkGreen,
+                          color: HomeScreen.darkGreen,
                         ),
                       ),
                     ],
@@ -240,7 +278,7 @@ class HomeScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFFF0F7F2),
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: primaryGreen.withOpacity(0.06)),
+        border: Border.all(color: HomeScreen.primaryGreen.withOpacity(0.06)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.055),
@@ -259,14 +297,14 @@ class HomeScreen extends StatelessWidget {
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 15,
-                    color: textDark,
+                    color: HomeScreen.textDark,
                   ),
                 ),
               ),
               const Icon(
                 Icons.calendar_today_outlined,
                 size: 13,
-                color: primaryGreen,
+                color: HomeScreen.primaryGreen,
               ),
               const SizedBox(width: 5),
               Text(
@@ -284,7 +322,7 @@ class HomeScreen extends StatelessWidget {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: primaryGreen,
+                  color: HomeScreen.primaryGreen,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: const Row(
@@ -355,7 +393,7 @@ class HomeScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          Divider(color: primaryGreen.withOpacity(0.12), height: 1),
+          Divider(color: HomeScreen.primaryGreen.withOpacity(0.12), height: 1),
           const SizedBox(height: 14),
           Row(
             children: [
@@ -368,7 +406,7 @@ class HomeScreen extends StatelessWidget {
                 child: const Icon(
                   Icons.account_balance_wallet_outlined,
                   size: 16,
-                  color: primaryGreen,
+                  color: HomeScreen.primaryGreen,
                 ),
               ),
               const SizedBox(width: 10),
@@ -387,7 +425,7 @@ class HomeScreen extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
-                  color: primaryGreen,
+                  color: HomeScreen.primaryGreen,
                 ),
               ),
             ],
@@ -402,7 +440,7 @@ class HomeScreen extends StatelessWidget {
       width: 1,
       height: 66,
       margin: const EdgeInsets.only(top: 18),
-      color: primaryGreen.withOpacity(0.10),
+      color: HomeScreen.primaryGreen.withOpacity(0.10),
     );
   }
 
@@ -421,7 +459,7 @@ class HomeScreen extends StatelessWidget {
             color: Colors.white,
             shape: BoxShape.circle,
           ),
-          child: Icon(icon, size: 17, color: primaryGreen),
+          child: Icon(icon, size: 17, color: HomeScreen.primaryGreen),
         ),
         const SizedBox(height: 8),
         Text(
@@ -444,7 +482,7 @@ class HomeScreen extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 16.5,
                   fontWeight: FontWeight.w800,
-                  color: textDark,
+                  color: HomeScreen.textDark,
                 ),
               ),
               if (unit.isNotEmpty)
@@ -485,7 +523,7 @@ class HomeScreen extends StatelessWidget {
             style: TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: 15.5,
-              color: textDark,
+              color: HomeScreen.textDark,
             ),
           ),
         ),
@@ -502,7 +540,7 @@ class HomeScreen extends StatelessWidget {
                 Text(
                   'View All',
                   style: TextStyle(
-                    color: primaryGreen,
+                    color: HomeScreen.primaryGreen,
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                   ),
@@ -511,7 +549,7 @@ class HomeScreen extends StatelessWidget {
                 Icon(
                   Icons.arrow_forward_rounded,
                   size: 15,
-                  color: primaryGreen,
+                  color: HomeScreen.primaryGreen,
                 ),
               ],
             ),
@@ -604,10 +642,10 @@ class HomeScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(11),
             decoration: const BoxDecoration(
-              color: iconBg,
+              color: HomeScreen.iconBg,
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, size: 19, color: primaryGreen),
+            child: Icon(icon, size: 19, color: HomeScreen.primaryGreen),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -637,7 +675,7 @@ class HomeScreen extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 15.5,
                             fontWeight: FontWeight.w800,
-                            color: primaryGreen,
+                            color: HomeScreen.primaryGreen,
                           ),
                         ),
                         if (unit.isNotEmpty)
@@ -792,7 +830,7 @@ class HomeScreen extends StatelessWidget {
                   child: CustomPaint(
                     painter: _LineChartPainter(
                       values: values,
-                      lineColor: primaryGreen,
+                      lineColor: HomeScreen.primaryGreen,
                       maxValue: 30,
                     ),
                   ),
@@ -831,7 +869,7 @@ class HomeScreen extends StatelessWidget {
                 const Icon(
                   Icons.trending_up_rounded,
                   size: 15,
-                  color: primaryGreen,
+                  color: HomeScreen.primaryGreen,
                 ),
                 const SizedBox(width: 6),
                 const Text(
@@ -839,7 +877,7 @@ class HomeScreen extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w800,
-                    color: primaryGreen,
+                    color: HomeScreen.primaryGreen,
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -915,7 +953,7 @@ class HomeScreen extends StatelessWidget {
                       Text(
                         'View All',
                         style: TextStyle(
-                          color: primaryGreen,
+                          color: HomeScreen.primaryGreen,
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
                         ),
@@ -924,7 +962,7 @@ class HomeScreen extends StatelessWidget {
                       Icon(
                         Icons.chevron_right_rounded,
                         size: 17,
-                        color: primaryGreen,
+                        color: HomeScreen.primaryGreen,
                       ),
                     ],
                   ),
@@ -964,13 +1002,13 @@ class HomeScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: const BoxDecoration(
-                  color: iconBg,
+                  color: HomeScreen.iconBg,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.calendar_today_outlined,
                   size: 14,
-                  color: primaryGreen,
+                  color: HomeScreen.primaryGreen,
                 ),
               ),
               const SizedBox(width: 10),
@@ -1004,7 +1042,7 @@ class HomeScreen extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: textDark,
+                    color: HomeScreen.textDark,
                   ),
                 ),
               ),
@@ -1016,7 +1054,7 @@ class HomeScreen extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
-                    color: primaryGreen,
+                    color: HomeScreen.primaryGreen,
                   ),
                 ),
               ),
@@ -1026,7 +1064,7 @@ class HomeScreen extends StatelessWidget {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: iconBg,
+                  color: HomeScreen.iconBg,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Text(
@@ -1034,7 +1072,7 @@ class HomeScreen extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 9,
                     fontWeight: FontWeight.w700,
-                    color: primaryGreen,
+                    color: HomeScreen.primaryGreen,
                   ),
                 ),
               ),
@@ -1058,9 +1096,9 @@ class HomeScreen extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: iconBg,
+        color: HomeScreen.iconBg,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: primaryGreen.withOpacity(0.06)),
+        border: Border.all(color: HomeScreen.primaryGreen.withOpacity(0.06)),
       ),
       child: Row(
         children: [
@@ -1073,7 +1111,7 @@ class HomeScreen extends StatelessWidget {
             child: const Icon(
               Icons.account_balance_wallet_outlined,
               size: 19,
-              color: primaryGreen,
+              color: HomeScreen.primaryGreen,
             ),
           ),
           const SizedBox(width: 11),
@@ -1088,7 +1126,7 @@ class HomeScreen extends StatelessWidget {
             width: 1,
             height: 52,
             margin: const EdgeInsets.symmetric(horizontal: 12),
-            color: primaryGreen.withOpacity(0.13),
+            color: HomeScreen.primaryGreen.withOpacity(0.13),
           ),
           Expanded(
             child: _settlementColumn(
@@ -1140,13 +1178,12 @@ class HomeScreen extends StatelessWidget {
           style: TextStyle(
             fontSize: isPending ? 10.5 : 13.5,
             fontWeight: FontWeight.w800,
-            color: isPending ? Colors.grey.shade600 : primaryGreen,
+            color: isPending ? Colors.grey.shade600 : HomeScreen.primaryGreen,
           ),
         ),
       ],
     );
   }
-
 }
 
 // ---------------- Line Chart Painter ----------------
