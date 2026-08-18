@@ -29,13 +29,7 @@ const Settings = () => {
     <div className="w-full">
       {/* HEADER */}
       <div className="mb-5">
-        <h1 className="text-[22px] font-bold tracking-[-0.03em] text-[#18211D]">
-          Settings
-        </h1>
-
-        <p className="mt-1 text-[11px] text-[#667085]">
-          Manage administrator preferences and system settings.
-        </p>
+         
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_1fr]">

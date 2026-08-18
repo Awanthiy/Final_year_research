@@ -119,13 +119,7 @@ const Collectors = () => {
       {/* PAGE HEADER */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-[22px] font-bold tracking-[-0.03em] text-[#18211D]">
-            Collectors
-          </h1>
-
-          <p className="mt-1 text-[11px] text-[#667085]">
-            Manage tea collectors, assigned routes and collection centers.
-          </p>
+           
         </div>
 
         <button

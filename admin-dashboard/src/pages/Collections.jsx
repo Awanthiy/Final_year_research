@@ -146,13 +146,7 @@ const Collections = () => {
     <div className="w-full">
       {/* PAGE HEADER */}
       <div className="mb-5">
-        <h1 className="text-[22px] font-bold tracking-[-0.03em] text-[#18211D]">
-          Collections
-        </h1>
-
-        <p className="mt-1 text-[11px] text-[#667085]">
-          Monitor and review tea leaf collection records.
-        </p>
+         
       </div>
 
       {/* SUMMARY */}

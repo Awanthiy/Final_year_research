@@ -122,13 +122,7 @@ const Reports = () => {
       ===================================================== */}
 
       <div className="mb-5">
-        <h1 className="text-[22px] font-bold tracking-[-0.03em] text-[#18211D]">
-          Reports
-        </h1>
-
-        <p className="mt-1 text-[11px] text-[#667085]">
-          Generate and review tea collection operational reports.
-        </p>
+         
       </div>
 
       {/* =====================================================

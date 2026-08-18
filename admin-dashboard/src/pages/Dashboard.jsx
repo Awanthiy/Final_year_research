@@ -26,9 +26,10 @@ import {
   Cell,
 } from "recharts";
 
+import tealand from "../assets/images/tealand.jpg";
+
 /* =========================================================
    TEMPORARY DATA
-   Later mewa backend API eken gannawa.
 ========================================================= */
 
 const trendData = [
@@ -129,39 +130,42 @@ const StatCard = ({
   icon: Icon,
   change,
   positive = true,
-  iconBg = "bg-[#EDF6F0]",
-  iconColor = "text-[#0B6B2D]",
+  warning = false,
 }) => {
   return (
-    <div className="rounded-2xl border border-[#E7ECE9] bg-white p-5 shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
+    <div className="rounded-2xl border border-[#DDE7E0] bg-white p-5 shadow-[0_3px_14px_rgba(16,24,40,0.045)]">
       <div className="flex items-start justify-between">
         <div>
           <p className="text-[12px] font-medium text-[#667085]">
             {title}
           </p>
 
-          <h3 className="mt-2 text-[25px] font-bold tracking-[-0.03em] text-[#18211D]">
+          <h3 className="mt-2 text-[27px] font-bold tracking-[-0.04em] text-[#17211C]">
             {value}
           </h3>
         </div>
 
         <div
-          className={`flex h-10 w-10 items-center justify-center rounded-xl ${iconBg} ${iconColor}`}
+          className={`flex h-11 w-11 items-center justify-center rounded-xl ${
+            warning
+              ? "bg-[#FFF3DE] text-[#D97706]"
+              : "bg-[#E5F2E9] text-[#0B6B2D]"
+          }`}
         >
-          <Icon size={19} strokeWidth={2} />
+          <Icon size={20} strokeWidth={2} />
         </div>
       </div>
 
       <div className="mt-4 flex items-center gap-1.5">
         {positive ? (
-          <ArrowUpRight size={14} className="text-[#0B6B2D]" />
+          <ArrowUpRight size={14} className="text-[#16803C]" />
         ) : (
           <ArrowDownRight size={14} className="text-[#D97706]" />
         )}
 
         <span
           className={`text-[10px] font-semibold ${
-            positive ? "text-[#0B6B2D]" : "text-[#D97706]"
+            positive ? "text-[#16803C]" : "text-[#D97706]"
           }`}
         >
           {change}
@@ -177,9 +181,9 @@ const StatCard = ({
 
 const StatusBadge = ({ status }) => {
   const styles = {
-    Verified: "bg-[#EDF8F0] text-[#0B6B2D]",
-    Pending: "bg-[#FFF7E8] text-[#B76E00]",
-    Rejected: "bg-[#FFF1F0] text-[#D92D20]",
+    Verified: "bg-[#E5F2E9] text-[#0B6B2D]",
+    Pending: "bg-[#FFF4E5] text-[#B76E00]",
+    Rejected: "bg-[#FDECEC] text-[#C83E3E]",
   };
 
   return (
@@ -194,15 +198,17 @@ const StatusBadge = ({ status }) => {
 };
 
 /* =========================================================
-   CUSTOM CHART TOOLTIP
+   TOOLTIP
 ========================================================= */
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
 
   return (
-    <div className="rounded-xl border border-[#E7ECE9] bg-white px-3 py-2 shadow-lg">
-      <p className="text-[10px] text-[#667085]">{label}</p>
+    <div className="rounded-xl border border-[#DDE7E0] bg-white px-3 py-2 shadow-xl">
+      <p className="text-[10px] text-[#667085]">
+        {label}
+      </p>
 
       <p className="mt-1 text-[12px] font-bold text-[#0B6B2D]">
         {payload[0].value.toLocaleString()} kg
@@ -219,14 +225,13 @@ const Dashboard = () => {
   return (
     <div className="w-full">
       {/* =====================================================
-          PAGE ACTION
-          Dashboard title and date are already shown in Topbar
+          REPORT ACTION
       ===================================================== */}
 
       <div className="mb-5 flex justify-end">
         <button
           type="button"
-          className="flex items-center gap-2 rounded-xl bg-[#0B6B2D] px-4 py-2.5 text-[11px] font-semibold text-white shadow-sm transition hover:bg-[#095A26]"
+          className="flex items-center gap-2 rounded-xl bg-[#0B6B2D] px-4 py-2.5 text-[11px] font-semibold text-white shadow-sm transition hover:bg-[#075523]"
         >
           <FileText size={15} />
           Generate Report
@@ -265,22 +270,21 @@ const Dashboard = () => {
           icon={BadgeCheck}
           change="8 fewer than yesterday"
           positive={false}
-          iconBg="bg-[#FFF7E8]"
-          iconColor="text-[#D97706]"
+          warning
         />
       </section>
 
       {/* =====================================================
-          CHARTS
+          COLLECTION TREND + TEA IMAGE
       ===================================================== */}
 
-      <section className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[1.65fr_0.85fr]">
+      <section className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[1.55fr_0.75fr]">
         {/* COLLECTION TREND */}
 
-        <div className="rounded-2xl border border-[#E7ECE9] bg-white p-5 shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
+        <div className="rounded-2xl border border-[#DDE7E0] bg-white p-5 shadow-[0_3px_14px_rgba(16,24,40,0.045)]">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-[15px] font-bold text-[#18211D]">
+              <h2 className="text-[16px] font-bold text-[#17211C]">
                 Collection Trend
               </h2>
 
@@ -289,14 +293,14 @@ const Dashboard = () => {
               </p>
             </div>
 
-            <select className="rounded-lg border border-[#E7ECE9] bg-white px-3 py-2 text-[10px] font-medium text-[#475467] outline-none">
+            <select className="rounded-xl border border-[#DDE7E0] bg-white px-3 py-2 text-[10px] font-medium text-[#475467] outline-none">
               <option>Last 7 Days</option>
               <option>This Month</option>
               <option>Last Month</option>
             </select>
           </div>
 
-          <div className="mt-6 h-[260px] w-full">
+          <div className="mt-6 h-[285px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart
                 data={trendData}
@@ -318,19 +322,19 @@ const Dashboard = () => {
                     <stop
                       offset="0%"
                       stopColor="#0B6B2D"
-                      stopOpacity={0.14}
+                      stopOpacity={0.2}
                     />
 
                     <stop
                       offset="100%"
                       stopColor="#0B6B2D"
-                      stopOpacity={0}
+                      stopOpacity={0.01}
                     />
                   </linearGradient>
                 </defs>
 
                 <CartesianGrid
-                  stroke="#EEF2EF"
+                  stroke="#EDF1EE"
                   strokeDasharray="3 3"
                   vertical={false}
                 />
@@ -362,7 +366,7 @@ const Dashboard = () => {
                   type="monotone"
                   dataKey="weight"
                   stroke="#0B6B2D"
-                  strokeWidth={2.3}
+                  strokeWidth={2.5}
                   fill="url(#collectionFill)"
                   activeDot={{
                     r: 5,
@@ -382,93 +386,71 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* COLLECTION STATUS DONUT */}
+        {/* TEA COLLECTION AREA */}
 
-        <div className="rounded-2xl border border-[#E7ECE9] bg-white p-5 shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
-          <div>
-            <h2 className="text-[15px] font-bold text-[#18211D]">
-              Collection Status
-            </h2>
+        <div className="overflow-hidden rounded-2xl border border-[#DDE7E0] bg-white shadow-[0_3px_14px_rgba(16,24,40,0.045)]">
+          <div className="relative h-[250px] overflow-hidden bg-[#0B6B2D]">
+            <img
+              src={tealand}
+              alt="Tea plantation"
+              className="h-full w-full object-cover"
+            />
 
-            <p className="mt-1 text-[10px] text-[#667085]">
-              Today&apos;s verification overview
-            </p>
-          </div>
+            <div className="absolute inset-0 bg-gradient-to-t from-[#052E17]/90 via-black/15 to-black/5" />
 
-          <div className="relative mx-auto mt-3 h-[190px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={statusData}
-                  dataKey="value"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={58}
-                  outerRadius={78}
-                  paddingAngle={3}
-                  stroke="none"
-                >
-                  {statusData.map((item) => (
-                    <Cell
-                      key={item.name}
-                      fill={item.color}
-                    />
-                  ))}
-                </Pie>
-              </PieChart>
-            </ResponsiveContainer>
+            <div className="absolute left-4 top-4">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-[9px] font-semibold text-[#0B6B2D] backdrop-blur-sm">
+                <MapPin size={12} />
+                Collection Area
+              </span>
+            </div>
 
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <div className="text-center">
-                <p className="text-[24px] font-bold text-[#18211D]">
-                  148
-                </p>
+            <div className="absolute bottom-5 left-5 text-white">
+              <h3 className="text-[21px] font-bold">
+                Bogawantalawa
+              </h3>
 
-                <p className="text-[9px] text-[#667085]">
-                  Collections
-                </p>
-              </div>
+              <p className="mt-1 text-[10px] text-white/80">
+                Nuwara Eliya District
+              </p>
             </div>
           </div>
 
-          <div className="space-y-3">
-            {statusData.map((item) => (
-              <div
-                key={item.name}
-                className="flex items-center justify-between"
-              >
-                <div className="flex items-center gap-2">
-                  <span
-                    className="h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: item.color }}
-                  />
+          <div className="grid grid-cols-2 divide-x divide-[#DDE7E0] bg-white p-5">
+            <div>
+              <p className="text-[9px] font-medium text-[#98A2B3]">
+                Active Collectors
+              </p>
 
-                  <span className="text-[11px] text-[#667085]">
-                    {item.name}
-                  </span>
-                </div>
+              <p className="mt-1.5 text-[18px] font-bold text-[#17211C]">
+                12
+              </p>
+            </div>
 
-                <span className="text-[11px] font-bold text-[#18211D]">
-                  {item.value}%
-                </span>
-              </div>
-            ))}
+            <div className="pl-5">
+              <p className="text-[9px] font-medium text-[#98A2B3]">
+                Today's Weight
+              </p>
+
+              <p className="mt-1.5 text-[18px] font-bold text-[#0B6B2D]">
+                1,248.5 kg
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
       {/* =====================================================
-          PENDING + AREA
+          PENDING VERIFICATIONS + COLLECTION STATUS
       ===================================================== */}
 
-      <section className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[1.3fr_0.7fr]">
+      <section className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[1.35fr_0.65fr]">
         {/* PENDING */}
 
-        <div className="rounded-2xl border border-[#E7ECE9] bg-white p-5 shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
+        <div className="rounded-2xl border border-[#DDE7E0] bg-white p-5 shadow-[0_3px_14px_rgba(16,24,40,0.045)]">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-[15px] font-bold text-[#18211D]">
+              <h2 className="text-[16px] font-bold text-[#17211C]">
                 Pending Verifications
               </h2>
 
@@ -477,24 +459,27 @@ const Dashboard = () => {
               </p>
             </div>
 
-            <button className="flex items-center gap-1 text-[10px] font-semibold text-[#0B6B2D]">
+            <button
+              type="button"
+              className="flex items-center gap-1 text-[10px] font-semibold text-[#0B6B2D]"
+            >
               View All
               <ChevronRight size={14} />
             </button>
           </div>
 
-          <div className="mt-4 divide-y divide-[#EEF1EF]">
+          <div className="mt-4 divide-y divide-[#EDF1EE]">
             {pendingRecords.map((record) => (
               <div
                 key={record.id}
-                className="flex flex-wrap items-center gap-4 py-3.5"
+                className="flex flex-wrap items-center gap-4 py-4"
               >
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFF7E8] text-[#D97706]">
-                  <Clock3 size={16} />
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFF4E5] text-[#D97706]">
+                  <Clock3 size={17} />
                 </div>
 
                 <div className="min-w-[150px] flex-1">
-                  <p className="text-[11px] font-bold text-[#18211D]">
+                  <p className="text-[11px] font-bold text-[#17211C]">
                     {record.farmer}
                   </p>
 
@@ -514,7 +499,7 @@ const Dashboard = () => {
                 </div>
 
                 <div>
-                  <p className="text-[11px] font-bold text-[#18211D]">
+                  <p className="text-[11px] font-bold text-[#0B6B2D]">
                     {record.weight}
                   </p>
 
@@ -525,153 +510,98 @@ const Dashboard = () => {
 
                 <StatusBadge status="Pending" />
 
-                <button className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E7ECE9] text-[#667085] transition hover:bg-[#F8FAF9] hover:text-[#0B6B2D]">
+                <button
+                  type="button"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#DDE7E0] text-[#667085] transition hover:bg-[#E5F2E9] hover:text-[#0B6B2D]"
+                >
                   <Eye size={15} />
                 </button>
               </div>
             ))}
           </div>
 
-          <button className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-[#DCE8DF] bg-[#F8FCF9] py-2.5 text-[10px] font-semibold text-[#0B6B2D] transition hover:bg-[#EDF6F0]">
+          <button
+            type="button"
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-[#BFD8C6] bg-[#F4F9F5] py-2.5 text-[10px] font-semibold text-[#0B6B2D] transition hover:bg-[#E5F2E9]"
+          >
             <ShieldCheck size={15} />
             Review All Pending Verifications
           </button>
         </div>
 
-        {/* COLLECTION AREA IMAGE CARD */}
+        {/* COLLECTION STATUS */}
 
-        <div className="overflow-hidden rounded-2xl border border-[#E7ECE9] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
-          <div className="relative h-[185px] overflow-hidden bg-[#EAF2EC]">
-            {/*
-              Put your image here:
-              admin-dashboard/public/images/tea-estate.jpg
-            */}
-
-            <img
-              src="/images/tea-estate.jpg"
-              alt="Sri Lankan tea collection area"
-              className="h-full w-full object-cover"
-            />
-
-            <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/5 to-transparent" />
-
-            <div className="absolute bottom-4 left-4 text-white">
-              <div className="flex items-center gap-1.5">
-                <MapPin size={14} />
-
-                <span className="text-[10px] font-medium">
-                  Collection Area
-                </span>
-              </div>
-
-              <h3 className="mt-1 text-[18px] font-bold">
-                Bogawantalawa
-              </h3>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 divide-x divide-[#E7ECE9] p-4">
-            <div>
-              <p className="text-[9px] text-[#98A2B3]">
-                Active Collectors
-              </p>
-
-              <p className="mt-1 text-[16px] font-bold text-[#18211D]">
-                12
-              </p>
-            </div>
-
-            <div className="pl-4">
-              <p className="text-[9px] text-[#98A2B3]">
-                Today&apos;s Weight
-              </p>
-
-              <p className="mt-1 text-[16px] font-bold text-[#0B6B2D]">
-                1,248.5 kg
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================
-          QUICK ACTIONS
-      ===================================================== */}
-
-      <section className="mt-6">
-        <div className="mb-3">
-          <h2 className="text-[15px] font-bold text-[#18211D]">
-            Quick Actions
+        <div className="rounded-2xl border border-[#DDE7E0] bg-white p-5 shadow-[0_3px_14px_rgba(16,24,40,0.045)]">
+          <h2 className="text-[16px] font-bold text-[#17211C]">
+            Collection Status
           </h2>
 
           <p className="mt-1 text-[10px] text-[#667085]">
-            Frequently used administration tools
+            Today's verification overview
           </p>
-        </div>
 
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          <button className="group flex items-center gap-3 rounded-2xl border border-[#E7ECE9] bg-white p-4 text-left transition hover:border-[#CFE2D5] hover:shadow-sm">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EDF6F0] text-[#0B6B2D]">
-              <Users size={18} />
+          <div className="relative mx-auto mt-4 h-[205px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={statusData}
+                  dataKey="value"
+                  nameKey="name"
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={62}
+                  outerRadius={86}
+                  paddingAngle={3}
+                  stroke="none"
+                >
+                  {statusData.map((item) => (
+                    <Cell
+                      key={item.name}
+                      fill={item.color}
+                    />
+                  ))}
+                </Pie>
+              </PieChart>
+            </ResponsiveContainer>
+
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <div className="text-center">
+                <p className="text-[27px] font-bold text-[#17211C]">
+                  148
+                </p>
+
+                <p className="text-[9px] text-[#667085]">
+                  Collections
+                </p>
+              </div>
             </div>
+          </div>
 
-            <div className="flex-1">
-              <p className="text-[11px] font-bold text-[#18211D]">
-                Manage Farmers
-              </p>
+          <div className="mt-2 space-y-3">
+            {statusData.map((item) => (
+              <div
+                key={item.name}
+                className="flex items-center justify-between"
+              >
+                <div className="flex items-center gap-2">
+                  <span
+                    className="h-2.5 w-2.5 rounded-full"
+                    style={{
+                      backgroundColor: item.color,
+                    }}
+                  />
 
-              <p className="mt-0.5 text-[9px] text-[#667085]">
-                View and manage farmer accounts
-              </p>
-            </div>
+                  <span className="text-[11px] text-[#667085]">
+                    {item.name}
+                  </span>
+                </div>
 
-            <ChevronRight
-              size={16}
-              className="text-[#98A2B3] transition group-hover:translate-x-0.5 group-hover:text-[#0B6B2D]"
-            />
-          </button>
-
-          <button className="group flex items-center gap-3 rounded-2xl border border-[#E7ECE9] bg-white p-4 text-left transition hover:border-[#CFE2D5] hover:shadow-sm">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EDF6F0] text-[#0B6B2D]">
-              <UserRound size={18} />
-            </div>
-
-            <div className="flex-1">
-              <p className="text-[11px] font-bold text-[#18211D]">
-                Manage Collectors
-              </p>
-
-              <p className="mt-0.5 text-[9px] text-[#667085]">
-                Manage collector accounts and areas
-              </p>
-            </div>
-
-            <ChevronRight
-              size={16}
-              className="text-[#98A2B3] transition group-hover:translate-x-0.5 group-hover:text-[#0B6B2D]"
-            />
-          </button>
-
-          <button className="group flex items-center gap-3 rounded-2xl border border-[#E7ECE9] bg-white p-4 text-left transition hover:border-[#CFE2D5] hover:shadow-sm">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EDF6F0] text-[#0B6B2D]">
-              <FileText size={18} />
-            </div>
-
-            <div className="flex-1">
-              <p className="text-[11px] font-bold text-[#18211D]">
-                Generate Reports
-              </p>
-
-              <p className="mt-0.5 text-[9px] text-[#667085]">
-                Generate collection reports
-              </p>
-            </div>
-
-            <ChevronRight
-              size={16}
-              className="text-[#98A2B3] transition group-hover:translate-x-0.5 group-hover:text-[#0B6B2D]"
-            />
-          </button>
+                <span className="text-[11px] font-bold text-[#17211C]">
+                  {item.value}%
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -679,10 +609,10 @@ const Dashboard = () => {
           RECENT COLLECTIONS
       ===================================================== */}
 
-      <section className="mt-5 overflow-hidden rounded-2xl border border-[#E7ECE9] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
-        <div className="flex items-center justify-between border-b border-[#EEF1EF] px-5 py-4">
+      <section className="mt-5 overflow-hidden rounded-2xl border border-[#DDE7E0] bg-white shadow-[0_3px_14px_rgba(16,24,40,0.045)]">
+        <div className="flex items-center justify-between border-b border-[#EDF1EE] px-5 py-4">
           <div>
-            <h2 className="text-[15px] font-bold text-[#18211D]">
+            <h2 className="text-[16px] font-bold text-[#17211C]">
               Recent Collections
             </h2>
 
@@ -691,7 +621,10 @@ const Dashboard = () => {
             </p>
           </div>
 
-          <button className="flex items-center gap-1 text-[10px] font-semibold text-[#0B6B2D]">
+          <button
+            type="button"
+            className="flex items-center gap-1 text-[10px] font-semibold text-[#0B6B2D]"
+          >
             View All
             <ChevronRight size={14} />
           </button>
@@ -700,7 +633,7 @@ const Dashboard = () => {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[900px] border-collapse">
             <thead>
-              <tr className="bg-[#FAFBFA]">
+              <tr className="bg-[#F7FAF8]">
                 {[
                   "Collection ID",
                   "Farmer",
@@ -712,7 +645,7 @@ const Dashboard = () => {
                 ].map((heading) => (
                   <th
                     key={heading}
-                    className="border-b border-[#EEF1EF] px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]"
+                    className="border-b border-[#EDF1EE] px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]"
                   >
                     {heading}
                   </th>
@@ -724,14 +657,14 @@ const Dashboard = () => {
               {recentCollections.map((item) => (
                 <tr
                   key={item.id}
-                  className="transition hover:bg-[#FBFCFB]"
+                  className="transition hover:bg-[#FAFCFA]"
                 >
                   <td className="border-b border-[#F0F2F1] px-5 py-3.5 text-[10px] font-semibold text-[#475467]">
                     {item.id}
                   </td>
 
                   <td className="border-b border-[#F0F2F1] px-5 py-3.5">
-                    <p className="text-[11px] font-semibold text-[#18211D]">
+                    <p className="text-[11px] font-semibold text-[#17211C]">
                       {item.farmer}
                     </p>
                   </td>
@@ -759,7 +692,10 @@ const Dashboard = () => {
                   </td>
 
                   <td className="border-b border-[#F0F2F1] px-5 py-3.5">
-                    <button className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[10px] font-semibold text-[#0B6B2D] transition hover:bg-[#EDF6F0]">
+                    <button
+                      type="button"
+                      className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[10px] font-semibold text-[#0B6B2D] transition hover:bg-[#E5F2E9]"
+                    >
                       <Eye size={14} />
                       View
                     </button>
@@ -770,29 +706,46 @@ const Dashboard = () => {
           </table>
         </div>
 
+        {/* PAGINATION */}
+
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
           <p className="text-[9px] text-[#98A2B3]">
             Showing 1 to 5 of 148 collections
           </p>
 
           <div className="flex items-center gap-1">
-            <button className="flex h-7 min-w-7 items-center justify-center rounded-lg border border-[#E7ECE9] px-2 text-[9px] text-[#667085]">
+            <button
+              type="button"
+              className="flex h-8 min-w-8 items-center justify-center rounded-lg border border-[#DDE7E0] px-2 text-[9px] text-[#667085] transition hover:bg-[#F7FAF8]"
+            >
               Previous
             </button>
 
-            <button className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0B6B2D] text-[9px] font-semibold text-white">
+            <button
+              type="button"
+              className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0B6B2D] text-[9px] font-semibold text-white"
+            >
               1
             </button>
 
-            <button className="flex h-7 w-7 items-center justify-center rounded-lg text-[9px] text-[#667085] hover:bg-[#F5F7F6]">
+            <button
+              type="button"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-[9px] text-[#667085] hover:bg-[#F7FAF8]"
+            >
               2
             </button>
 
-            <button className="flex h-7 w-7 items-center justify-center rounded-lg text-[9px] text-[#667085] hover:bg-[#F5F7F6]">
+            <button
+              type="button"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-[9px] text-[#667085] hover:bg-[#F7FAF8]"
+            >
               3
             </button>
 
-            <button className="flex h-7 min-w-7 items-center justify-center rounded-lg border border-[#E7ECE9] px-2 text-[9px] text-[#667085]">
+            <button
+              type="button"
+              className="flex h-8 min-w-8 items-center justify-center rounded-lg border border-[#DDE7E0] px-2 text-[9px] text-[#667085] transition hover:bg-[#F7FAF8]"
+            >
               Next
             </button>
           </div>

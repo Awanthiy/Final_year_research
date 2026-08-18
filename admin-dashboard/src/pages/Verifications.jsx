@@ -104,10 +104,7 @@ const VerificationDetails = () => {
 
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-[21px] font-bold tracking-[-0.03em] text-[#18211D]">
-                Verification Details
-              </h1>
-
+               
               <span
                 className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${statusStyle[status]}`}
               >
