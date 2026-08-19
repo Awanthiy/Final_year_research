@@ -8,11 +8,16 @@ import Collections from "./pages/Collections";
 import Verifications from "./pages/Verifications";
 import Reports from "./pages/Reports";
 import Settings from "./pages/Settings";
+import AdminLogin from "./pages/AdminLogin";
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* LOGIN PAGE - NO SIDEBAR / TOPBAR */}
+        <Route path="/login" element={<AdminLogin />} />
+
+        {/* ADMIN PAGES */}
         <Route element={<AdminLayout />}>
           <Route path="/" element={<Dashboard />} />
           <Route path="/farmers" element={<Farmers />} />
