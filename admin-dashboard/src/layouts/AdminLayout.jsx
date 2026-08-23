@@ -7,10 +7,22 @@ const AdminLayout = () => {
     <div className="min-h-screen bg-[#F8FAF9]">
       <Sidebar />
 
-      <div className="ml-[230px] min-h-screen min-w-0">
+      <div className="ml-[230px] min-h-screen min-w-0 bg-[#F8FAF9]">
         <Topbar />
 
-        <main className="w-full p-6">
+        {/* 
+          Topbar is fixed, therefore content needs
+          top spacing equal to Topbar height.
+        */}
+        <main
+          className="
+            w-full
+            bg-[#F8FAF9]
+            px-6
+            pb-6
+            pt-[112px]
+          "
+        >
           <Outlet />
         </main>
       </div>

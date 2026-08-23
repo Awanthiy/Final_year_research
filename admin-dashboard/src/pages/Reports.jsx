@@ -10,6 +10,7 @@ import {
   FileSpreadsheet,
   ChevronRight,
 } from "lucide-react";
+
 import {
   ResponsiveContainer,
   AreaChart,
@@ -18,7 +19,16 @@ import {
   XAxis,
   YAxis,
   Tooltip,
+  PieChart,
+  Pie,
+  Cell,
+  BarChart,
+  Bar,
 } from "recharts";
+
+/* =========================================================
+   DATA
+========================================================= */
 
 const monthlyData = [
   { month: "Jan", weight: 98500 },
@@ -26,6 +36,47 @@ const monthlyData = [
   { month: "Mar", weight: 112800 },
   { month: "Apr", weight: 108400 },
   { month: "May", weight: 124650 },
+];
+
+const verificationData = [
+  {
+    name: "Verified",
+    value: 3392,
+    color: "#0B6B2D",
+  },
+  {
+    name: "Pending",
+    value: 62,
+    color: "#D99A2B",
+  },
+  {
+    name: "Rejected",
+    value: 32,
+    color: "#D96565",
+  },
+];
+
+const collectorPerformanceData = [
+  {
+    name: "Nimal Silva",
+    weight: 18540,
+  },
+  {
+    name: "Sunil Perera",
+    weight: 16980,
+  },
+  {
+    name: "Thilina Perera",
+    weight: 15420,
+  },
+  {
+    name: "Chathura Silva",
+    weight: 14280,
+  },
+  {
+    name: "Kamal Fernando",
+    weight: 13120,
+  },
 ];
 
 const reportTypes = [
@@ -82,6 +133,10 @@ const recentReports = [
   },
 ];
 
+/* =========================================================
+   SUMMARY CARD
+========================================================= */
+
 const SummaryCard = ({
   title,
   value,
@@ -89,7 +144,15 @@ const SummaryCard = ({
   icon: Icon,
 }) => {
   return (
-    <div className="rounded-2xl border border-[#E7ECE9] bg-white p-5 shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
+    <div
+      className="
+        rounded-2xl
+        border border-[#E5EBE7]
+        bg-white
+        p-5
+        shadow-[0_2px_8px_rgba(16,24,40,0.035)]
+      "
+    >
       <div className="flex items-start justify-between">
         <div>
           <p className="text-[10px] font-medium text-[#667085]">
@@ -105,7 +168,18 @@ const SummaryCard = ({
           </p>
         </div>
 
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EDF6F0] text-[#0B6B2D]">
+        <div
+          className="
+            flex
+            h-10
+            w-10
+            items-center
+            justify-center
+            rounded-xl
+            bg-[#EDF6F0]
+            text-[#0B6B2D]
+          "
+        >
           <Icon size={18} />
         </div>
       </div>
@@ -113,25 +187,66 @@ const SummaryCard = ({
   );
 };
 
+/* =========================================================
+   CHART TOOLTIP
+========================================================= */
+
+const ChartTooltip = ({
+  active,
+  payload,
+  label,
+  suffix = "",
+}) => {
+  if (!active || !payload?.length) {
+    return null;
+  }
+
+  return (
+    <div
+      className="
+        rounded-xl
+        border border-[#E2E8E4]
+        bg-white
+        px-3
+        py-2.5
+        shadow-[0_10px_30px_rgba(16,24,40,0.10)]
+      "
+    >
+      {label && (
+        <p className="mb-1 text-[9px] font-medium text-[#98A2B3]">
+          {label}
+        </p>
+      )}
+
+      <p className="text-[11px] font-bold text-[#18211D]">
+        {Number(payload[0].value).toLocaleString()}
+        {suffix}
+      </p>
+    </div>
+  );
+};
+
+/* =========================================================
+   REPORTS
+========================================================= */
+
 const Reports = () => {
   return (
     <div className="w-full">
-
-      {/* =====================================================
-          PAGE HEADER
-      ===================================================== */}
-
-      <div className="mb-5">
-         
-      </div>
-
       {/* =====================================================
           REPORT PERIOD
       ===================================================== */}
 
-      <section className="rounded-2xl border border-[#E7ECE9] bg-white p-5 shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
+      <section
+        className="
+          rounded-2xl
+          border border-[#E5EBE7]
+          bg-white
+          p-5
+          shadow-[0_2px_8px_rgba(16,24,40,0.035)]
+        "
+      >
         <div className="flex flex-col justify-between gap-4 xl:flex-row xl:items-end">
-
           <div>
             <h2 className="text-[14px] font-bold text-[#18211D]">
               Report Period
@@ -143,7 +258,6 @@ const Reports = () => {
           </div>
 
           <div className="flex flex-wrap items-end gap-3">
-
             {/* FROM */}
 
             <div>
@@ -151,7 +265,18 @@ const Reports = () => {
                 From
               </label>
 
-              <div className="flex h-10 items-center gap-2 rounded-xl border border-[#E7ECE9] bg-white px-3">
+              <div
+                className="
+                  flex
+                  h-10
+                  items-center
+                  gap-2
+                  rounded-xl
+                  border border-[#E5EBE7]
+                  bg-white
+                  px-3
+                "
+              >
                 <CalendarDays
                   size={14}
                   className="text-[#667085]"
@@ -172,7 +297,18 @@ const Reports = () => {
                 To
               </label>
 
-              <div className="flex h-10 items-center gap-2 rounded-xl border border-[#E7ECE9] bg-white px-3">
+              <div
+                className="
+                  flex
+                  h-10
+                  items-center
+                  gap-2
+                  rounded-xl
+                  border border-[#E5EBE7]
+                  bg-white
+                  px-3
+                "
+              >
                 <CalendarDays
                   size={14}
                   className="text-[#667085]"
@@ -188,7 +324,17 @@ const Reports = () => {
 
             <button
               type="button"
-              className="h-10 rounded-xl bg-[#0B6B2D] px-5 text-[10px] font-semibold text-white transition hover:bg-[#095A26]"
+              className="
+                h-10
+                rounded-xl
+                bg-[#0B6B2D]
+                px-5
+                text-[10px]
+                font-semibold
+                text-white
+                transition
+                hover:bg-[#095A26]
+              "
             >
               Apply Period
             </button>
@@ -197,11 +343,10 @@ const Reports = () => {
       </section>
 
       {/* =====================================================
-          SUMMARY
+          SUMMARY CARDS
       ===================================================== */}
 
       <section className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-
         <SummaryCard
           title="Total Collections"
           value="3,486"
@@ -232,88 +377,350 @@ const Reports = () => {
       </section>
 
       {/* =====================================================
-          COLLECTION OVERVIEW CHART
+          CHART ROW
       ===================================================== */}
 
-      <section className="mt-5 rounded-2xl border border-[#E7ECE9] bg-white p-5 shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
+      <section
+        className="
+          mt-5
+          grid
+          grid-cols-1
+          gap-5
+          xl:grid-cols-[1.55fr_0.75fr]
+        "
+      >
+        {/* ===================================================
+            COLLECTION OVERVIEW
+        =================================================== */}
 
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div
+          className="
+            rounded-2xl
+            border border-[#E5EBE7]
+            bg-white
+            p-5
+            shadow-[0_2px_8px_rgba(16,24,40,0.035)]
+          "
+        >
+          <div className="flex items-start justify-between">
+            <div>
+              <h2 className="text-[14px] font-bold text-[#18211D]">
+                Collection Overview
+              </h2>
+
+              <p className="mt-1 text-[9px] text-[#7D8981]">
+                Monthly verified net tea leaf weight
+              </p>
+            </div>
+
+            <div
+              className="
+                rounded-lg
+                bg-[#EDF6F0]
+                px-2.5
+                py-1.5
+                text-[9px]
+                font-semibold
+                text-[#0B6B2D]
+              "
+            >
+              Net Weight
+            </div>
+          </div>
+
+          <div className="mt-6 h-[260px]">
+            <ResponsiveContainer
+              width="100%"
+              height="100%"
+            >
+              <AreaChart
+                data={monthlyData}
+                margin={{
+                  top: 8,
+                  right: 5,
+                  left: -15,
+                  bottom: 0,
+                }}
+              >
+                <defs>
+                  <linearGradient
+                    id="professionalWeight"
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
+                    <stop
+                      offset="0%"
+                      stopColor="#0B6B2D"
+                      stopOpacity={0.12}
+                    />
+
+                    <stop
+                      offset="100%"
+                      stopColor="#0B6B2D"
+                      stopOpacity={0}
+                    />
+                  </linearGradient>
+                </defs>
+
+                <CartesianGrid
+                  vertical={false}
+                  stroke="#EEF2EF"
+                  strokeDasharray="4 6"
+                />
+
+                <XAxis
+                  dataKey="month"
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{
+                    fontSize: 9,
+                    fill: "#98A2B3",
+                  }}
+                  dy={8}
+                />
+
+                <YAxis
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{
+                    fontSize: 9,
+                    fill: "#98A2B3",
+                  }}
+                  tickFormatter={(value) =>
+                    `${Math.round(value / 1000)}k`
+                  }
+                />
+
+                <Tooltip
+                  cursor={{
+                    stroke: "#D9E5DC",
+                    strokeDasharray: "4 4",
+                  }}
+                  content={
+                    <ChartTooltip suffix=" kg" />
+                  }
+                />
+
+                <Area
+                  type="monotone"
+                  dataKey="weight"
+                  stroke="#0B6B2D"
+                  strokeWidth={2.4}
+                  fill="url(#professionalWeight)"
+                  dot={false}
+                  activeDot={{
+                    r: 4,
+                    fill: "#0B6B2D",
+                    stroke: "#FFFFFF",
+                    strokeWidth: 2,
+                  }}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* ===================================================
+            VERIFICATION STATUS
+        =================================================== */}
+
+        <div
+          className="
+            rounded-2xl
+            border border-[#E5EBE7]
+            bg-white
+            p-5
+            shadow-[0_2px_8px_rgba(16,24,40,0.035)]
+          "
+        >
           <div>
             <h2 className="text-[14px] font-bold text-[#18211D]">
-              Collection Overview
+              Verification Status
             </h2>
 
-            <p className="mt-1 text-[9px] text-[#667085]">
-              Monthly verified net tea leaf weight.
+            <p className="mt-1 text-[9px] text-[#7D8981]">
+              Collection verification distribution
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-[#0B6B2D]" />
+          <div className="relative mt-3 h-[190px]">
+            <ResponsiveContainer
+              width="100%"
+              height="100%"
+            >
+              <PieChart>
+                <Pie
+                  data={verificationData}
+                  dataKey="value"
+                  nameKey="name"
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={64}
+                  outerRadius={78}
+                  paddingAngle={2}
+                  cornerRadius={5}
+                  stroke="none"
+                >
+                  {verificationData.map((item) => (
+                    <Cell
+                      key={item.name}
+                      fill={item.color}
+                    />
+                  ))}
+                </Pie>
 
-            <span className="text-[9px] font-medium text-[#667085]">
-              Net Weight
+                <Tooltip
+                  content={<ChartTooltip />}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+
+            <div
+              className="
+                pointer-events-none
+                absolute
+                inset-0
+                flex
+                items-center
+                justify-center
+              "
+            >
+              <div className="text-center">
+                <p
+                  className="
+                    text-[24px]
+                    font-bold
+                    tracking-[-0.04em]
+                    text-[#18211D]
+                  "
+                >
+                  97.3%
+                </p>
+
+                <p className="mt-0.5 text-[8px] font-medium text-[#98A2B3]">
+                  Verified
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* LEGEND */}
+
+          <div className="mt-2 space-y-2.5">
+            {verificationData.map((item) => {
+              const percent = (
+                (item.value / 3486) *
+                100
+              ).toFixed(1);
+
+              return (
+                <div
+                  key={item.name}
+                  className="flex items-center justify-between"
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{
+                        backgroundColor: item.color,
+                      }}
+                    />
+
+                    <span className="text-[9px] text-[#667085]">
+                      {item.name}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <span className="text-[8px] text-[#98A2B3]">
+                      {item.value.toLocaleString()}
+                    </span>
+
+                    <span className="w-[36px] text-right text-[9px] font-semibold text-[#344054]">
+                      {percent}%
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================
+          COLLECTOR PERFORMANCE
+      ===================================================== */}
+
+      <section
+        className="
+          mt-5
+          rounded-2xl
+          border border-[#E5EBE7]
+          bg-white
+          p-5
+          shadow-[0_2px_8px_rgba(16,24,40,0.035)]
+        "
+      >
+        <div className="flex items-start justify-between">
+          <div>
+            <h2 className="text-[14px] font-bold text-[#18211D]">
+              Collector Performance
+            </h2>
+
+            <p className="mt-1 text-[9px] text-[#7D8981]">
+              Top collectors by verified net collection weight
+            </p>
+          </div>
+
+          <div
+            className="
+              flex
+              items-center
+              gap-1.5
+              rounded-lg
+              bg-[#EDF6F0]
+              px-2.5
+              py-1.5
+              text-[#0B6B2D]
+            "
+          >
+            <TrendingUp size={12} />
+
+            <span className="text-[9px] font-semibold">
+              Top 5
             </span>
           </div>
         </div>
 
-        <div className="mt-5 h-[260px]">
+        <div className="mt-6 h-[265px]">
           <ResponsiveContainer
             width="100%"
             height="100%"
           >
-            <AreaChart
-              data={monthlyData}
+            <BarChart
+              data={collectorPerformanceData}
+              layout="vertical"
               margin={{
-                top: 10,
-                right: 10,
-                left: -10,
+                top: 0,
+                right: 25,
+                left: 25,
                 bottom: 0,
               }}
             >
-              <defs>
-                <linearGradient
-                  id="reportWeight"
-                  x1="0"
-                  y1="0"
-                  x2="0"
-                  y2="1"
-                >
-                  <stop
-                    offset="0%"
-                    stopColor="#0B6B2D"
-                    stopOpacity={0.15}
-                  />
-
-                  <stop
-                    offset="100%"
-                    stopColor="#0B6B2D"
-                    stopOpacity={0}
-                  />
-                </linearGradient>
-              </defs>
-
               <CartesianGrid
+                horizontal={false}
                 stroke="#EEF2EF"
-                strokeDasharray="3 3"
-                vertical={false}
+                strokeDasharray="4 6"
               />
 
               <XAxis
-                dataKey="month"
+                type="number"
                 axisLine={false}
                 tickLine={false}
                 tick={{
-                  fontSize: 10,
-                  fill: "#98A2B3",
-                }}
-              />
-
-              <YAxis
-                axisLine={false}
-                tickLine={false}
-                tick={{
-                  fontSize: 10,
+                  fontSize: 8,
                   fill: "#98A2B3",
                 }}
                 tickFormatter={(value) =>
@@ -321,22 +728,35 @@ const Reports = () => {
                 }
               />
 
-              <Tooltip />
-
-              <Area
-                type="monotone"
-                dataKey="weight"
-                stroke="#0B6B2D"
-                strokeWidth={2.2}
-                fill="url(#reportWeight)"
-                dot={{
-                  r: 3,
-                  fill: "#FFFFFF",
-                  stroke: "#0B6B2D",
-                  strokeWidth: 2,
+              <YAxis
+                type="category"
+                dataKey="name"
+                axisLine={false}
+                tickLine={false}
+                width={95}
+                tick={{
+                  fontSize: 9,
+                  fill: "#475467",
+                  fontWeight: 500,
                 }}
               />
-            </AreaChart>
+
+              <Tooltip
+                cursor={{
+                  fill: "#F7FAF8",
+                }}
+                content={
+                  <ChartTooltip suffix=" kg" />
+                }
+              />
+
+              <Bar
+                dataKey="weight"
+                fill="#0B6B2D"
+                radius={[0, 7, 7, 0]}
+                barSize={18}
+              />
+            </BarChart>
           </ResponsiveContainer>
         </div>
       </section>
@@ -346,7 +766,6 @@ const Reports = () => {
       ===================================================== */}
 
       <section className="mt-5">
-
         <div className="mb-3">
           <h2 className="text-[14px] font-bold text-[#18211D]">
             Generate Reports
@@ -358,19 +777,38 @@ const Reports = () => {
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-
           {reportTypes.map((report) => {
             const Icon = report.icon;
 
             return (
               <div
                 key={report.title}
-                className="group rounded-2xl border border-[#E7ECE9] bg-white p-5 transition hover:border-[#CFE1D4] hover:shadow-[0_3px_10px_rgba(16,24,40,0.04)]"
+                className="
+                  group
+                  rounded-2xl
+                  border border-[#E5EBE7]
+                  bg-white
+                  p-5
+                  transition
+                  hover:border-[#CFE1D4]
+                  hover:shadow-[0_4px_12px_rgba(16,24,40,0.045)]
+                "
               >
                 <div className="flex items-start justify-between gap-4">
-
                   <div className="flex gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EDF6F0] text-[#0B6B2D]">
+                    <div
+                      className="
+                        flex
+                        h-10
+                        w-10
+                        shrink-0
+                        items-center
+                        justify-center
+                        rounded-xl
+                        bg-[#EDF6F0]
+                        text-[#0B6B2D]
+                      "
+                    >
                       <Icon size={18} />
                     </div>
 
@@ -387,15 +825,34 @@ const Reports = () => {
 
                   <ChevronRight
                     size={16}
-                    className="mt-1 shrink-0 text-[#98A2B3] transition group-hover:translate-x-0.5 group-hover:text-[#0B6B2D]"
+                    className="
+                      mt-1
+                      shrink-0
+                      text-[#98A2B3]
+                      transition
+                      group-hover:translate-x-0.5
+                      group-hover:text-[#0B6B2D]
+                    "
                   />
                 </div>
 
                 <div className="mt-5 flex items-center gap-2 border-t border-[#EEF1EF] pt-4">
-
                   <button
                     type="button"
-                    className="flex items-center gap-2 rounded-lg bg-[#0B6B2D] px-3 py-2 text-[9px] font-semibold text-white transition hover:bg-[#095A26]"
+                    className="
+                      flex
+                      items-center
+                      gap-2
+                      rounded-lg
+                      bg-[#0B6B2D]
+                      px-3
+                      py-2
+                      text-[9px]
+                      font-semibold
+                      text-white
+                      transition
+                      hover:bg-[#095A26]
+                    "
                   >
                     <FileText size={13} />
                     Generate PDF
@@ -403,7 +860,21 @@ const Reports = () => {
 
                   <button
                     type="button"
-                    className="flex items-center gap-2 rounded-lg border border-[#E7ECE9] bg-white px-3 py-2 text-[9px] font-semibold text-[#475467] transition hover:bg-[#F8FAF9]"
+                    className="
+                      flex
+                      items-center
+                      gap-2
+                      rounded-lg
+                      border border-[#E7ECE9]
+                      bg-white
+                      px-3
+                      py-2
+                      text-[9px]
+                      font-semibold
+                      text-[#475467]
+                      transition
+                      hover:bg-[#F8FAF9]
+                    "
                   >
                     <FileSpreadsheet size={13} />
                     Export Excel
@@ -419,8 +890,16 @@ const Reports = () => {
           RECENT REPORTS
       ===================================================== */}
 
-      <section className="mt-5 overflow-hidden rounded-2xl border border-[#E7ECE9] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
-
+      <section
+        className="
+          mt-5
+          overflow-hidden
+          rounded-2xl
+          border border-[#E5EBE7]
+          bg-white
+          shadow-[0_2px_8px_rgba(16,24,40,0.035)]
+        "
+      >
         <div className="border-b border-[#EEF1EF] px-5 py-4">
           <h2 className="text-[14px] font-bold text-[#18211D]">
             Recent Reports
@@ -433,10 +912,8 @@ const Reports = () => {
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[850px] border-collapse">
-
             <thead>
               <tr className="bg-[#FAFBFA]">
-
                 {[
                   "Report",
                   "Report Period",
@@ -446,12 +923,22 @@ const Reports = () => {
                 ].map((heading) => (
                   <th
                     key={heading}
-                    className="border-b border-[#EEF1EF] px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]"
+                    className="
+                      border-b
+                      border-[#EEF1EF]
+                      px-5
+                      py-3
+                      text-left
+                      text-[9px]
+                      font-semibold
+                      uppercase
+                      tracking-[0.04em]
+                      text-[#98A2B3]
+                    "
                   >
                     {heading}
                   </th>
                 ))}
-
               </tr>
             </thead>
 
@@ -463,8 +950,18 @@ const Reports = () => {
                 >
                   <td className="border-b border-[#F0F2F1] px-5 py-4">
                     <div className="flex items-center gap-3">
-
-                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EDF6F0] text-[#0B6B2D]">
+                      <div
+                        className="
+                          flex
+                          h-8
+                          w-8
+                          items-center
+                          justify-center
+                          rounded-lg
+                          bg-[#EDF6F0]
+                          text-[#0B6B2D]
+                        "
+                      >
                         <FileText size={14} />
                       </div>
 
@@ -491,7 +988,18 @@ const Reports = () => {
                   <td className="border-b border-[#F0F2F1] px-5 py-4">
                     <button
                       type="button"
-                      className="flex h-8 w-8 items-center justify-center rounded-lg text-[#667085] transition hover:bg-[#EDF6F0] hover:text-[#0B6B2D]"
+                      className="
+                        flex
+                        h-8
+                        w-8
+                        items-center
+                        justify-center
+                        rounded-lg
+                        text-[#667085]
+                        transition
+                        hover:bg-[#EDF6F0]
+                        hover:text-[#0B6B2D]
+                      "
                       title="Download report"
                     >
                       <Download size={14} />

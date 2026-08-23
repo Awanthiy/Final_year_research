@@ -2,13 +2,13 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Leaf,
-  Mail,
   LockKeyhole,
   Eye,
   EyeOff,
   ShieldCheck,
-  ArrowRight,
   UserRound,
+  Globe2,
+  ChevronDown,
 } from "lucide-react";
 
 import adminLoginImage from "../assets/images/adminlogin.jpg";
@@ -36,141 +36,251 @@ const AdminLogin = () => {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    // Temporary frontend login
     console.log("Admin Login:", formData);
 
-    // Later backend auth connect karama
-    // successful login ekakin passe meka call karanna
     navigate("/");
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F4F7F5] px-6 py-8">
-      {/* MAIN CARD */}
+    <div
+      className="
+        flex
+        min-h-screen
+        items-center
+        justify-center
+        bg-[#E7EEE9]
+        px-5
+        py-6
+      "
+    >
+      {/* =====================================================
+          MAIN LOGIN CARD
+      ===================================================== */}
+
       <div
         className="
           grid
-          h-[680px]
+          h-[640px]
           w-full
-          max-w-[1180px]
+          max-w-[1120px]
           overflow-hidden
           rounded-[24px]
-          border border-[#E3EAE5]
+          border
+          border-[#D5E0D8]
           bg-white
-          shadow-[0_20px_55px_rgba(18,40,28,0.12)]
-          lg:grid-cols-[1fr_0.92fr]
+          shadow-[0_24px_65px_rgba(18,40,28,0.14)]
+          lg:grid-cols-2
         "
       >
         {/* =====================================================
-            LEFT SIDE - IMAGE / BRANDING
+            LEFT SIDE
         ===================================================== */}
+
         <section className="relative hidden overflow-hidden lg:block">
-          {/* Background Image */}
           <img
             src={adminLoginImage}
             alt="Tea Collection Management Platform"
             className="absolute inset-0 h-full w-full object-cover"
           />
 
-          {/* Overlay */}
-          <div className="absolute inset-0 bg-[#052F1B]/55" />
+          {/* Image Overlay */}
+          <div className="absolute inset-0 bg-[#061C11]/28" />
 
-          <div className="absolute inset-0 bg-gradient-to-t from-[#041F13]/88 via-[#052F1B]/22 to-[#041F13]/16" />
+          <div
+            className="
+              absolute
+              inset-0
+              bg-gradient-to-t
+              from-[#03150C]/68
+              via-transparent
+              to-[#05170E]/10
+            "
+          />
 
-          {/* Content */}
-          <div className="relative z-10 flex h-full flex-col px-10 py-9">
-            {/* Brand */}
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-[#0B6B2D] shadow-md">
-                <Leaf size={23} strokeWidth={2.2} />
-              </div>
+          {/* Left Content */}
+          <div
+            className="
+              relative
+              z-10
+              flex
+              h-full
+              flex-col
+              items-center
+              justify-center
+              px-10
+              text-center
+            "
+          >
+            {/* Welcome */}
 
-              <div>
-                <h2 className="text-[15px] font-bold leading-tight text-white">
-                  Tea Collection
-                </h2>
-
-                <p className="mt-1 text-[9px] font-semibold text-[#79DA3D]">
-                  Management Platform
-                </p>
-              </div>
-            </div>
-
-            {/* Hero */}
-            <div className="my-auto max-w-[440px]">
-              <h1 className="text-[40px] font-bold leading-[1.05] tracking-[-0.04em] text-white">
-                Tea Collection
+            <div className="-mt-14">
+              <h1
+                className="
+                  text-[44px]
+                  font-bold
+                  tracking-[-0.045em]
+                  text-white
+                  xl:text-[48px]
+                "
+              >
+                Welcome Back!
               </h1>
 
-              <h2 className="mt-3 text-[27px] font-bold tracking-[-0.03em] text-[#72D93A]">
-                Management Platform
-              </h2>
-
-              {/* Divider */}
-              <div className="mt-8 flex items-center gap-4">
-                <div className="h-px w-24 bg-[#72D93A]/80" />
-
-                <Leaf
-                  size={19}
-                  className="text-[#72D93A]"
-                  fill="#72D93A"
-                />
-
-                <div className="h-px w-24 bg-[#72D93A]/80" />
-              </div>
-
-              <p className="mt-7 max-w-[390px] text-[13px] leading-6 text-white/80">
-                Efficient tea collection system for farmers and tea collectors.
+              <p
+                className="
+                  mx-auto
+                  mt-4
+                  max-w-[360px]
+                  text-[17px]
+                  leading-[1.5]
+                  text-white/90
+                "
+              >
+                Login to continue to your
+                <br />
+                admin account
               </p>
             </div>
 
-            {/* Bottom Security */}
-            <div className="flex items-center justify-between border-t border-white/10 pt-4">
-              <div className="flex items-center gap-2 text-white/60">
-                <ShieldCheck size={14} />
+            {/* Secure Admin Access */}
 
-                <span className="text-[9px]">
-                  Secure Administration Access
-                </span>
+            <div
+              className="
+                absolute
+                bottom-8
+                left-1/2
+                w-[430px]
+                max-w-[calc(100%-60px)]
+                -translate-x-1/2
+                rounded-[18px]
+                border
+                border-white/25
+                bg-[#082A19]/60
+                px-6
+                py-5
+                text-left
+                shadow-[0_16px_38px_rgba(0,0,0,0.18)]
+                backdrop-blur-md
+              "
+            >
+              <div className="flex items-center gap-4">
+                <div
+                  className="
+                    flex
+                    h-[58px]
+                    w-[58px]
+                    shrink-0
+                    items-center
+                    justify-center
+                    rounded-full
+                    bg-[#0B6B2D]/70
+                    text-white
+                  "
+                >
+                  <ShieldCheck size={32} strokeWidth={1.7} />
+                </div>
+
+                <div>
+                  <h3 className="text-[16px] font-bold text-white">
+                    Secure Admin Access
+                  </h3>
+
+                  <p className="mt-1.5 text-[12px] leading-5 text-white/80">
+                    Your data is protected with
+                    <br />
+                    advanced security.
+                  </p>
+                </div>
               </div>
-
-              <span className="text-[9px] text-white/45">
-                Version 1.0
-              </span>
             </div>
           </div>
         </section>
 
         {/* =====================================================
-            RIGHT SIDE - LOGIN FORM
+            RIGHT SIDE
         ===================================================== */}
-        <section className="flex items-center justify-center px-8 py-8 sm:px-12 lg:px-14">
-          <div className="w-full max-w-[390px]">
-            {/* Mobile Brand */}
-            <div className="mb-8 flex items-center gap-3 lg:hidden">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0B6B2D] text-white">
-                <Leaf size={21} />
-              </div>
 
-              <div>
-                <p className="text-[14px] font-bold text-[#17211C]">
-                  Tea Collection
-                </p>
+        <section
+          className="
+            relative
+            flex
+            items-center
+            justify-center
+            bg-[#FCFDFC]
+            px-8
+            py-8
+            sm:px-10
+            lg:px-12
+          "
+        >
+          {/* ===================================================
+              LANGUAGE
+          =================================================== */}
 
-                <p className="text-[9px] text-[#667085]">
-                  Management Platform
-                </p>
-              </div>
-            </div>
+          <button
+            type="button"
+            className="
+              absolute
+              right-6
+              top-6
+              flex
+              items-center
+              gap-2
+              rounded-xl
+              border
+              border-[#DDE4DF]
+              bg-white
+              px-3.5
+              py-2
+              text-[11px]
+              font-semibold
+              text-[#222824]
+              shadow-sm
+              transition
+              hover:bg-[#F8FAF9]
+            "
+          >
+            <Globe2 size={15} />
 
+            English
+
+            <ChevronDown size={14} />
+          </button>
+
+          {/* ===================================================
+              LOGIN CONTENT
+          =================================================== */}
+
+          <div className="w-full max-w-[400px]">
             {/* Admin Icon */}
-            <div className="mx-auto flex h-[58px] w-[58px] items-center justify-center rounded-full bg-[#E8F3EB] text-[#0B6B2D]">
-              <UserRound size={27} strokeWidth={1.8} />
+
+            <div
+              className="
+                mx-auto
+                flex
+                h-[54px]
+                w-[54px]
+                items-center
+                justify-center
+                rounded-full
+                bg-[#E8F3EB]
+                text-[#0B6B2D]
+              "
+            >
+              <UserRound size={25} strokeWidth={1.8} />
             </div>
 
             {/* Heading */}
+
             <div className="mt-4 text-center">
-              <h1 className="text-[28px] font-bold tracking-[-0.04em] text-[#123D24]">
+              <h1
+                className="
+                  text-[30px]
+                  font-bold
+                  tracking-[-0.04em]
+                  text-[#0D3320]
+                "
+              >
                 Admin Login
               </h1>
 
@@ -179,24 +289,37 @@ const AdminLogin = () => {
               </p>
             </div>
 
-            {/* Form */}
-            <form
-              onSubmit={handleSubmit}
-              className="mt-7 space-y-4"
-            >
+            {/* =================================================
+                FORM
+            ================================================= */}
+
+            <form onSubmit={handleSubmit} className="mt-7 space-y-4">
               {/* EMAIL */}
+
               <div>
                 <label
                   htmlFor="email"
-                  className="mb-2 block text-[11px] font-semibold text-[#27352D]"
+                  className="
+                    mb-1.5
+                    block
+                    text-[10px]
+                    font-semibold
+                    text-[#27352D]
+                  "
                 >
                   Email Address
                 </label>
 
                 <div className="relative">
-                  <Mail
-                    size={16}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 text-[#98A2B3]"
+                  <UserRound
+                    size={17}
+                    className="
+                      absolute
+                      left-4
+                      top-1/2
+                      -translate-y-1/2
+                      text-[#0B6B2D]
+                    "
                   />
 
                   <input
@@ -208,19 +331,24 @@ const AdminLogin = () => {
                     placeholder="Enter your email"
                     required
                     className="
-                      h-[50px]
+                      h-[52px]
                       w-full
-                      rounded-xl
-                      border border-[#D8E1DB]
-                      bg-[#FAFCFB]
-                      pl-11 pr-4
+                      rounded-[12px]
+                      border
+                      border-[#D6DED8]
+                      bg-white
+                      pl-11
+                      pr-4
                       text-[11px]
                       text-[#17211C]
                       outline-none
-                      transition
-                      placeholder:text-[#A4ADA7]
+                      transition-all
+
+                      placeholder:text-[#939B96]
+
+                      hover:border-[#BCCBC1]
+
                       focus:border-[#0B6B2D]
-                      focus:bg-white
                       focus:ring-4
                       focus:ring-[#0B6B2D]/10
                     "
@@ -229,18 +357,31 @@ const AdminLogin = () => {
               </div>
 
               {/* PASSWORD */}
+
               <div>
                 <label
                   htmlFor="password"
-                  className="mb-2 block text-[11px] font-semibold text-[#27352D]"
+                  className="
+                    mb-1.5
+                    block
+                    text-[10px]
+                    font-semibold
+                    text-[#27352D]
+                  "
                 >
                   Password
                 </label>
 
                 <div className="relative">
                   <LockKeyhole
-                    size={16}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 text-[#98A2B3]"
+                    size={17}
+                    className="
+                      absolute
+                      left-4
+                      top-1/2
+                      -translate-y-1/2
+                      text-[#0B6B2D]
+                    "
                   />
 
                   <input
@@ -252,19 +393,24 @@ const AdminLogin = () => {
                     placeholder="Enter your password"
                     required
                     className="
-                      h-[50px]
+                      h-[52px]
                       w-full
-                      rounded-xl
-                      border border-[#D8E1DB]
-                      bg-[#FAFCFB]
-                      pl-11 pr-11
+                      rounded-[12px]
+                      border
+                      border-[#D6DED8]
+                      bg-white
+                      pl-11
+                      pr-11
                       text-[11px]
                       text-[#17211C]
                       outline-none
-                      transition
-                      placeholder:text-[#A4ADA7]
+                      transition-all
+
+                      placeholder:text-[#939B96]
+
+                      hover:border-[#BCCBC1]
+
                       focus:border-[#0B6B2D]
-                      focus:bg-white
                       focus:ring-4
                       focus:ring-[#0B6B2D]/10
                     "
@@ -275,18 +421,29 @@ const AdminLogin = () => {
                     onClick={() =>
                       setShowPassword((prev) => !prev)
                     }
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-[#98A2B3] transition hover:text-[#0B6B2D]"
+                    className="
+                      absolute
+                      right-4
+                      top-1/2
+                      -translate-y-1/2
+                      text-[#7B857F]
+                      transition
+                      hover:text-[#0B6B2D]
+                    "
                   >
                     {showPassword ? (
-                      <EyeOff size={16} />
+                      <EyeOff size={17} />
                     ) : (
-                      <Eye size={16} />
+                      <Eye size={17} />
                     )}
                   </button>
                 </div>
               </div>
 
-              {/* REMEMBER / FORGOT */}
+              {/* =================================================
+                  REMEMBER / FORGOT
+              ================================================= */}
+
               <div className="flex items-center justify-between gap-4">
                 <label className="flex cursor-pointer items-center gap-2">
                   <input
@@ -304,48 +461,61 @@ const AdminLogin = () => {
 
                 <button
                   type="button"
-                  className="text-[10px] font-semibold text-[#0B6B2D] transition hover:text-[#075523]"
+                  className="
+                    text-[10px]
+                    font-semibold
+                    text-[#0B6B2D]
+                    transition
+                    hover:text-[#075523]
+                  "
                 >
                   Forgot password?
                 </button>
               </div>
 
-              {/* LOGIN BUTTON */}
+              {/* =================================================
+                  LOGIN
+              ================================================= */}
+
               <button
                 type="submit"
                 className="
-                  group
-                  flex h-[50px]
+                  flex
+                  h-[52px]
                   w-full
                   items-center
                   justify-center
-                  gap-2
-                  rounded-xl
+                  gap-2.5
+                  rounded-[12px]
                   bg-[#0B6B2D]
-                  text-[11px]
+                  text-[12px]
                   font-semibold
                   text-white
                   shadow-[0_8px_20px_rgba(11,107,45,0.18)]
-                  transition-all duration-200
+                  transition-all
+                  duration-200
+
                   hover:bg-[#075523]
-                  hover:shadow-[0_10px_24px_rgba(11,107,45,0.24)]
+                  hover:shadow-[0_11px_25px_rgba(11,107,45,0.23)]
+
+                  active:scale-[0.995]
                 "
               >
-                Login
+                <LockKeyhole size={16} />
 
-                <ArrowRight
-                  size={15}
-                  className="transition-transform group-hover:translate-x-1"
-                />
+                Login
               </button>
             </form>
 
-            {/* LEAF DIVIDER */}
-            <div className="my-5 flex items-center gap-3">
+            {/* =================================================
+                DIVIDER
+            ================================================= */}
+
+            <div className="my-4 flex items-center gap-3">
               <div className="h-px flex-1 bg-[#E5EAE7]" />
 
               <Leaf
-                size={15}
+                size={13}
                 className="text-[#67C932]"
                 fill="#67C932"
               />
@@ -353,27 +523,54 @@ const AdminLogin = () => {
               <div className="h-px flex-1 bg-[#E5EAE7]" />
             </div>
 
-            {/* AUTHORIZED ACCESS */}
-            <div className="rounded-xl border border-[#D9E8DE] bg-[#F2F8F4] px-4 py-3">
+            {/* =================================================
+                AUTHORIZED ACCESS
+            ================================================= */}
+
+            <div
+              className="
+                rounded-xl
+                border
+                border-[#D9E8DE]
+                bg-[#F2F8F4]
+                px-3.5
+                py-2.5
+              "
+            >
               <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#E1F1E6] text-[#0B6B2D]">
-                  <ShieldCheck size={17} />
+                <div
+                  className="
+                    flex
+                    h-8
+                    w-8
+                    shrink-0
+                    items-center
+                    justify-center
+                    rounded-lg
+                    bg-[#E1F1E6]
+                    text-[#0B6B2D]
+                  "
+                >
+                  <ShieldCheck size={15} />
                 </div>
 
                 <div>
-                  <p className="text-[10px] font-bold text-[#23402E]">
+                  <p className="text-[9px] font-bold text-[#23402E]">
                     Authorized Access Only
                   </p>
 
-                  <p className="mt-0.5 text-[8px] leading-4 text-[#667085]">
+                  <p className="mt-0.5 text-[7px] leading-3 text-[#667085]">
                     This system is restricted to authorized administrators.
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* FOOTER */}
-            <p className="mt-5 text-center text-[8px] text-[#98A2B3]">
+            {/* =================================================
+                FOOTER
+            ================================================= */}
+
+            <p className="mt-4 text-center text-[7px] text-[#98A2B3]">
               Tea Collection Management Platform · Version 1.0
             </p>
           </div>
