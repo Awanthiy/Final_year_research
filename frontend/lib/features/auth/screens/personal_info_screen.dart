@@ -6,58 +6,102 @@ class PersonalInfoScreen extends StatefulWidget {
   const PersonalInfoScreen({super.key});
 
   @override
-  State<PersonalInfoScreen> createState() => _PersonalInfoScreenState();
+  State<PersonalInfoScreen> createState() =>
+      _PersonalInfoScreenState();
 }
 
-class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
-  static const Color primaryGreen = Color(0xff0B6B2D);
-  static const Color textDark = Color(0xff1D2939);
-  static const Color textGrey = Color(0xff667085);
-  static const Color lightGreenBg = Color(0xffEEF8F1);
-  static const Color pageBackground = Color(0xffF8FAF9);
-  static const Color borderColor = Color(0xffE6EAE7);
+class _PersonalInfoScreenState
+    extends State<PersonalInfoScreen> {
+  static const Color primaryGreen =
+      Color(0xff0B6B2D);
+
+  static const Color darkGreen =
+      Color(0xff084F23);
+
+  static const Color textDark =
+      Color(0xff1D2939);
+
+  static const Color textGrey =
+      Color(0xff667085);
+
+  static const Color lightGreenBg =
+      Color(0xffEEF8F1);
+
+  static const Color pageBackground =
+      Color(0xffF8FAF9);
+
+  static const Color borderColor =
+      Color(0xffE6EAE7);
 
   final _formKey = GlobalKey<FormState>();
 
   bool _isEditing = false;
   bool _isSaving = false;
-  bool _isLoading = true; // NEW: initial profile fetch state
+  bool _isLoading = true;
 
-  late final TextEditingController _fullNameController;
-  late final TextEditingController _addressController; // maps to backend "district"
-  late final TextEditingController _phoneController;
+  late final TextEditingController
+      _fullNameController;
 
-  // NEW: read-only backend fields, populated after fetch
+  late final TextEditingController
+      _addressController;
+
+  late final TextEditingController
+      _phoneController;
+
   String _farmerId = '---';
   String _nicNumber = '---';
 
   Map<String, String> _savedValues = {};
 
+  /* =========================================================
+     INITIALIZE
+  ========================================================= */
+
   @override
   void initState() {
     super.initState();
 
-    _fullNameController = TextEditingController();
-    _addressController = TextEditingController();
-    _phoneController = TextEditingController();
+    _fullNameController =
+        TextEditingController();
 
-    _loadProfile(); // NEW: fetch real data from backend on open
+    _addressController =
+        TextEditingController();
+
+    _phoneController =
+        TextEditingController();
+
+    _loadProfile();
   }
 
-  // NEW: Fetch the logged-in farmer's real profile from the backend
+  /* =========================================================
+     LOAD PROFILE - UNCHANGED BACKEND
+  ========================================================= */
+
   Future<void> _loadProfile() async {
-    final result = await FarmerService.getProfile();
+    final result =
+        await FarmerService.getProfile();
 
     if (!mounted) return;
 
     if (result['success'] == true) {
-      final profile = result['profile'] as Map<String, dynamic>;
+      final profile =
+          result['profile']
+              as Map<String, dynamic>;
 
-      _fullNameController.text = profile['full_name'] ?? '';
-      _phoneController.text = profile['phone_number'] ?? '';
-      _addressController.text = profile['district'] ?? '';
-      _farmerId = profile['farmer_id'] ?? '---';
-      _nicNumber = profile['nic_number'] ?? '---';
+      _fullNameController.text =
+          profile['full_name'] ?? '';
+
+      _phoneController.text =
+          profile['phone_number'] ?? '';
+
+      _addressController.text =
+          profile['district'] ?? '';
+
+      _farmerId =
+          profile['farmer_id'] ?? '---';
+
+      _nicNumber =
+          profile['nic_number'] ?? '---';
 
       _saveCurrentValues();
 
@@ -69,8 +113,16 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
         _isLoading = false;
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result['message'] ?? 'Failed to load profile')),
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
+        SnackBar(
+          content: Text(
+            result['message'] ??
+                'Failed to load profile',
+          ),
+        ),
       );
     }
   }
@@ -80,56 +132,101 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
     _fullNameController.dispose();
     _addressController.dispose();
     _phoneController.dispose();
+
     super.dispose();
   }
 
+  /* =========================================================
+     SAVED VALUES
+  ========================================================= */
+
   void _saveCurrentValues() {
     _savedValues = {
-      'fullName': _fullNameController.text,
-      'phone': _phoneController.text,
-      'address': _addressController.text,
+      'fullName':
+          _fullNameController.text,
+      'phone':
+          _phoneController.text,
+      'address':
+          _addressController.text,
     };
   }
 
   void _restoreSavedValues() {
-    _fullNameController.text = _savedValues['fullName'] ?? '';
-    _phoneController.text = _savedValues['phone'] ?? '';
-    _addressController.text = _savedValues['address'] ?? '';
+    _fullNameController.text =
+        _savedValues['fullName'] ?? '';
+
+    _phoneController.text =
+        _savedValues['phone'] ?? '';
+
+    _addressController.text =
+        _savedValues['address'] ?? '';
   }
 
   void _startEditing() {
-    setState(() => _isEditing = true);
+    setState(() {
+      _isEditing = true;
+    });
   }
 
   void _cancelEditing() {
     _restoreSavedValues();
-    setState(() => _isEditing = false);
+
+    setState(() {
+      _isEditing = false;
+    });
   }
 
-  // UPDATED: Actually calls the backend PUT endpoint, then refreshes local cache
+  /* =========================================================
+     SAVE CHANGES - UNCHANGED BACKEND
+  ========================================================= */
+
   Future<void> _saveChanges() async {
-    final isValid = _formKey.currentState?.validate() ?? false;
+    final isValid =
+        _formKey.currentState
+                ?.validate() ??
+            false;
+
     if (!isValid) return;
 
-    setState(() => _isSaving = true);
+    setState(() {
+      _isSaving = true;
+    });
 
-    final result = await FarmerService.updateProfile(
-      fullName: _fullNameController.text.trim(),
-      phoneNumber: _phoneController.text.trim(),
-      district: _addressController.text.trim(),
+    final result =
+        await FarmerService.updateProfile(
+      fullName:
+          _fullNameController.text.trim(),
+      phoneNumber:
+          _phoneController.text.trim(),
+      district:
+          _addressController.text.trim(),
     );
 
     if (!mounted) return;
 
     if (result['success'] == true) {
-      // Refresh the cached farmer data used by Home/Profile screens
-      final currentFarmer = await StorageService.getFarmer() ?? {};
-      currentFarmer['full_name'] = _fullNameController.text.trim();
-      currentFarmer['phone_number'] = _phoneController.text.trim();
-      currentFarmer['district'] = _addressController.text.trim();
-      currentFarmer['farmer_id'] = _farmerId;
-      currentFarmer['nic_number'] = _nicNumber;
-      await StorageService.updateFarmer(currentFarmer);
+      final currentFarmer =
+          await StorageService.getFarmer() ??
+              {};
+
+      currentFarmer['full_name'] =
+          _fullNameController.text.trim();
+
+      currentFarmer['phone_number'] =
+          _phoneController.text.trim();
+
+      currentFarmer['district'] =
+          _addressController.text.trim();
+
+      currentFarmer['farmer_id'] =
+          _farmerId;
+
+      currentFarmer['nic_number'] =
+          _nicNumber;
+
+      await StorageService.updateFarmer(
+        currentFarmer,
+      );
 
       _saveCurrentValues();
 
@@ -138,308 +235,504 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
         _isEditing = false;
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
         const SnackBar(
-          content: Text('Personal information updated successfully.'),
+          content: Text(
+            'Personal information updated successfully.',
+          ),
           backgroundColor: primaryGreen,
         ),
       );
 
-      // Let the caller know an update happened (so Home/Profile screens can refresh)
       Navigator.pop(context, true);
     } else {
-      setState(() => _isSaving = false);
+      setState(() {
+        _isSaving = false;
+      });
 
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
         SnackBar(
-          content: Text(result['message'] ?? 'Unable to save changes. Please try again.'),
+          content: Text(
+            result['message'] ??
+                'Unable to save changes. Please try again.',
+          ),
           backgroundColor: Colors.red,
         ),
       );
     }
   }
 
+  /* =========================================================
+     MAIN UI
+  ========================================================= */
+
   @override
   Widget build(BuildContext context) {
     return PopScope(
       canPop: !_isEditing,
-      onPopInvokedWithResult: (didPop, _) {
+
+      onPopInvokedWithResult:
+          (didPop, _) {
         if (!didPop && _isEditing) {
           _showDiscardDialog();
         }
       },
+
       child: Scaffold(
-        backgroundColor: pageBackground,
-        appBar: AppBar(
-          backgroundColor: primaryGreen,
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(
-              Icons.arrow_back_rounded,
-              color: Colors.white,
-            ),
-            onPressed: () {
-              if (_isEditing) {
-                _showDiscardDialog();
-              } else {
-                Navigator.pop(context);
-              }
-            },
-          ),
-          title: const Text(
-            'Personal Information',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          actions: [
-            if (!_isEditing && !_isLoading)
-              TextButton.icon(
-                onPressed: _startEditing,
-                icon: const Icon(
-                  Icons.edit_outlined,
-                  color: Colors.white,
-                  size: 18,
+        backgroundColor:
+            pageBackground,
+
+        body: SafeArea(
+          child: _isLoading
+              ? const Center(
+                  child:
+                      CircularProgressIndicator(
+                    color: primaryGreen,
+                  ),
+                )
+              : Column(
+                  children: [
+                    _buildHeader(),
+
+                    Expanded(
+                      child: Form(
+                        key: _formKey,
+
+                        child:
+                            SingleChildScrollView(
+                          physics:
+                              const BouncingScrollPhysics(),
+
+                          padding:
+                              const EdgeInsets
+                                  .fromLTRB(
+                            14,
+                            10,
+                            14,
+                            24,
+                          ),
+
+                          child: Column(
+                            crossAxisAlignment:
+                                CrossAxisAlignment
+                                    .start,
+
+                            children: [
+                              /* PROFILE */
+
+                              _buildProfileSummary(),
+
+                              const SizedBox(
+                                height: 20,
+                              ),
+
+                              /* TITLE */
+
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment
+                                        .spaceBetween,
+                                children: [
+                                  const Text(
+                                    'Personal Details',
+                                    style:
+                                        TextStyle(
+                                      fontSize:
+                                          11,
+                                      fontWeight:
+                                          FontWeight
+                                              .w700,
+                                      color:
+                                          textDark,
+                                    ),
+                                  ),
+
+                                  if (_isEditing)
+                                    Container(
+                                      padding:
+                                          const EdgeInsets
+                                              .symmetric(
+                                        horizontal:
+                                            8,
+                                        vertical:
+                                            3,
+                                      ),
+                                      decoration:
+                                          BoxDecoration(
+                                        color:
+                                            lightGreenBg,
+                                        borderRadius:
+                                            BorderRadius
+                                                .circular(
+                                          5,
+                                        ),
+                                      ),
+                                      child:
+                                          const Text(
+                                        'Editing',
+                                        style:
+                                            TextStyle(
+                                          fontSize:
+                                              8,
+                                          fontWeight:
+                                              FontWeight
+                                                  .w700,
+                                          color:
+                                              primaryGreen,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+
+                              const SizedBox(
+                                height: 8,
+                              ),
+
+                              /* DETAILS CARD */
+
+                              _buildPersonalDetailsCard(),
+
+                              if (_isEditing) ...[
+                                const SizedBox(
+                                  height: 16,
+                                ),
+
+                                _buildEditActions(),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                label: const Text(
-                  'Edit',
-                  style: TextStyle(
+        ),
+      ),
+    );
+  }
+
+  /* =========================================================
+     HEADER
+  ========================================================= */
+
+  Widget _buildHeader() {
+    return Container(
+      height: 54,
+      color: Colors.white,
+
+      child: Row(
+        children: [
+          SizedBox(
+            width: 48,
+            child: IconButton(
+              onPressed: () {
+                if (_isEditing) {
+                  _showDiscardDialog();
+                } else {
+                  Navigator.pop(
+                    context,
+                  );
+                }
+              },
+              icon: const Icon(
+                Icons
+                    .arrow_back_ios_new_rounded,
+                size: 17,
+                color: textDark,
+              ),
+            ),
+          ),
+
+          const Expanded(
+            child: Text(
+              'Personal Information',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight:
+                    FontWeight.w700,
+                color: textDark,
+              ),
+            ),
+          ),
+
+          SizedBox(
+            width: 58,
+
+            child: !_isEditing
+                ? TextButton(
+                    onPressed:
+                        _startEditing,
+
+                    style:
+                        TextButton.styleFrom(
+                      foregroundColor:
+                          primaryGreen,
+                      padding:
+                          EdgeInsets.zero,
+                    ),
+
+                    child: const Row(
+                      mainAxisAlignment:
+                          MainAxisAlignment
+                              .center,
+                      children: [
+                        Icon(
+                          Icons.edit_outlined,
+                          size: 15,
+                        ),
+
+                        SizedBox(width: 3),
+
+                        Text(
+                          'Edit',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight:
+                                FontWeight
+                                    .w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : const SizedBox(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /* =========================================================
+     PROFILE SUMMARY
+  ========================================================= */
+
+  Widget _buildProfileSummary() {
+    return Row(
+      children: [
+        /* AVATAR */
+
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            const CircleAvatar(
+              radius: 34,
+              backgroundColor:
+                  Color(0xffDDEFE2),
+
+              child: Icon(
+                Icons.person_rounded,
+                size: 42,
+                color: primaryGreen,
+              ),
+            ),
+
+            if (_isEditing)
+              Positioned(
+                right: -2,
+                bottom: -2,
+
+                child: Container(
+                  width: 26,
+                  height: 26,
+
+                  decoration:
+                      BoxDecoration(
+                    color: primaryGreen,
+                    shape:
+                        BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.white,
+                      width: 2,
+                    ),
+                  ),
+
+                  child: const Icon(
+                    Icons
+                        .camera_alt_rounded,
+                    size: 13,
                     color: Colors.white,
-                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
           ],
         ),
-        body: _isLoading
-            ? const Center(child: CircularProgressIndicator(color: primaryGreen))
-            : Form(
-                key: _formKey,
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    children: [
-                      _buildProfileSummaryCard(),
-                      const SizedBox(height: 16),
-                      _buildPersonalDetailsCard(),
-                      if (_isEditing) ...[
-                        const SizedBox(height: 18),
-                        _buildEditActions(),
-                      ],
-                      const SizedBox(height: 20),
-                    ],
-                  ),
-                ),
-              ),
-      ),
-    );
-  }
 
-  Widget _buildProfileSummaryCard() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: _cardDecoration(),
-      child: Row(
-        children: [
-          Stack(
-            clipBehavior: Clip.none,
+        const SizedBox(width: 14),
+
+        /* NAME */
+
+        Expanded(
+          child: Column(
+            crossAxisAlignment:
+                CrossAxisAlignment.start,
+
             children: [
-              const CircleAvatar(
-                radius: 42,
-                backgroundColor: Color(0xffD7ECDB),
-                child: Icon(
-                  Icons.person_rounded,
-                  size: 52,
-                  color: primaryGreen,
+              ValueListenableBuilder<
+                  TextEditingValue>(
+                valueListenable:
+                    _fullNameController,
+
+                builder:
+                    (_, value, __) {
+                  return Text(
+                    value.text,
+
+                    style:
+                        const TextStyle(
+                      fontSize: 15,
+                      fontWeight:
+                          FontWeight.w700,
+                      color: textDark,
+                    ),
+                  );
+                },
+              ),
+
+              const SizedBox(height: 4),
+
+              const Text(
+                'Farmer',
+                style: TextStyle(
+                  fontSize: 10.5,
+                  color: textGrey,
                 ),
               ),
-              Positioned(
-                right: -2,
-                bottom: -2,
-                child: InkWell(
-                  onTap: _isEditing
-                      ? () {
-                          // Add image picker logic here if needed.
-                        }
-                      : null,
-                  borderRadius: BorderRadius.circular(24),
-                  child: Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color:
-                          _isEditing ? primaryGreen : Colors.grey.shade400,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Colors.white,
-                        width: 2,
-                      ),
-                    ),
-                    child: const Icon(
-                      Icons.camera_alt_rounded,
-                      color: Colors.white,
-                      size: 16,
-                    ),
-                  ),
+
+              const SizedBox(height: 4),
+
+              Text(
+                'Farmer ID: $_farmerId',
+                style: const TextStyle(
+                  fontSize: 9,
+                  color:
+                      Color(0xff98A2B3),
                 ),
               ),
             ],
           ),
-          const SizedBox(width: 17),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ValueListenableBuilder<TextEditingValue>(
-                  valueListenable: _fullNameController,
-                  builder: (_, value, __) {
-                    return Text(
-                      value.text,
-                      style: const TextStyle(
-                        color: textDark,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    );
-                  },
-                ),
-                const SizedBox(height: 9),
-                _HeaderDetailRow(
-                  icon: Icons.person_outline_rounded,
-                  text: 'Farmer ID: $_farmerId',
-                ),
-                const SizedBox(height: 5),
-                _HeaderDetailRow(
-                  icon: Icons.badge_outlined,
-                  text: 'NIC: $_nicNumber',
-                ),
-                const SizedBox(height: 5),
-                ValueListenableBuilder<TextEditingValue>(
-                  valueListenable: _phoneController,
-                  builder: (_, value, __) {
-                    return _HeaderDetailRow(
-                      icon: Icons.phone_outlined,
-                      text: value.text,
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
+
+  /* =========================================================
+     DETAILS CARD
+  ========================================================= */
 
   Widget _buildPersonalDetailsCard() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: _cardDecoration(),
+
+      decoration: BoxDecoration(
+        color: Colors.white,
+
+        borderRadius:
+            BorderRadius.circular(10),
+
+        border: Border.all(
+          color: borderColor,
+        ),
+      ),
+
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Personal Details',
-                  style: TextStyle(
-                    color: textDark,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              if (_isEditing)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: lightGreenBg,
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: const Row(
-                    children: [
-                      Icon(
-                        Icons.edit_outlined,
-                        color: primaryGreen,
-                        size: 15,
-                      ),
-                      SizedBox(width: 5),
-                      Text(
-                        'Editing',
-                        style: TextStyle(
-                          color: primaryGreen,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          _EditableInfoField(
-            icon: Icons.person_outline_rounded,
+          /* FULL NAME */
+
+          _EditableProfileRow(
             label: 'Full Name',
-            controller: _fullNameController,
+            controller:
+                _fullNameController,
             isEditing: _isEditing,
+
             validator: (value) {
-              if (value == null || value.trim().isEmpty) {
+              if (value == null ||
+                  value.trim().isEmpty) {
                 return 'Please enter the full name.';
               }
+
               return null;
             },
           ),
-          const Divider(height: 24, color: borderColor),
-          _ReadOnlyInfoTile(
-            icon: Icons.person_pin_outlined,
+
+          /* FARMER ID */
+
+          _ReadOnlyProfileRow(
             label: 'Farmer ID',
             value: _farmerId,
           ),
-          const Divider(height: 24, color: borderColor),
-          _ReadOnlyInfoTile(
-            icon: Icons.badge_outlined,
+
+          /* NIC */
+
+          _ReadOnlyProfileRow(
             label: 'NIC Number',
             value: _nicNumber,
           ),
-          const Divider(height: 24, color: borderColor),
-          _EditableInfoField(
-            icon: Icons.phone_outlined,
+
+          /* PHONE */
+
+          _EditableProfileRow(
             label: 'Phone Number',
-            controller: _phoneController,
+
+            controller:
+                _phoneController,
+
             isEditing: _isEditing,
-            keyboardType: TextInputType.phone,
+
+            keyboardType:
+                TextInputType.phone,
+
             validator: (value) {
-              if (value == null || value.trim().isEmpty) {
+              if (value == null ||
+                  value.trim().isEmpty) {
                 return 'Please enter a phone number.';
               }
-              if (value.replaceAll(RegExp(r'[^0-9]'), '').length < 9) {
+
+              if (value
+                      .replaceAll(
+                        RegExp(
+                          r'[^0-9]',
+                        ),
+                        '',
+                      )
+                      .length <
+                  9) {
                 return 'Please enter a valid phone number.';
               }
+
               return null;
             },
           ),
-          const Divider(height: 24, color: borderColor),
-          _EditableInfoField(
-            icon: Icons.location_on_outlined,
-            label: 'Address / District',
-            controller: _addressController,
-            isEditing: _isEditing,
-            keyboardType: TextInputType.streetAddress,
+
+          /* ADDRESS */
+
+          _EditableProfileRow(
+            label:
+                'Address / District',
+
+            controller:
+                _addressController,
+
+            isEditing:
+                _isEditing,
+
+            keyboardType:
+                TextInputType
+                    .streetAddress,
+
             maxLines: 3,
+
+            showDivider: false,
+
             validator: (value) {
-              if (value == null || value.trim().isEmpty) {
+              if (value == null ||
+                  value.trim().isEmpty) {
                 return 'Please enter the address.';
               }
+
               return null;
             },
           ),
@@ -447,56 +740,122 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
       ),
     );
   }
+
+  /* =========================================================
+     EDIT ACTIONS
+  ========================================================= */
 
   Widget _buildEditActions() {
     return Row(
       children: [
         Expanded(
           child: OutlinedButton(
-            onPressed: _isSaving ? null : _cancelEditing,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: textDark,
-              side: const BorderSide(color: borderColor),
-              minimumSize: const Size.fromHeight(52),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(13),
+            onPressed:
+                _isSaving
+                    ? null
+                    : _cancelEditing,
+
+            style:
+                OutlinedButton.styleFrom(
+              foregroundColor:
+                  textDark,
+
+              side: const BorderSide(
+                color: borderColor,
+              ),
+
+              minimumSize:
+                  const Size.fromHeight(
+                48,
+              ),
+
+              shape:
+                  RoundedRectangleBorder(
+                borderRadius:
+                    BorderRadius.circular(
+                  9,
+                ),
               ),
             ),
+
             child: const Text(
               'Cancel',
-              style: TextStyle(fontWeight: FontWeight.w700),
+
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight:
+                    FontWeight.w700,
+              ),
             ),
           ),
         ),
-        const SizedBox(width: 12),
+
+        const SizedBox(width: 10),
+
         Expanded(
           flex: 2,
-          child: ElevatedButton.icon(
-            onPressed: _isSaving ? null : _saveChanges,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: primaryGreen,
-              foregroundColor: Colors.white,
-              disabledBackgroundColor: primaryGreen.withOpacity(0.55),
-              minimumSize: const Size.fromHeight(52),
+
+          child:
+              ElevatedButton.icon(
+            onPressed:
+                _isSaving
+                    ? null
+                    : _saveChanges,
+
+            style:
+                ElevatedButton.styleFrom(
+              backgroundColor:
+                  primaryGreen,
+
+              foregroundColor:
+                  Colors.white,
+
+              disabledBackgroundColor:
+                  primaryGreen
+                      .withOpacity(0.55),
+
+              minimumSize:
+                  const Size.fromHeight(
+                48,
+              ),
+
               elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(13),
+
+              shape:
+                  RoundedRectangleBorder(
+                borderRadius:
+                    BorderRadius.circular(
+                  9,
+                ),
               ),
             ),
+
             icon: _isSaving
                 ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
+                    width: 16,
+                    height: 16,
+
+                    child:
+                        CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Colors.white,
+                      color:
+                          Colors.white,
                     ),
                   )
-                : const Icon(Icons.save_outlined, size: 20),
+                : const Icon(
+                    Icons.save_outlined,
+                    size: 17,
+                  ),
+
             label: Text(
-              _isSaving ? 'Saving...' : 'Save Changes',
+              _isSaving
+                  ? 'Saving...'
+                  : 'Save Changes',
+
               style: const TextStyle(
-                fontWeight: FontWeight.w800,
+                fontSize: 11,
+                fontWeight:
+                    FontWeight.w700,
               ),
             ),
           ),
@@ -505,38 +864,56 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
     );
   }
 
-  BoxDecoration _cardDecoration() {
-    return BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: borderColor),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withOpacity(0.035),
-          blurRadius: 12,
-          offset: const Offset(0, 5),
-        ),
-      ],
-    );
-  }
+  /* =========================================================
+     DISCARD DIALOG - SAME FUNCTION
+  ========================================================= */
 
-  Future<void> _showDiscardDialog() async {
-    final shouldDiscard = await showDialog<bool>(
+  Future<void>
+      _showDiscardDialog() async {
+    final shouldDiscard =
+        await showDialog<bool>(
       context: context,
-      builder: (dialogContext) {
+
+      builder:
+          (dialogContext) {
         return AlertDialog(
-          title: const Text('Discard changes?'),
-          content: const Text('Your unsaved changes will be lost.'),
+          title: const Text(
+            'Discard changes?',
+          ),
+
+          content: const Text(
+            'Your unsaved changes will be lost.',
+          ),
+
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Keep Editing'),
+              onPressed: () {
+                Navigator.pop(
+                  dialogContext,
+                  false,
+                );
+              },
+
+              child:
+                  const Text(
+                'Keep Editing',
+              ),
             ),
+
             TextButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
+              onPressed: () {
+                Navigator.pop(
+                  dialogContext,
+                  true,
+                );
+              },
+
               child: const Text(
                 'Discard',
-                style: TextStyle(color: Colors.red),
+                style: TextStyle(
+                  color:
+                      Colors.red,
+                ),
               ),
             ),
           ],
@@ -544,244 +921,318 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
       },
     );
 
-    if (shouldDiscard != true || !mounted) return;
+    if (shouldDiscard != true ||
+        !mounted) {
+      return;
+    }
 
     _cancelEditing();
+
     Navigator.pop(context);
   }
 }
 
-class _HeaderDetailRow extends StatelessWidget {
-  final IconData icon;
-  final String text;
+/* =========================================================
+   EDITABLE ROW
+========================================================= */
 
-  const _HeaderDetailRow({
-    required this.icon,
-    required this.text,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const SizedBox(width: 1),
-        Icon(
-          icon,
-          size: 15,
-          color: _PersonalInfoScreenState.primaryGreen,
-        ),
-        const SizedBox(width: 7),
-        Expanded(
-          child: Text(
-            text,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: _PersonalInfoScreenState.textGrey,
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _EditableInfoField extends StatelessWidget {
-  final IconData icon;
+class _EditableProfileRow
+    extends StatelessWidget {
   final String label;
-  final TextEditingController controller;
+
+  final TextEditingController
+      controller;
+
   final bool isEditing;
-  final TextInputType? keyboardType;
-  final String? Function(String?)? validator;
-  final bool readOnly;
-  final VoidCallback? onTap;
+
+  final TextInputType?
+      keyboardType;
+
+  final String? Function(String?)?
+      validator;
+
   final int maxLines;
 
-  const _EditableInfoField({
-    required this.icon,
+  final bool showDivider;
+
+  const _EditableProfileRow({
     required this.label,
     required this.controller,
     required this.isEditing,
     this.keyboardType,
     this.validator,
-    this.readOnly = false,
-    this.onTap,
     this.maxLines = 1,
+    this.showDivider = true,
   });
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _FieldIcon(icon: icon),
-        const SizedBox(width: 14),
-        Expanded(
-          child: isEditing
-              ? TextFormField(
-                  controller: controller,
-                  keyboardType: keyboardType,
-                  validator: validator,
-                  readOnly: readOnly,
-                  onTap: onTap,
-                  maxLines: maxLines,
-                  minLines: maxLines > 1 ? 2 : 1,
-                  style: const TextStyle(
-                    color: _PersonalInfoScreenState.textDark,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  decoration: InputDecoration(
-                    labelText: label,
-                    labelStyle: const TextStyle(
-                      color: _PersonalInfoScreenState.textGrey,
-                    ),
-                    filled: true,
-                    fillColor: _PersonalInfoScreenState.lightGreenBg,
-                    suffixIcon: readOnly
-                        ? const Icon(
-                            Icons.calendar_month_outlined,
-                            color: _PersonalInfoScreenState.primaryGreen,
-                          )
-                        : null,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 13,
-                      vertical: 13,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(
-                        color: _PersonalInfoScreenState.primaryGreen
-                            .withOpacity(0.10),
-                      ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(
-                        color: _PersonalInfoScreenState.primaryGreen,
-                        width: 1.4,
-                      ),
-                    ),
-                    errorBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Colors.red),
-                    ),
-                    focusedErrorBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(
-                        color: Colors.red,
-                        width: 1.4,
-                      ),
-                    ),
-                  ),
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: const TextStyle(
-                        color: _PersonalInfoScreenState.textGrey,
-                        fontSize: 12,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      controller.text,
-                      style: const TextStyle(
-                        color: _PersonalInfoScreenState.textDark,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
+  Widget build(
+    BuildContext context,
+  ) {
+    return Container(
+      width: double.infinity,
+
+      padding:
+          const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 9,
+      ),
+
+      decoration: BoxDecoration(
+        border: showDivider
+            ? const Border(
+                bottom:
+                    BorderSide(
+                  color:
+                      _PersonalInfoScreenState
+                          .borderColor,
                 ),
-        ),
-      ],
+              )
+            : null,
+      ),
+
+      child: isEditing
+          ? TextFormField(
+              controller:
+                  controller,
+
+              keyboardType:
+                  keyboardType,
+
+              validator:
+                  validator,
+
+              maxLines:
+                  maxLines,
+
+              minLines:
+                  maxLines > 1
+                      ? 2
+                      : 1,
+
+              style:
+                  const TextStyle(
+                fontSize: 11,
+                fontWeight:
+                    FontWeight.w600,
+                color:
+                    _PersonalInfoScreenState
+                        .textDark,
+              ),
+
+              decoration:
+                  InputDecoration(
+                labelText:
+                    label,
+
+                labelStyle:
+                    const TextStyle(
+                  fontSize: 10,
+                  color:
+                      _PersonalInfoScreenState
+                          .textGrey,
+                ),
+
+                filled: true,
+
+                fillColor:
+                    _PersonalInfoScreenState
+                        .lightGreenBg,
+
+                contentPadding:
+                    const EdgeInsets
+                        .symmetric(
+                  horizontal: 11,
+                  vertical: 10,
+                ),
+
+                border:
+                    OutlineInputBorder(
+                  borderRadius:
+                      BorderRadius
+                          .circular(8),
+
+                  borderSide:
+                      BorderSide.none,
+                ),
+
+                enabledBorder:
+                    OutlineInputBorder(
+                  borderRadius:
+                      BorderRadius
+                          .circular(8),
+
+                  borderSide:
+                      BorderSide(
+                    color:
+                        _PersonalInfoScreenState
+                            .primaryGreen
+                            .withOpacity(
+                              0.10,
+                            ),
+                  ),
+                ),
+
+                focusedBorder:
+                    OutlineInputBorder(
+                  borderRadius:
+                      BorderRadius
+                          .circular(8),
+
+                  borderSide:
+                      const BorderSide(
+                    color:
+                        _PersonalInfoScreenState
+                            .primaryGreen,
+                    width: 1.2,
+                  ),
+                ),
+
+                errorBorder:
+                    OutlineInputBorder(
+                  borderRadius:
+                      BorderRadius
+                          .circular(8),
+
+                  borderSide:
+                      const BorderSide(
+                    color:
+                        Colors.red,
+                  ),
+                ),
+              ),
+            )
+          : Column(
+              crossAxisAlignment:
+                  CrossAxisAlignment
+                      .start,
+
+              children: [
+                Text(
+                  label,
+
+                  style:
+                      const TextStyle(
+                    fontSize: 8.5,
+                    color:
+                        _PersonalInfoScreenState
+                            .textGrey,
+                  ),
+                ),
+
+                const SizedBox(
+                  height: 3,
+                ),
+
+                Text(
+                  controller.text,
+
+                  style:
+                      const TextStyle(
+                    fontSize: 10.5,
+                    fontWeight:
+                        FontWeight
+                            .w700,
+                    color:
+                        _PersonalInfoScreenState
+                            .textDark,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
     );
   }
 }
 
-class _ReadOnlyInfoTile extends StatelessWidget {
-  final IconData icon;
+/* =========================================================
+   READ ONLY ROW
+========================================================= */
+
+class _ReadOnlyProfileRow
+    extends StatelessWidget {
   final String label;
   final String value;
 
-  const _ReadOnlyInfoTile({
-    required this.icon,
+  const _ReadOnlyProfileRow({
     required this.label,
     required this.value,
   });
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        _FieldIcon(icon: icon),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(
+    BuildContext context,
+  ) {
+    return Container(
+      width: double.infinity,
+
+      padding:
+          const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 9,
+      ),
+
+      decoration:
+          const BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            color:
+                _PersonalInfoScreenState
+                    .borderColor,
+          ),
+        ),
+      ),
+
+      child: Column(
+        crossAxisAlignment:
+            CrossAxisAlignment.start,
+
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Text(
-                    label,
-                    style: const TextStyle(
-                      color: _PersonalInfoScreenState.textGrey,
-                      fontSize: 12,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  const Icon(
-                    Icons.lock_outline_rounded,
-                    color: _PersonalInfoScreenState.textGrey,
-                    size: 13,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
               Text(
-                value,
-                style: const TextStyle(
-                  color: _PersonalInfoScreenState.textDark,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
+                label,
+
+                style:
+                    const TextStyle(
+                  fontSize: 8.5,
+                  color:
+                      _PersonalInfoScreenState
+                          .textGrey,
                 ),
+              ),
+
+              const SizedBox(
+                width: 4,
+              ),
+
+              const Icon(
+                Icons
+                    .lock_outline_rounded,
+                size: 10,
+                color:
+                    _PersonalInfoScreenState
+                        .textGrey,
               ),
             ],
           ),
-        ),
-      ],
-    );
-  }
-}
 
-class _FieldIcon extends StatelessWidget {
-  final IconData icon;
+          const SizedBox(height: 3),
 
-  const _FieldIcon({required this.icon});
+          Text(
+            value,
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 42,
-      height: 42,
-      decoration: BoxDecoration(
-        color: _PersonalInfoScreenState.lightGreenBg,
-        borderRadius: BorderRadius.circular(11),
-      ),
-      child: Icon(
-        icon,
-        color: _PersonalInfoScreenState.primaryGreen,
-        size: 21,
+            style:
+                const TextStyle(
+              fontSize: 10.5,
+              fontWeight:
+                  FontWeight.w700,
+              color:
+                  _PersonalInfoScreenState
+                      .textDark,
+            ),
+          ),
+        ],
       ),
     );
   }
