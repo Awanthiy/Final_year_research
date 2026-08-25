@@ -12,625 +12,182 @@ class CollectionHistoryScreen extends StatefulWidget {
 class _CollectionHistoryScreenState
     extends State<CollectionHistoryScreen> {
   static const Color primaryGreen = Color(0xff0B6B2D);
-  static const Color lightGreen = Color(0xffEEF8F1);
-  static const Color backgroundColor = Color(0xffF7F9F7);
+  static const Color backgroundColor = Color(0xffF8FAF9);
   static const Color textDark = Color(0xff172033);
   static const Color textGrey = Color(0xff667085);
   static const Color borderColor = Color(0xffE7EBE8);
 
-  final TextEditingController _searchController =
-      TextEditingController();
+  int _selectedTab = 0;
 
-  int _selectedFilter = 0;
-
-  final List<String> _filters = [
-    'Today',
-    'This Week',
-    'This Month',
-    'Custom',
+  final List<_CollectionRecord> _collections = const [
+    _CollectionRecord(
+      farmerName: 'K. Perera',
+      farmerId: 'FAR1234',
+      area: 'Bogawantalawa',
+      date: '20 May 2024',
+      time: '09:30 AM',
+      grossWeight: 58.50,
+      bagCount: 3,
+      bagDeduction: 3.0,
+      otherDeduction: 0.0,
+      netWeight: 55.50,
+      rate: 45.00,
+      amount: 2497.50,
+      status: 'Verified',
+      remarks: 'Good quality leaves.',
+    ),
+    _CollectionRecord(
+      farmerName: 'M. Silva',
+      farmerId: 'FAR5678',
+      area: 'Bogawantalawa',
+      date: '20 May 2024',
+      time: '08:45 AM',
+      grossWeight: 52.00,
+      bagCount: 2,
+      bagDeduction: 2.0,
+      otherDeduction: 0.0,
+      netWeight: 50.00,
+      rate: 45.00,
+      amount: 2250.00,
+      status: 'Verified',
+      remarks: '',
+    ),
+    _CollectionRecord(
+      farmerName: 'N. Fernando',
+      farmerId: 'FAR9012',
+      area: 'Bogawantalawa',
+      date: '19 May 2024',
+      time: '04:15 PM',
+      grossWeight: 60.00,
+      bagCount: 3,
+      bagDeduction: 3.0,
+      otherDeduction: 0.0,
+      netWeight: 57.00,
+      rate: 45.00,
+      amount: 2565.00,
+      status: 'Pending',
+      remarks: '',
+    ),
+    _CollectionRecord(
+      farmerName: 'T. Wijesinghe',
+      farmerId: 'FAR3456',
+      area: 'Bogawantalawa',
+      date: '19 May 2024',
+      time: '11:20 AM',
+      grossWeight: 47.50,
+      bagCount: 2,
+      bagDeduction: 2.0,
+      otherDeduction: 0.0,
+      netWeight: 45.50,
+      rate: 45.00,
+      amount: 2047.50,
+      status: 'Verified',
+      remarks: '',
+    ),
+    _CollectionRecord(
+      farmerName: 'P. Jayawardena',
+      farmerId: 'FAR7890',
+      area: 'Bogawantalawa',
+      date: '18 May 2024',
+      time: '03:05 PM',
+      grossWeight: 55.00,
+      bagCount: 3,
+      bagDeduction: 3.0,
+      otherDeduction: 0.0,
+      netWeight: 52.00,
+      rate: 45.00,
+      amount: 2340.00,
+      status: 'Pending',
+      remarks: '',
+    ),
   ];
 
-  final List<Map<String, dynamic>> _collections = [
-    {
-      'farmerId': 'FRM00125',
-      'farmerName': 'Kamal Perera',
-      'date': '23 May 2026',
-      'time': '08:45 AM',
-      'netWeight': 24.5,
-      'rate': 116.0,
-      'totalValue': 2842.0,
-      'status': 'Verified',
-      'grossWeight': 26.0,
-      'bagCount': 1,
-      'bagDeduction': 1.0,
-      'otherDeduction': 0.5,
-      'area': 'Bogawantalawa',
-      'remarks': 'Good quality leaves.',
-    },
-    {
-      'farmerId': 'FRM00098',
-      'farmerName': 'Saman Wijesinghe',
-      'date': '23 May 2026',
-      'time': '09:30 AM',
-      'netWeight': 32.0,
-      'rate': 116.0,
-      'totalValue': 3712.0,
-      'status': 'Verified',
-      'grossWeight': 34.0,
-      'bagCount': 1,
-      'bagDeduction': 1.0,
-      'otherDeduction': 1.0,
-      'area': 'Bogawantalawa',
-      'remarks': '',
-    },
-    {
-      'farmerId': 'FRM00110',
-      'farmerName': 'Nimal Jayasuriya',
-      'date': '23 May 2026',
-      'time': '10:15 AM',
-      'netWeight': 18.0,
-      'rate': 116.0,
-      'totalValue': 2088.0,
-      'status': 'Pending',
-      'grossWeight': 20.0,
-      'bagCount': 1,
-      'bagDeduction': 1.0,
-      'otherDeduction': 1.0,
-      'area': 'Bogawantalawa',
-      'remarks': 'Needs verification.',
-    },
-    {
-      'farmerId': 'FRM00076',
-      'farmerName': 'Ruwan Bandara',
-      'date': '23 May 2026',
-      'time': '11:05 AM',
-      'netWeight': 26.0,
-      'rate': 116.0,
-      'totalValue': 3016.0,
-      'status': 'Verified',
-      'grossWeight': 28.0,
-      'bagCount': 1,
-      'bagDeduction': 1.0,
-      'otherDeduction': 1.0,
-      'area': 'Bogawantalawa',
-      'remarks': '',
-    },
-  ];
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  List<Map<String, dynamic>> get _filteredCollections {
-    final query = _searchController.text.trim().toLowerCase();
-
-    if (query.isEmpty) {
-      return _collections;
+  List<_CollectionRecord> get _filteredCollections {
+    if (_selectedTab == 1) {
+      return _collections
+          .where(
+            (item) => item.status.toLowerCase() == 'verified',
+          )
+          .toList();
     }
 
-    return _collections.where((item) {
-      final farmerId =
-          item['farmerId'].toString().toLowerCase();
+    if (_selectedTab == 2) {
+      return _collections
+          .where(
+            (item) => item.status.toLowerCase() == 'pending',
+          )
+          .toList();
+    }
 
-      final farmerName =
-          item['farmerName'].toString().toLowerCase();
-
-      return farmerId.contains(query) ||
-          farmerName.contains(query);
-    }).toList();
+    return _collections;
   }
 
   @override
   Widget build(BuildContext context) {
-    final data = _filteredCollections;
-
     return Scaffold(
       backgroundColor: backgroundColor,
       body: SafeArea(
         child: Column(
           children: [
-            // ================= HEADER =================
-            Container(
-              width: double.infinity,
-              padding:
-                  const EdgeInsets.fromLTRB(18, 18, 18, 16),
-              decoration: const BoxDecoration(
-                color: primaryGreen,
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(22),
-                  bottomRight: Radius.circular(22),
-                ),
-              ),
-              child: Row(
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'Collection History',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () {
-                      // TODO: Advanced filters
-                    },
-                    icon: const Icon(
-                      Icons.filter_alt_outlined,
-                      color: Colors.white,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
+            _buildHeader(),
+            _buildTabs(),
             Expanded(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding:
-                    const EdgeInsets.fromLTRB(18, 18, 18, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // ================= FILTERS =================
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: List.generate(
-                          _filters.length,
-                          (index) {
-                            final selected =
-                                _selectedFilter == index;
-
-                            return Padding(
-                              padding:
-                                  const EdgeInsets.only(
-                                right: 9,
-                              ),
-                              child: InkWell(
-                                onTap: () {
-                                  setState(() {
-                                    _selectedFilter = index;
-                                  });
-
-                                  if (index == 3) {
-                                    _selectCustomDate();
-                                  }
-                                },
-                                borderRadius:
-                                    BorderRadius.circular(22),
-                                child: AnimatedContainer(
-                                  duration: const Duration(
-                                    milliseconds: 180,
-                                  ),
-                                  padding:
-                                      const EdgeInsets.symmetric(
-                                    horizontal: 17,
-                                    vertical: 10,
-                                  ),
-                                  decoration:
-                                      BoxDecoration(
-                                    color: selected
-                                        ? primaryGreen
-                                        : Colors.white,
-                                    borderRadius:
-                                        BorderRadius.circular(
-                                            22),
-                                    border: Border.all(
-                                      color: selected
-                                          ? primaryGreen
-                                          : borderColor,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    _filters[index],
-                                    style: TextStyle(
-                                      color: selected
-                                          ? Colors.white
-                                          : textDark,
-                                      fontSize: 12,
-                                      fontWeight:
-                                          FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
+              child: _filteredCollections.isEmpty
+                  ? _buildEmptyState()
+                  : ListView.separated(
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(
+                        14,
+                        10,
+                        14,
+                        20,
                       ),
-                    ),
+                      itemCount: _filteredCollections.length,
+                      separatorBuilder: (_, __) =>
+                          const SizedBox(height: 6),
+                      itemBuilder: (context, index) {
+                        final item = _filteredCollections[index];
 
-                    const SizedBox(height: 16),
-
-                    // ================= SEARCH =================
-                    TextField(
-                      controller: _searchController,
-                      onChanged: (_) {
-                        setState(() {});
+                        return _buildCollectionRow(
+                          context,
+                          item,
+                        );
                       },
-                      decoration: InputDecoration(
-                        hintText:
-                            'Search by Farmer ID or Name',
-                        hintStyle: const TextStyle(
-                          color: Color(0xff98A2B3),
-                          fontSize: 13,
-                        ),
-                        prefixIcon: const Icon(
-                          Icons.search_rounded,
-                          color: textGrey,
-                        ),
-                        suffixIcon:
-                            _searchController.text.isNotEmpty
-                                ? IconButton(
-                                    onPressed: () {
-                                      _searchController
-                                          .clear();
-                                      setState(() {});
-                                    },
-                                    icon: const Icon(
-                                      Icons.close_rounded,
-                                    ),
-                                  )
-                                : null,
-                        filled: true,
-                        fillColor: Colors.white,
-                        contentPadding:
-                            const EdgeInsets.symmetric(
-                          vertical: 15,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius:
-                              BorderRadius.circular(14),
-                          borderSide: const BorderSide(
-                            color: borderColor,
-                          ),
-                        ),
-                        enabledBorder:
-                            OutlineInputBorder(
-                          borderRadius:
-                              BorderRadius.circular(14),
-                          borderSide: const BorderSide(
-                            color: borderColor,
-                          ),
-                        ),
-                        focusedBorder:
-                            OutlineInputBorder(
-                          borderRadius:
-                              BorderRadius.circular(14),
-                          borderSide: const BorderSide(
-                            color: primaryGreen,
-                            width: 1.3,
-                          ),
-                        ),
-                      ),
                     ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
-                    const SizedBox(height: 20),
-
-                    // ================= DATE TITLE =================
-                    const Text(
-                      '23 May 2026',
-                      style: TextStyle(
-                        color: textDark,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    // ================= LIST =================
-                    if (data.isEmpty)
-                      _buildEmptyState()
-                    else
-                      ...data.map(
-                        (item) => Padding(
-                          padding:
-                              const EdgeInsets.only(
-                            bottom: 12,
-                          ),
-                          child:
-                              _buildCollectionCard(item),
-                        ),
-                      ),
-                  ],
-                ),
+  Widget _buildHeader() {
+    return Container(
+      height: 54,
+      color: Colors.white,
+      child: Row(
+        children: [
+          const SizedBox(width: 48),
+          const Expanded(
+            child: Text(
+              'My Collections',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: textDark,
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCollectionCard(
-    Map<String, dynamic> item,
-  ) {
-    final bool verified =
-        item['status'] == 'Verified';
-
-    final double netWeight =
-        item['netWeight'] as double;
-
-    final double rate =
-        item['rate'] as double;
-
-    final double totalValue =
-        item['totalValue'] as double;
-
-    return InkWell(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => CollectionDetailsScreen(
-              farmerId: item['farmerId'],
-              farmerName: item['farmerName'],
-              area: item['area'],
-              date: item['date'],
-              time: item['time'],
-              grossWeight: item['grossWeight'],
-              bagCount: item['bagCount'],
-              bagDeduction:
-                  item['bagDeduction'],
-              otherDeduction:
-                  item['otherDeduction'],
-              netWeight: item['netWeight'],
-              rate: item['rate'],
-              totalValue:
-                  item['totalValue'],
-              status: item['status'],
-              remarks: item['remarks'],
-            ),
           ),
-        );
-      },
-      borderRadius: BorderRadius.circular(15),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(15),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(
-            color: borderColor,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.025),
-              blurRadius: 9,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 43,
-                  height: 43,
-                  decoration: const BoxDecoration(
-                    color: lightGreen,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.person_rounded,
-                    color: primaryGreen,
-                    size: 24,
-                  ),
-                ),
-
-                const SizedBox(width: 11),
-
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item['farmerId'],
-                        style: const TextStyle(
-                          color: primaryGreen,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        item['farmerName'],
-                        style: const TextStyle(
-                          color: textDark,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: verified
-                        ? lightGreen
-                        : const Color(0xffFFF3E6),
-                    borderRadius:
-                        BorderRadius.circular(18),
-                  ),
-                  child: Text(
-                    item['status'],
-                    style: TextStyle(
-                      color: verified
-                          ? primaryGreen
-                          : Colors.orange,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-
-                const SizedBox(width: 3),
-
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: textGrey,
-                  size: 21,
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 10),
-
-            Row(
-              children: [
-                const Icon(
-                  Icons.calendar_today_outlined,
-                  size: 13,
-                  color: textGrey,
-                ),
-                const SizedBox(width: 5),
-                Text(
-                  item['date'],
-                  style: const TextStyle(
-                    color: textGrey,
-                    fontSize: 10,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                const Text(
-                  '•',
-                  style: TextStyle(
-                    color: textGrey,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                const Icon(
-                  Icons.access_time_rounded,
-                  size: 14,
-                  color: textGrey,
-                ),
-                const SizedBox(width: 5),
-                Text(
-                  item['time'],
-                  style: const TextStyle(
-                    color: textGrey,
-                    fontSize: 10,
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 13),
-
-            const Divider(
-              height: 1,
-              color: borderColor,
-            ),
-
-            const SizedBox(height: 12),
-
-            Row(
-              children: [
-                Expanded(
-                  child: _smallDetail(
-                    'Net Weight',
-                    '${netWeight.toStringAsFixed(1)} kg',
-                  ),
-                ),
-                Expanded(
-                  child: _smallDetail(
-                    'Rate',
-                    'LKR ${rate.toStringAsFixed(2)}',
-                  ),
-                ),
-                Expanded(
-                  child: _smallDetail(
-                    'Value',
-                    'LKR ${totalValue.toStringAsFixed(2)}',
-                    highlight: true,
-                    right: true,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _smallDetail(
-    String label,
-    String value, {
-    bool highlight = false,
-    bool right = false,
-  }) {
-    return Column(
-      crossAxisAlignment: right
-          ? CrossAxisAlignment.end
-          : CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            color: textGrey,
-            fontSize: 9,
-          ),
-        ),
-        const SizedBox(height: 3),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            value,
-            style: TextStyle(
-              color:
-                  highlight ? primaryGreen : textDark,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildEmptyState() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        vertical: 40,
-      ),
-      child: const Column(
-        children: [
-          Icon(
-            Icons.history_rounded,
-            color: Color(0xff98A2B3),
-            size: 46,
-          ),
-          SizedBox(height: 12),
-          Text(
-            'No collection records found',
-            style: TextStyle(
-              color: textDark,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          SizedBox(height: 4),
-          Text(
-            'Try another Farmer ID or date filter.',
-            style: TextStyle(
-              color: textGrey,
-              fontSize: 12,
+          SizedBox(
+            width: 48,
+            child: IconButton(
+              onPressed: () {},
+              icon: const Icon(
+                Icons.filter_alt_outlined,
+                size: 18,
+                color: textDark,
+              ),
             ),
           ),
         ],
@@ -638,30 +195,341 @@ class _CollectionHistoryScreenState
     );
   }
 
-  Future<void> _selectCustomDate() async {
-    await showDateRangePicker(
-      context: context,
-      firstDate: DateTime(2025),
-      lastDate: DateTime.now(),
-      initialDateRange: DateTimeRange(
-        start: DateTime.now()
-            .subtract(const Duration(days: 7)),
-        end: DateTime.now(),
-      ),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme:
-                const ColorScheme.light(
-              primary: primaryGreen,
-              onPrimary: Colors.white,
-              surface: Colors.white,
-              onSurface: textDark,
-            ),
+  Widget _buildTabs() {
+    return Container(
+      color: Colors.white,
+      child: Row(
+        children: [
+          _buildTab(
+            title: 'All',
+            index: 0,
           ),
-          child: child!,
-        );
-      },
+          _buildTab(
+            title: 'Verified',
+            index: 1,
+          ),
+          _buildTab(
+            title: 'Pending',
+            index: 2,
+          ),
+        ],
+      ),
     );
   }
+
+  Widget _buildTab({
+    required String title,
+    required int index,
+  }) {
+    final bool selected = _selectedTab == index;
+
+    return Expanded(
+      child: InkWell(
+        onTap: () {
+          setState(() {
+            _selectedTab = index;
+          });
+        },
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                vertical: 11,
+              ),
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: selected
+                      ? FontWeight.w700
+                      : FontWeight.w500,
+                  color: selected
+                      ? primaryGreen
+                      : textGrey,
+                ),
+              ),
+            ),
+            AnimatedContainer(
+              duration: const Duration(
+                milliseconds: 180,
+              ),
+              height: 2,
+              color: selected
+                  ? primaryGreen
+                  : Colors.transparent,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCollectionRow(
+    BuildContext context,
+    _CollectionRecord item,
+  ) {
+    final bool verified =
+        item.status.toLowerCase() == 'verified';
+
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(9),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(9),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => CollectionDetailsScreen(
+                farmerId: item.farmerId,
+                farmerName: item.farmerName,
+                area: item.area,
+                date: item.date,
+                time: item.time,
+                grossWeight: item.grossWeight,
+                bagCount: item.bagCount,
+                bagDeduction: item.bagDeduction,
+                otherDeduction: item.otherDeduction,
+                netWeight: item.netWeight,
+                rate: item.rate,
+                totalValue: item.amount,
+                remarks: item.remarks,
+                status: item.status,
+              ),
+            ),
+          );
+        },
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(
+            11,
+            10,
+            8,
+            10,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(
+              color: borderColor,
+            ),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            item.farmerName,
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: textDark,
+                            ),
+                          ),
+                        ),
+                        _buildStatusBadge(
+                          item.status,
+                          verified,
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 2),
+
+                    Text(
+                      item.farmerId,
+                      style: const TextStyle(
+                        fontSize: 8,
+                        color: textGrey,
+                      ),
+                    ),
+
+                    const SizedBox(height: 7),
+
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.calendar_month_outlined,
+                          size: 11,
+                          color: textGrey,
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          item.date,
+                          style: const TextStyle(
+                            fontSize: 8,
+                            color: textGrey,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Icon(
+                          Icons.access_time_rounded,
+                          size: 10,
+                          color: textGrey,
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          item.time,
+                          style: const TextStyle(
+                            fontSize: 8,
+                            color: textGrey,
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 7),
+
+                    Row(
+                      children: [
+                        Text(
+                          '${item.netWeight.toStringAsFixed(2)} kg',
+                          style: const TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            color: textDark,
+                          ),
+                        ),
+
+                        const SizedBox(width: 14),
+
+                        const Icon(
+                          Icons.shopping_bag_outlined,
+                          size: 11,
+                          color: textGrey,
+                        ),
+
+                        const SizedBox(width: 3),
+
+                        Text(
+                          '${item.bagCount}',
+                          style: const TextStyle(
+                            fontSize: 8.5,
+                            color: textGrey,
+                          ),
+                        ),
+
+                        const Spacer(),
+
+                        Text(
+                          'LKR ${item.amount.toStringAsFixed(2)}',
+                          style: const TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800,
+                            color: primaryGreen,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(width: 5),
+
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 17,
+                color: Color(0xff98A2B3),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatusBadge(
+    String status,
+    bool verified,
+  ) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 7,
+        vertical: 3,
+      ),
+      decoration: BoxDecoration(
+        color: verified
+            ? const Color(0xffEAF6ED)
+            : const Color(0xffFFF4E5),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        status,
+        style: TextStyle(
+          fontSize: 7.5,
+          fontWeight: FontWeight.w700,
+          color: verified
+              ? primaryGreen
+              : const Color(0xffD97706),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return const Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.inbox_outlined,
+            size: 38,
+            color: Color(0xff98A2B3),
+          ),
+          SizedBox(height: 8),
+          Text(
+            'No collections found',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: textGrey,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CollectionRecord {
+  final String farmerName;
+  final String farmerId;
+  final String area;
+
+  final String date;
+  final String time;
+
+  final double grossWeight;
+  final int bagCount;
+  final double bagDeduction;
+  final double otherDeduction;
+
+  final double netWeight;
+  final double rate;
+  final double amount;
+
+  final String status;
+  final String remarks;
+
+  const _CollectionRecord({
+    required this.farmerName,
+    required this.farmerId,
+    required this.area,
+    required this.date,
+    required this.time,
+    required this.grossWeight,
+    required this.bagCount,
+    required this.bagDeduction,
+    required this.otherDeduction,
+    required this.netWeight,
+    required this.rate,
+    required this.amount,
+    required this.status,
+    required this.remarks,
+  });
 }

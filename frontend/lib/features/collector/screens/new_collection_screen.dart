@@ -18,10 +18,13 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
 
   final TextEditingController _farmerIdController =
       TextEditingController();
+
   final TextEditingController _grossWeightController =
       TextEditingController();
+
   final TextEditingController _otherDeductionController =
       TextEditingController(text: '0.0');
+
   final TextEditingController _remarksController =
       TextEditingController();
 
@@ -29,6 +32,10 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
   int _bagCount = 1;
 
   final double _ratePerKg = 116.00;
+
+  String _farmerName = 'Kamal Perera';
+
+  DateTime _selectedDate = DateTime.now();
 
   @override
   void dispose() {
@@ -61,37 +68,77 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
     if (_farmerIdController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please enter a Farmer ID.'),
+          content: Text(
+            'Please enter a Farmer ID.',
+          ),
         ),
       );
+
       return;
     }
 
-    // TODO:
-    // Backend eken farmer ID eka search karanna.
-    //
-    // Temporary UI testing:
+    // TODO: backend farmer search
+
     setState(() {
       _farmerFound = true;
+      _farmerName = 'Kamal Perera';
     });
+  }
+
+  Future<void> _selectDate() async {
+    final DateTime? picked =
+        await showDatePicker(
+      context: context,
+
+      initialDate: _selectedDate,
+
+      firstDate: DateTime(2020),
+
+      lastDate: DateTime.now(),
+
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: primaryGreen,
+              onPrimary: Colors.white,
+              onSurface: textDark,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (picked != null) {
+      setState(() {
+        _selectedDate = picked;
+      });
+    }
   }
 
   void _confirmCollection() {
     if (!_farmerFound) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please find a farmer first.'),
+          content: Text(
+            'Please find a farmer first.',
+          ),
         ),
       );
+
       return;
     }
 
     if (_grossWeight <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please enter a valid gross weight.'),
+          content: Text(
+            'Please enter a valid gross weight.',
+          ),
         ),
       );
+
       return;
     }
 
@@ -99,7 +146,8 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _buildConfirmationSheet(),
+      builder: (_) =>
+          _buildConfirmationSheet(),
     );
   }
 
@@ -107,345 +155,506 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: backgroundColor,
+
       body: SafeArea(
         child: Column(
           children: [
-            // Header
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(
-                18,
-                18,
-                18,
-                18,
-              ),
-              decoration: const BoxDecoration(
-                color: primaryGreen,
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(22),
-                  bottomRight: Radius.circular(22),
-                ),
-              ),
-              child: const Text(
-                'New Collection',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
+            _buildHeader(),
 
             Expanded(
               child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(
+                physics:
+                    const BouncingScrollPhysics(),
+
+                padding:
+                    const EdgeInsets.fromLTRB(
                   18,
-                  18,
+                  14,
                   18,
                   28,
                 ),
+
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment:
+                      CrossAxisAlignment.start,
+
                   children: [
-                    // Farmer Identification
-                    const Text(
-                      '1. Farmer Identification',
-                      style: TextStyle(
-                        color: textDark,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
+                    _fieldLabel('Farmer ID'),
+
+                    const SizedBox(height: 6),
+
+                    TextField(
+                      controller:
+                          _farmerIdController,
+
+                      textCapitalization:
+                          TextCapitalization
+                              .characters,
+
+                      onSubmitted: (_) =>
+                          _findFarmer(),
+
+                      decoration:
+                          _inputDecoration(
+                        hint:
+                            'Enter Farmer ID',
+
+                        suffixWidget:
+                            IconButton(
+                          onPressed:
+                              _findFarmer,
+
+                          icon: Icon(
+                            _farmerFound
+                                ? Icons
+                                    .check_rounded
+                                : Icons
+                                    .search_rounded,
+
+                            color:
+                                primaryGreen,
+
+                            size: 19,
+                          ),
+                        ),
                       ),
                     ),
 
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 13),
+
+                    _fieldLabel(
+                      'Farmer Name',
+                    ),
+
+                    const SizedBox(height: 6),
+
+                    Container(
+                      width: double.infinity,
+                      height: 46,
+
+                      padding:
+                          const EdgeInsets
+                              .symmetric(
+                        horizontal: 12,
+                      ),
+
+                      alignment:
+                          Alignment.centerLeft,
+
+                      decoration:
+                          BoxDecoration(
+                        color:
+                            _farmerFound
+                                ? Colors.white
+                                : const Color(
+                                    0xffF2F4F3,
+                                  ),
+
+                        borderRadius:
+                            BorderRadius.circular(
+                          10,
+                        ),
+
+                        border: Border.all(
+                          color:
+                              borderColor,
+                        ),
+                      ),
+
+                      child: Text(
+                        _farmerFound
+                            ? _farmerName
+                            : 'Farmer name will appear here',
+
+                        style: TextStyle(
+                          fontSize: 11,
+
+                          fontWeight:
+                              _farmerFound
+                                  ? FontWeight
+                                      .w600
+                                  : FontWeight
+                                      .w400,
+
+                          color:
+                              _farmerFound
+                                  ? textDark
+                                  : const Color(
+                                      0xff98A2B3,
+                                    ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 13),
+
+                    _fieldLabel('Date'),
+
+                    const SizedBox(height: 6),
+
+                    InkWell(
+                      onTap: _selectDate,
+
+                      borderRadius:
+                          BorderRadius.circular(
+                        10,
+                      ),
+
+                      child: Container(
+                        height: 46,
+
+                        padding:
+                            const EdgeInsets
+                                .symmetric(
+                          horizontal: 12,
+                        ),
+
+                        decoration:
+                            _fieldDecoration(),
+
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons
+                                  .calendar_month_outlined,
+
+                              size: 17,
+
+                              color:
+                                  primaryGreen,
+                            ),
+
+                            const SizedBox(
+                              width: 9,
+                            ),
+
+                            Expanded(
+                              child: Text(
+                                _formatDate(
+                                  _selectedDate,
+                                ),
+
+                                style:
+                                    const TextStyle(
+                                  fontSize:
+                                      11,
+                                  fontWeight:
+                                      FontWeight
+                                          .w600,
+                                  color:
+                                      textDark,
+                                ),
+                              ),
+                            ),
+
+                            const Icon(
+                              Icons
+                                  .keyboard_arrow_down_rounded,
+
+                              size: 18,
+
+                              color:
+                                  textGrey,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 13),
 
                     Row(
+                      crossAxisAlignment:
+                          CrossAxisAlignment.start,
+
                       children: [
                         Expanded(
-                          child: TextField(
-                            controller: _farmerIdController,
-                            textCapitalization:
-                                TextCapitalization.characters,
-                            decoration: _inputDecoration(
-                              hint: 'Enter Farmer ID',
-                              icon: Icons.badge_outlined,
-                            ),
+                          child: Column(
+                            crossAxisAlignment:
+                                CrossAxisAlignment
+                                    .start,
+
+                            children: [
+                              _fieldLabel(
+                                'Weight (kg)',
+                              ),
+
+                              const SizedBox(
+                                height: 6,
+                              ),
+
+                              TextField(
+                                controller:
+                                    _grossWeightController,
+
+                                keyboardType:
+                                    const TextInputType
+                                        .numberWithOptions(
+                                  decimal:
+                                      true,
+                                ),
+
+                                onChanged: (_) {
+                                  setState(
+                                    () {},
+                                  );
+                                },
+
+                                decoration:
+                                    _inputDecoration(
+                                  hint:
+                                      '58.50',
+                                ),
+                              ),
+                            ],
                           ),
                         ),
 
                         const SizedBox(width: 10),
 
-                        SizedBox(
-                          height: 52,
-                          child: ElevatedButton(
-                            onPressed: _findFarmer,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: primaryGreen,
-                              foregroundColor: Colors.white,
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius:
-                                    BorderRadius.circular(13),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment:
+                                CrossAxisAlignment
+                                    .start,
+
+                            children: [
+                              _fieldLabel(
+                                'Bag Count',
                               ),
-                            ),
-                            child: const Text(
-                              'Find',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
+
+                              const SizedBox(
+                                height: 6,
                               ),
-                            ),
+
+                              Container(
+                                height: 46,
+
+                                decoration:
+                                    _fieldDecoration(),
+
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment
+                                          .spaceAround,
+
+                                  children: [
+                                    InkWell(
+                                      onTap: () {
+                                        if (_bagCount >
+                                            1) {
+                                          setState(
+                                            () {
+                                              _bagCount--;
+                                            },
+                                          );
+                                        }
+                                      },
+
+                                      child:
+                                          const Icon(
+                                        Icons
+                                            .remove_rounded,
+
+                                        size: 18,
+
+                                        color:
+                                            textGrey,
+                                      ),
+                                    ),
+
+                                    Text(
+                                      '$_bagCount',
+
+                                      style:
+                                          const TextStyle(
+                                        fontSize:
+                                            12,
+                                        fontWeight:
+                                            FontWeight
+                                                .w700,
+                                        color:
+                                            textDark,
+                                      ),
+                                    ),
+
+                                    InkWell(
+                                      onTap: () {
+                                        setState(
+                                          () {
+                                            _bagCount++;
+                                          },
+                                        );
+                                      },
+
+                                      child:
+                                          const Icon(
+                                        Icons
+                                            .add_rounded,
+
+                                        size: 18,
+
+                                        color:
+                                            primaryGreen,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
                     ),
 
-                    if (_farmerFound) ...[
-                      const SizedBox(height: 12),
-                      _buildFarmerCard(),
-                    ],
+                    const SizedBox(height: 13),
 
-                    const SizedBox(height: 26),
+                    _fieldLabel(
+                      'Rate (LKR/kg)',
+                    ),
 
-                    // Gross Weight
-                    const Text(
-                      '2. Gross Weight',
-                      style: TextStyle(
-                        color: textDark,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
+                    const SizedBox(height: 6),
+
+                    _readOnlyField(
+                      _ratePerKg
+                          .toStringAsFixed(
+                        2,
                       ),
                     ),
 
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 13),
 
-                    TextField(
-                      controller: _grossWeightController,
-                      keyboardType:
-                          const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      onChanged: (_) => setState(() {}),
-                      decoration: _inputDecoration(
-                        hint: 'Enter gross weight',
-                        icon: Icons.scale_outlined,
-                        suffix: 'kg',
-                      ),
+                    _fieldLabel(
+                      'Bag Deduction',
                     ),
 
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 6),
 
-                    // Bag Count
-                    const Text(
-                      '3. Bag Count',
-                      style: TextStyle(
-                        color: textDark,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                      ),
+                    _readOnlyField(
+                      '${_bagDeduction.toStringAsFixed(1)} kg',
+                      subtitle:
+                          '1 kg per bag',
                     ),
 
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 13),
 
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      decoration: _fieldDecoration(),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.shopping_bag_outlined,
-                            color: primaryGreen,
-                          ),
-
-                          const SizedBox(width: 12),
-
-                          const Expanded(
-                            child: Text(
-                              'Number of bags',
-                              style: TextStyle(
-                                color: textGrey,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-
-                          IconButton(
-                            onPressed: () {
-                              if (_bagCount > 1) {
-                                setState(() {
-                                  _bagCount--;
-                                });
-                              }
-                            },
-                            icon: const Icon(
-                              Icons.remove_circle_outline_rounded,
-                            ),
-                          ),
-
-                          Text(
-                            '$_bagCount',
-                            style: const TextStyle(
-                              color: textDark,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-
-                          IconButton(
-                            onPressed: () {
-                              setState(() {
-                                _bagCount++;
-                              });
-                            },
-                            icon: const Icon(
-                              Icons.add_circle_outline_rounded,
-                              color: primaryGreen,
-                            ),
-                          ),
-                        ],
-                      ),
+                    _fieldLabel(
+                      'Other Deduction (kg)',
                     ),
 
-                    const SizedBox(height: 24),
-
-                    // Deductions
-                    const Text(
-                      '4. Deductions',
-                      style: TextStyle(
-                        color: textDark,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    _buildReadOnlyValue(
-                      title: 'Bag Deduction',
-                      subtitle: '1 kg per bag',
-                      value:
-                          '${_bagDeduction.toStringAsFixed(1)} kg',
-                    ),
-
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 6),
 
                     TextField(
                       controller:
                           _otherDeductionController,
+
                       keyboardType:
-                          const TextInputType.numberWithOptions(
+                          const TextInputType
+                              .numberWithOptions(
                         decimal: true,
                       ),
-                      onChanged: (_) => setState(() {}),
-                      decoration: _inputDecoration(
+
+                      onChanged: (_) {
+                        setState(() {});
+                      },
+
+                      decoration:
+                          _inputDecoration(
+                        hint: '0.0',
+                      ),
+                    ),
+
+                    const SizedBox(height: 13),
+
+                    _fieldLabel(
+                      'Net Weight',
+                    ),
+
+                    const SizedBox(height: 6),
+
+                    _readOnlyField(
+                      '${_netWeight.toStringAsFixed(2)} kg',
+                      highlight: true,
+                    ),
+
+                    const SizedBox(height: 13),
+
+                    _fieldLabel(
+                      'Estimated Value (LKR)',
+                    ),
+
+                    const SizedBox(height: 6),
+
+                    _readOnlyField(
+                      _estimatedValue
+                          .toStringAsFixed(
+                        2,
+                      ),
+                      highlight: true,
+                    ),
+
+                    const SizedBox(height: 13),
+
+                    _fieldLabel(
+                      'Remarks (Optional)',
+                    ),
+
+                    const SizedBox(height: 6),
+
+                    TextField(
+                      controller:
+                          _remarksController,
+
+                      minLines: 2,
+                      maxLines: 4,
+
+                      decoration:
+                          _inputDecoration(
                         hint:
-                            'Other deduction (transport / other)',
-                        icon:
-                            Icons.local_shipping_outlined,
-                        suffix: 'kg',
+                            'Enter any remarks',
                       ),
                     ),
 
                     const SizedBox(height: 20),
 
-                    // Calculated Summary
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(17),
-                      decoration: BoxDecoration(
-                        color: lightGreen,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color:
-                              primaryGreen.withOpacity(0.10),
-                        ),
-                      ),
-                      child: Column(
-                        children: [
-                          _summaryRow(
-                            'Net Weight',
-                            '${_netWeight.toStringAsFixed(1)} kg',
-                            highlight: true,
-                          ),
-
-                          const SizedBox(height: 12),
-
-                          _summaryRow(
-                            'Rate (LKR / kg)',
-                            _ratePerKg.toStringAsFixed(2),
-                          ),
-
-                          const SizedBox(height: 12),
-
-                          Divider(
-                            color:
-                                primaryGreen.withOpacity(0.15),
-                          ),
-
-                          const SizedBox(height: 10),
-
-                          _summaryRow(
-                            'Estimated Value',
-                            'LKR ${_estimatedValue.toStringAsFixed(2)}',
-                            highlight: true,
-                            large: true,
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 24),
-
-                    // Remarks
-                    const Text(
-                      '5. Remarks (Optional)',
-                      style: TextStyle(
-                        color: textDark,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    TextField(
-                      controller: _remarksController,
-                      minLines: 2,
-                      maxLines: 4,
-                      decoration: _inputDecoration(
-                        hint: 'Add any remarks...',
-                        icon: Icons.notes_rounded,
-                      ),
-                    ),
-
-                    const SizedBox(height: 26),
-
-                    // Confirm Button
                     SizedBox(
                       width: double.infinity,
-                      height: 55,
-                      child: ElevatedButton.icon(
-                        onPressed: _confirmCollection,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: primaryGreen,
-                          foregroundColor: Colors.white,
+                      height: 47,
+
+                      child:
+                          ElevatedButton(
+                        onPressed:
+                            _confirmCollection,
+
+                        style:
+                            ElevatedButton
+                                .styleFrom(
+                          backgroundColor:
+                              primaryGreen,
+
+                          foregroundColor:
+                              Colors.white,
+
                           elevation: 0,
-                          shape: RoundedRectangleBorder(
+
+                          shape:
+                              RoundedRectangleBorder(
                             borderRadius:
-                                BorderRadius.circular(14),
+                                BorderRadius
+                                    .circular(
+                              9,
+                            ),
                           ),
                         ),
-                        icon: const Icon(
-                          Icons.check_circle_outline_rounded,
-                        ),
-                        label: const Text(
-                          'Review & Confirm',
+
+                        child: const Text(
+                          'Save Collection',
+
                           style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
+                            fontSize: 11,
+                            fontWeight:
+                                FontWeight
+                                    .w700,
                           ),
                         ),
                       ),
@@ -460,201 +669,176 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
     );
   }
 
-  Widget _buildFarmerCard() {
+  Widget _buildHeader() {
+    return Container(
+      height: 54,
+      width: double.infinity,
+      color: Colors.white,
+
+      alignment: Alignment.center,
+
+      child: const Text(
+        'Add Collection',
+
+        style: TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+          color: textDark,
+        ),
+      ),
+    );
+  }
+
+  Widget _fieldLabel(
+    String label,
+  ) {
+    return Text(
+      label,
+
+      style: const TextStyle(
+        fontSize: 9,
+        fontWeight: FontWeight.w600,
+        color: Color(0xff475467),
+      ),
+    );
+  }
+
+  Widget _readOnlyField(
+    String value, {
+    String? subtitle,
+    bool highlight = false,
+  }) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: lightGreen,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: primaryGreen.withOpacity(0.12),
-        ),
+
+      constraints:
+          const BoxConstraints(
+        minHeight: 46,
       ),
-      child: const Row(
-        children: [
-          CircleAvatar(
-            radius: 23,
-            backgroundColor: Colors.white,
-            child: Icon(
-              Icons.person_rounded,
-              color: primaryGreen,
-              size: 28,
-            ),
-          ),
 
-          SizedBox(width: 12),
-
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'FRM00125',
-                  style: TextStyle(
-                    color: primaryGreen,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                SizedBox(height: 2),
-                Text(
-                  'Kamal Perera',
-                  style: TextStyle(
-                    color: textDark,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                SizedBox(height: 2),
-                Text(
-                  'Bogawantalawa',
-                  style: TextStyle(
-                    color: textGrey,
-                    fontSize: 11,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          Icon(
-            Icons.check_circle_rounded,
-            color: primaryGreen,
-          ),
-        ],
+      padding:
+          const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 9,
       ),
-    );
-  }
 
-  Widget _buildReadOnlyValue({
-    required String title,
-    required String subtitle,
-    required String value,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: _fieldDecoration(),
-      child: Row(
+      decoration:
+          _fieldDecoration(),
+
+      child: Column(
+        crossAxisAlignment:
+            CrossAxisAlignment.start,
+
+        mainAxisAlignment:
+            MainAxisAlignment.center,
+
         children: [
-          const Icon(
-            Icons.remove_circle_outline_rounded,
-            color: primaryGreen,
-          ),
-
-          const SizedBox(width: 12),
-
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: textDark,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: const TextStyle(
-                    color: textGrey,
-                    fontSize: 10,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
           Text(
             value,
-            style: const TextStyle(
-              color: textDark,
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
+
+            style: TextStyle(
+              fontSize: 11.5,
+
+              fontWeight:
+                  FontWeight.w700,
+
+              color:
+                  highlight
+                      ? primaryGreen
+                      : textDark,
             ),
           ),
+
+          if (subtitle != null) ...[
+            const SizedBox(
+              height: 2,
+            ),
+
+            Text(
+              subtitle,
+
+              style:
+                  const TextStyle(
+                fontSize: 8,
+                color:
+                    textGrey,
+              ),
+            ),
+          ],
         ],
       ),
-    );
-  }
-
-  Widget _summaryRow(
-    String label,
-    String value, {
-    bool highlight = false,
-    bool large = false,
-  }) {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            label,
-            style: const TextStyle(
-              color: textGrey,
-              fontSize: 13,
-            ),
-          ),
-        ),
-        Text(
-          value,
-          style: TextStyle(
-            color: highlight
-                ? primaryGreen
-                : textDark,
-            fontSize: large ? 20 : 15,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ],
     );
   }
 
   InputDecoration _inputDecoration({
     required String hint,
-    required IconData icon,
-    String? suffix,
+    Widget? suffixWidget,
   }) {
     return InputDecoration(
       hintText: hint,
+
       hintStyle: const TextStyle(
-        color: Color(0xff98A2B3),
-        fontSize: 13,
+        color:
+            Color(0xff98A2B3),
+        fontSize: 11,
       ),
-      prefixIcon: Icon(
-        icon,
-        color: primaryGreen,
-      ),
-      suffixText: suffix,
-      suffixStyle: const TextStyle(
-        color: textGrey,
-        fontWeight: FontWeight.w600,
-      ),
+
+      suffixIcon:
+          suffixWidget,
+
       filled: true,
-      fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 16,
+
+      fillColor:
+          Colors.white,
+
+      isDense: true,
+
+      contentPadding:
+          const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 14,
       ),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(
-          color: borderColor,
+
+      border:
+          OutlineInputBorder(
+        borderRadius:
+            BorderRadius.circular(
+          10,
+        ),
+
+        borderSide:
+            const BorderSide(
+          color:
+              borderColor,
         ),
       ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(
-          color: borderColor,
+
+      enabledBorder:
+          OutlineInputBorder(
+        borderRadius:
+            BorderRadius.circular(
+          10,
+        ),
+
+        borderSide:
+            const BorderSide(
+          color:
+              borderColor,
         ),
       ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(
-          color: primaryGreen,
-          width: 1.4,
+
+      focusedBorder:
+          OutlineInputBorder(
+        borderRadius:
+            BorderRadius.circular(
+          10,
+        ),
+
+        borderSide:
+            const BorderSide(
+          color:
+              primaryGreen,
+          width: 1.2,
         ),
       ),
     );
@@ -663,167 +847,278 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
   BoxDecoration _fieldDecoration() {
     return BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(13),
+
+      borderRadius:
+          BorderRadius.circular(
+        10,
+      ),
+
       border: Border.all(
-        color: borderColor,
+        color:
+            borderColor,
       ),
     );
   }
 
+  String _formatDate(
+    DateTime date,
+  ) {
+    const months = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ];
+
+    return '${date.day} ${months[date.month - 1]} ${date.year}';
+  }
+
   Widget _buildConfirmationSheet() {
     return Container(
-      padding: const EdgeInsets.fromLTRB(
+      padding:
+          const EdgeInsets.fromLTRB(
         20,
+        18,
         20,
-        20,
-        30,
+        28,
       ),
-      decoration: const BoxDecoration(
+
+      decoration:
+          const BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(26),
-          topRight: Radius.circular(26),
+
+        borderRadius:
+            BorderRadius.vertical(
+          top: Radius.circular(
+            22,
+          ),
         ),
       ),
+
       child: SafeArea(
         top: false,
+
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisSize:
+              MainAxisSize.min,
+
           children: [
             Container(
-              width: 45,
-              height: 5,
-              decoration: BoxDecoration(
-                color: const Color(0xffD0D5DD),
-                borderRadius: BorderRadius.circular(20),
+              width: 40,
+              height: 4,
+
+              decoration:
+                  BoxDecoration(
+                color:
+                    const Color(
+                  0xffD0D5DD,
+                ),
+
+                borderRadius:
+                    BorderRadius
+                        .circular(
+                  20,
+                ),
               ),
             ),
 
-            const SizedBox(height: 18),
+            const SizedBox(
+              height: 16,
+            ),
 
             const Text(
               'Confirm Collection',
+
               style: TextStyle(
+                fontSize: 16,
+                fontWeight:
+                    FontWeight.w800,
                 color: textDark,
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
               ),
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(
+              height: 18,
+            ),
+
+            _summaryRow(
+              'Farmer',
+              _farmerName,
+            ),
+
+            const SizedBox(
+              height: 10,
+            ),
+
+            _summaryRow(
+              'Date',
+              _formatDate(
+                _selectedDate,
+              ),
+            ),
+
+            const SizedBox(
+              height: 10,
+            ),
 
             _summaryRow(
               'Gross Weight',
-              '${_grossWeight.toStringAsFixed(1)} kg',
+              '${_grossWeight.toStringAsFixed(2)} kg',
             ),
 
-            const SizedBox(height: 11),
+            const SizedBox(
+              height: 10,
+            ),
 
             _summaryRow(
               'Bag Count',
               '$_bagCount',
             ),
 
-            const SizedBox(height: 11),
+            const SizedBox(
+              height: 10,
+            ),
 
             _summaryRow(
               'Bag Deduction',
               '${_bagDeduction.toStringAsFixed(1)} kg',
             ),
 
-            const SizedBox(height: 11),
+            const SizedBox(
+              height: 10,
+            ),
 
             _summaryRow(
               'Other Deduction',
               '${_otherDeduction.toStringAsFixed(1)} kg',
             ),
 
-            const Divider(height: 28),
+            const Divider(
+              height: 24,
+            ),
 
             _summaryRow(
               'Net Weight',
-              '${_netWeight.toStringAsFixed(1)} kg',
+              '${_netWeight.toStringAsFixed(2)} kg',
               highlight: true,
             ),
 
-            const SizedBox(height: 11),
+            const SizedBox(
+              height: 10,
+            ),
 
             _summaryRow(
               'Rate',
               'LKR ${_ratePerKg.toStringAsFixed(2)}',
             ),
 
-            const SizedBox(height: 11),
+            const SizedBox(
+              height: 10,
+            ),
 
             _summaryRow(
               'Estimated Value',
               'LKR ${_estimatedValue.toStringAsFixed(2)}',
               highlight: true,
-              large: true,
             ),
 
-            const SizedBox(height: 24),
+            const SizedBox(
+              height: 20,
+            ),
 
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton(
+                  child:
+                      OutlinedButton(
                     onPressed: () {
-                      Navigator.pop(context);
+                      Navigator.pop(
+                        context,
+                      );
                     },
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: primaryGreen,
-                      side: const BorderSide(
-                        color: primaryGreen,
+
+                    style:
+                        OutlinedButton
+                            .styleFrom(
+                      foregroundColor:
+                          primaryGreen,
+
+                      side:
+                          const BorderSide(
+                        color:
+                            primaryGreen,
                       ),
+
                       minimumSize:
-                          const Size.fromHeight(50),
-                      shape: RoundedRectangleBorder(
-                        borderRadius:
-                            BorderRadius.circular(13),
+                          const Size
+                              .fromHeight(
+                        46,
                       ),
                     ),
-                    child: const Text('Cancel'),
+
+                    child:
+                        const Text(
+                      'Cancel',
+                    ),
                   ),
                 ),
 
-                const SizedBox(width: 12),
+                const SizedBox(
+                  width: 10,
+                ),
 
                 Expanded(
                   flex: 2,
-                  child: ElevatedButton(
+
+                  child:
+                      ElevatedButton(
                     onPressed: () {
-                      Navigator.pop(context);
+                      Navigator.pop(
+                        context,
+                      );
 
-                      // TODO:
-                      // Backend save collection API call here.
-
-                      ScaffoldMessenger.of(context)
+                      ScaffoldMessenger
+                              .of(context)
                           .showSnackBar(
                         const SnackBar(
                           content: Text(
                             'Collection saved successfully.',
                           ),
-                          backgroundColor: primaryGreen,
+                          backgroundColor:
+                              primaryGreen,
                         ),
                       );
                     },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: primaryGreen,
-                      foregroundColor: Colors.white,
+
+                    style:
+                        ElevatedButton
+                            .styleFrom(
+                      backgroundColor:
+                          primaryGreen,
+
+                      foregroundColor:
+                          Colors.white,
+
                       elevation: 0,
+
                       minimumSize:
-                          const Size.fromHeight(50),
-                      shape: RoundedRectangleBorder(
-                        borderRadius:
-                            BorderRadius.circular(13),
+                          const Size
+                              .fromHeight(
+                        46,
                       ),
                     ),
-                    child: const Text(
+
+                    child:
+                        const Text(
                       'Confirm & Save',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                      ),
                     ),
                   ),
                 ),
@@ -832,6 +1127,45 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _summaryRow(
+    String label,
+    String value, {
+    bool highlight = false,
+  }) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+
+            style:
+                const TextStyle(
+              fontSize: 10,
+              color:
+                  textGrey,
+            ),
+          ),
+        ),
+
+        Text(
+          value,
+
+          style: TextStyle(
+            fontSize: 11,
+
+            fontWeight:
+                FontWeight.w700,
+
+            color:
+                highlight
+                    ? primaryGreen
+                    : textDark,
+          ),
+        ),
+      ],
     );
   }
 }
