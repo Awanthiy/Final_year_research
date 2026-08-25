@@ -18,21 +18,40 @@ class MainNavScreen extends StatefulWidget {
 class _MainNavScreenState extends State<MainNavScreen> {
   int _currentIndex = 0;
 
-  /* =========================================================
-     SCREENS
-  ========================================================= */
+  late final List<Widget> _screens;
 
-  final List<Widget> _screens = const [
-    HomeScreen(),
-    CollectionsScreen(),
-    PassbookScreen(),
-    EarningsScreen(),
-    ProfileScreen(),
-  ];
+  @override
+  void initState() {
+    super.initState();
 
-  /* =========================================================
-     NAV ITEMS
-  ========================================================= */
+    _screens = [
+      const HomeScreen(),
+
+      PassbookScreen(
+        onCollectionTap: _openCollectionsTab,
+      ),
+
+      const CollectionsScreen(),
+
+      const EarningsScreen(),
+
+      const ProfileScreen(),
+    ];
+  }
+
+  // =========================================================
+  // OPEN COLLECTIONS TAB
+  // =========================================================
+
+  void _openCollectionsTab() {
+    setState(() {
+      _currentIndex = 2;
+    });
+  }
+
+  // =========================================================
+  // BOTTOM NAV ITEMS
+  // =========================================================
 
   final List<_NavItem> _navItems = const [
     _NavItem(
@@ -40,12 +59,12 @@ class _MainNavScreenState extends State<MainNavScreen> {
       label: 'Home',
     ),
     _NavItem(
-      icon: Icons.receipt_long_outlined,
-      label: 'Collections',
-    ),
-    _NavItem(
       icon: Icons.menu_book_outlined,
       label: 'Passbook',
+    ),
+    _NavItem(
+      icon: Icons.receipt_long_outlined,
+      label: 'Collections',
     ),
     _NavItem(
       icon: Icons.account_balance_wallet_outlined,
@@ -62,35 +81,29 @@ class _MainNavScreenState extends State<MainNavScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF6F7F9),
 
-      /* =======================================================
-         PAGE CONTENT
-      ======================================================= */
-
       body: IndexedStack(
         index: _currentIndex,
         children: _screens,
       ),
 
-      /* =======================================================
-         BOTTOM NAVIGATION
-      ======================================================= */
-
       bottomNavigationBar: _buildBottomNav(),
     );
   }
+
+  // =========================================================
+  // BOTTOM NAV
+  // =========================================================
 
   Widget _buildBottomNav() {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-
         border: Border(
           top: BorderSide(
             color: Colors.black.withOpacity(0.06),
             width: 0.8,
           ),
         ),
-
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.035),
@@ -99,21 +112,16 @@ class _MainNavScreenState extends State<MainNavScreen> {
           ),
         ],
       ),
-
       child: SafeArea(
         top: false,
-
         child: SizedBox(
           height: 66,
-
           child: Row(
             children: List.generate(
               _navItems.length,
               (index) {
                 final item = _navItems[index];
-
-                final bool isSelected =
-                    _currentIndex == index;
+                final isSelected = _currentIndex == index;
 
                 return Expanded(
                   child: InkWell(
@@ -122,66 +130,38 @@ class _MainNavScreenState extends State<MainNavScreen> {
                         _currentIndex = index;
                       });
                     },
-
                     splashColor: Colors.transparent,
                     highlightColor: Colors.transparent,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          item.icon,
+                          size: 20,
+                          color: isSelected
+                              ? AppColors.primary
+                              : const Color(0xFF8F9692),
+                        ),
 
-                    child: AnimatedContainer(
-                      duration:
-                          const Duration(milliseconds: 180),
+                        const SizedBox(height: 3),
 
-                      curve: Curves.easeOut,
-
-                      child: Column(
-                        mainAxisAlignment:
-                            MainAxisAlignment.center,
-
-                        mainAxisSize:
-                            MainAxisSize.min,
-
-                        children: [
-                          /* ===============================
-                             ICON
-                          =============================== */
-
-                          Icon(
-                            item.icon,
-                            size: 20,
+                        Text(
+                          item.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 9,
+                            height: 1.1,
+                            fontWeight: isSelected
+                                ? FontWeight.w600
+                                : FontWeight.w500,
                             color: isSelected
                                 ? AppColors.primary
                                 : const Color(0xFF8F9692),
                           ),
-
-                          const SizedBox(height: 3),
-
-                          /* ===============================
-                             LABEL
-                          =============================== */
-
-                          Text(
-                            item.label,
-
-                            maxLines: 1,
-                            overflow:
-                                TextOverflow.ellipsis,
-
-                            style: TextStyle(
-                              fontSize: 9,
-
-                              height: 1.1,
-
-                              fontWeight:
-                                  isSelected
-                                      ? FontWeight.w600
-                                      : FontWeight.w500,
-
-                              color: isSelected
-                                  ? AppColors.primary
-                                  : const Color(0xFF8F9692),
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 );
@@ -194,9 +174,9 @@ class _MainNavScreenState extends State<MainNavScreen> {
   }
 }
 
-/* =========================================================
-   NAV ITEM MODEL
-========================================================= */
+// =========================================================
+// NAV ITEM MODEL
+// =========================================================
 
 class _NavItem {
   final IconData icon;

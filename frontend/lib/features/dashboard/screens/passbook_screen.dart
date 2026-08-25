@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
 class PassbookScreen extends StatelessWidget {
-  const PassbookScreen({super.key});
+  final VoidCallback? onCollectionTap;
+
+  const PassbookScreen({
+    super.key,
+    this.onCollectionTap,
+  });
 
   static const Color primaryGreen = Color(0xFF1B6237);
-  static const Color darkGreen = Color(0xFF0F4C27);
   static const Color pageBg = Color(0xFFF7F9F7);
   static const Color borderColor = Color(0xFFE4E9E5);
   static const Color lightGreen = Color(0xFFEAF3EC);
@@ -16,7 +20,7 @@ class PassbookScreen extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-            _buildHeader(context),
+            _buildHeader(),
 
             Expanded(
               child: ListView(
@@ -46,40 +50,16 @@ class PassbookScreen extends StatelessWidget {
 
                   const SizedBox(height: 8),
 
-                  const _CollectionRecordCard(),
+                  // =================================================
+                  // CLICK CARD -> COLLECTIONS TAB
+                  // =================================================
+                  _CollectionRecordCard(
+                    onTap: () {
+                      onCollectionTap?.call();
+                    },
+                  ),
 
                   const SizedBox(height: 14),
-
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: OutlinedButton.icon(
-                      onPressed: () {},
-                      icon: const Icon(
-                        Icons.download_rounded,
-                        size: 18,
-                      ),
-                      label: const Text(
-                        'Download Statement (PDF)',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: primaryGreen,
-                        side: const BorderSide(
-                          color: primaryGreen,
-                          width: 1.2,
-                        ),
-                        backgroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius:
-                              BorderRadius.circular(10),
-                        ),
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -89,29 +69,20 @@ class PassbookScreen extends StatelessWidget {
     );
   }
 
-  /* =========================================================
-     HEADER
-  ========================================================= */
+  // =========================================================
+  // HEADER
+  // =========================================================
 
-  Widget _buildHeader(BuildContext context) {
+  Widget _buildHeader() {
     return Container(
       color: Colors.white,
       padding: const EdgeInsets.symmetric(
         horizontal: 10,
-        vertical: 10,
+        vertical: 8,
       ),
       child: Row(
         children: [
-          IconButton(
-            onPressed: () {
-              Navigator.of(context).maybePop();
-            },
-            icon: const Icon(
-              Icons.arrow_back_ios_new_rounded,
-              size: 18,
-            ),
-            color: const Color(0xFF27322C),
-          ),
+          const SizedBox(width: 48),
 
           const Expanded(
             child: Text(
@@ -125,70 +96,83 @@ class PassbookScreen extends StatelessWidget {
             ),
           ),
 
-          IconButton(
-            onPressed: () {},
-            icon: const Icon(
-              Icons.download_rounded,
-              size: 20,
-            ),
-            color: const Color(0xFF27322C),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /* =========================================================
-     DATE SELECTOR
-  ========================================================= */
-
-  Widget _buildDateSelector() {
-    return Container(
-      height: 48,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-      ),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(9),
-        border: Border.all(
-          color: borderColor,
-        ),
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.calendar_month_outlined,
-            size: 18,
-            color: Color(0xFF57625B),
-          ),
-
-          const SizedBox(width: 10),
-
-          const Expanded(
-            child: Text(
-              '01 May 2024 - 31 May 2024',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF303834),
+          SizedBox(
+            width: 48,
+            child: IconButton(
+              onPressed: () {
+                // PDF download logic later
+              },
+              tooltip: 'Download Statement',
+              padding: EdgeInsets.zero,
+              icon: const Icon(
+                Icons.download_rounded,
+                size: 20,
+                color: primaryGreen,
               ),
             ),
           ),
-
-          const Icon(
-            Icons.keyboard_arrow_down_rounded,
-            size: 20,
-            color: Color(0xFF5C655F),
-          ),
         ],
       ),
     );
   }
 
-  /* =========================================================
-     SUMMARY
-  ========================================================= */
+  // =========================================================
+  // DATE SELECTOR
+  // =========================================================
+
+  Widget _buildDateSelector() {
+    return InkWell(
+      onTap: () {
+        // Date selector logic later
+      },
+      borderRadius: BorderRadius.circular(9),
+      child: Container(
+        height: 48,
+        padding: const EdgeInsets.symmetric(
+          horizontal: 14,
+        ),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(
+            color: borderColor,
+          ),
+        ),
+        child: const Row(
+          children: [
+            Icon(
+              Icons.calendar_month_outlined,
+              size: 18,
+              color: Color(0xFF57625B),
+            ),
+
+            SizedBox(width: 10),
+
+            Expanded(
+              child: Text(
+                '01 May 2024 - 31 May 2024',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF303834),
+                ),
+              ),
+            ),
+
+            Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 20,
+              color: Color(0xFF5C655F),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // =========================================================
+  // SUMMARY CARD
+  // =========================================================
 
   Widget _buildSummaryCard() {
     return Container(
@@ -250,8 +234,7 @@ class PassbookScreen extends StatelessWidget {
               ),
             ),
             child: const Row(
-              mainAxisAlignment:
-                  MainAxisAlignment.spaceBetween,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
                   'Net Amount',
@@ -279,9 +262,9 @@ class PassbookScreen extends StatelessWidget {
   }
 }
 
-/* =========================================================
-   SUMMARY ROW
-========================================================= */
+// =========================================================
+// SUMMARY ROW
+// =========================================================
 
 class _SummaryRow extends StatelessWidget {
   final String label;
@@ -300,8 +283,7 @@ class _SummaryRow extends StatelessWidget {
         vertical: 8,
       ),
       child: Row(
-        mainAxisAlignment:
-            MainAxisAlignment.spaceBetween,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
             label,
@@ -325,139 +307,151 @@ class _SummaryRow extends StatelessWidget {
   }
 }
 
-/* =========================================================
-   COLLECTION RECORD CARD
-========================================================= */
+// =========================================================
+// COLLECTION RECORD CARD
+// =========================================================
 
 class _CollectionRecordCard extends StatelessWidget {
-  const _CollectionRecordCard();
+  final VoidCallback onTap;
+
+  const _CollectionRecordCard({
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
+    return Material(
+      color: Colors.transparent,
+
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: const Color(0xFFE4E9E5),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.025),
-            blurRadius: 5,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 9,
+
+        child: Ink(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: const Color(0xFFE4E9E5),
             ),
-            decoration: const BoxDecoration(
-              color: Color(0xFFEAF3EC),
-              borderRadius: BorderRadius.vertical(
-                top: Radius.circular(10),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.025),
+                blurRadius: 5,
+                offset: const Offset(0, 2),
               ),
-            ),
-            child: Row(
-              mainAxisAlignment:
-                  MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  '20 May 2024',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF1B6237),
+            ],
+          ),
+
+          child: Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 9,
+                ),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFEAF3EC),
+                  borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(10),
                   ),
                 ),
-
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFDDEEDF),
-                    borderRadius:
-                        BorderRadius.circular(4),
-                  ),
-                  child: const Text(
-                    'Verified',
-                    style: TextStyle(
-                      fontSize: 8.5,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF1B6237),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      '20 May 2024',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF1B6237),
+                      ),
                     ),
-                  ),
+
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFDDEEDF),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: const Text(
+                        'Verified',
+                        style: TextStyle(
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF1B6237),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  14,
+                  10,
+                  10,
+                  12,
+                ),
+                child: Row(
+                  children: [
+                    const Expanded(
+                      child: Column(
+                        children: [
+                          _RecordRow(
+                            label: 'Gross Weight',
+                            value: '58.50 kg',
+                          ),
+
+                          _RecordRow(
+                            label: 'Deductions',
+                            value: '0.00 kg',
+                          ),
+
+                          _RecordRow(
+                            label: 'Net Weight',
+                            value: '58.50 kg',
+                          ),
+
+                          _RecordRow(
+                            label: 'Rate',
+                            value: 'LKR 45.00/kg',
+                          ),
+
+                          _RecordRow(
+                            label: 'Amount',
+                            value: 'LKR 2,632.50',
+                            highlight: true,
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(width: 8),
+
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 22,
+                      color: Color(0xFF555E58),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              14,
-              10,
-              10,
-              12,
-            ),
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Column(
-                    children: [
-                      _RecordRow(
-                        label: 'Gross Weight',
-                        value: '58.50 kg',
-                      ),
-
-                      _RecordRow(
-                        label: 'Deductions',
-                        value: '0.00 kg',
-                      ),
-
-                      _RecordRow(
-                        label: 'Net Weight',
-                        value: '58.50 kg',
-                      ),
-
-                      _RecordRow(
-                        label: 'Rate',
-                        value: 'LKR 45.00/kg',
-                      ),
-
-                      _RecordRow(
-                        label: 'Amount',
-                        value: 'LKR 2,632.50',
-                        highlight: true,
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(width: 8),
-
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  size: 22,
-                  color: Color(0xFF555E58),
-                ),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-/* =========================================================
-   RECORD ROW
-========================================================= */
+// =========================================================
+// RECORD ROW
+// =========================================================
 
 class _RecordRow extends StatelessWidget {
   final String label;

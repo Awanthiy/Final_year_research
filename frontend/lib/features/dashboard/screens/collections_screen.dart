@@ -5,23 +5,32 @@ class CollectionsScreen extends StatefulWidget {
   const CollectionsScreen({super.key});
 
   @override
-  State<CollectionsScreen> createState() => _CollectionsScreenState();
+  State<CollectionsScreen> createState() =>
+      _CollectionsScreenState();
 }
 
-class _CollectionsScreenState extends State<CollectionsScreen> {
-  static const Color primaryGreen = Color(0xFF1B6237);
-  static const Color pageBg = Color(0xFFF7F9F7);
-  static const Color textDark = Color(0xFF252B28);
+class _CollectionsScreenState
+    extends State<CollectionsScreen> {
+  static const Color primaryGreen =
+      Color(0xFF1B6237);
+
+  static const Color pageBg =
+      Color(0xFFF7F9F7);
+
+  static const Color textDark =
+      Color(0xFF252B28);
 
   int _selectedTab = 0;
 
-  final List<_CollectionItem> _allCollections = const [
+  final List<_CollectionItem> _allCollections =
+      const [
     _CollectionItem(
       day: '20',
       month: 'May',
       year: '2024',
       dayName: 'Monday',
-      collectionCenter: 'Green Valley Collection Center',
+      collectionCenter:
+          'Green Valley Collection Center',
       collector: 'S. Perera',
       weight: '58.50 kg',
       rate: 'LKR 45.00/kg',
@@ -35,7 +44,8 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
       month: 'May',
       year: '2024',
       dayName: 'Sunday',
-      collectionCenter: 'Green Valley Collection Center',
+      collectionCenter:
+          'Green Valley Collection Center',
       collector: 'S. Perera',
       weight: '62.00 kg',
       rate: 'LKR 45.00/kg',
@@ -49,7 +59,8 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
       month: 'May',
       year: '2024',
       dayName: 'Saturday',
-      collectionCenter: 'Green Valley Collection Center',
+      collectionCenter:
+          'Green Valley Collection Center',
       collector: 'S. Perera',
       weight: '55.00 kg',
       rate: 'LKR 45.00/kg',
@@ -63,7 +74,8 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
       month: 'May',
       year: '2024',
       dayName: 'Friday',
-      collectionCenter: 'Green Valley Collection Center',
+      collectionCenter:
+          'Green Valley Collection Center',
       collector: 'S. Perera',
       weight: '60.00 kg',
       rate: 'LKR 45.00/kg',
@@ -77,7 +89,8 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
       month: 'May',
       year: '2024',
       dayName: 'Thursday',
-      collectionCenter: 'Green Valley Collection Center',
+      collectionCenter:
+          'Green Valley Collection Center',
       collector: 'S. Perera',
       weight: '57.50 kg',
       rate: 'LKR 45.00/kg',
@@ -89,7 +102,8 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
   ];
 
   List<_CollectionItem> get _visibleCollections {
-    // Backend connect karama actual date filtering mekata add karanna.
+    // Backend connect karama actual date filtering
+    // mekata add karanna.
     return _allCollections;
   }
 
@@ -97,46 +111,71 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: pageBg,
+
       body: SafeArea(
         child: Column(
           children: [
             _buildHeader(),
+
             _buildTabs(),
+
             Expanded(
               child: ListView.separated(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(
+                physics:
+                    const BouncingScrollPhysics(),
+
+                padding:
+                    const EdgeInsets.fromLTRB(
                   12,
                   10,
                   12,
                   18,
                 ),
-                itemCount: _visibleCollections.length,
-                separatorBuilder: (_, __) => const SizedBox(
+
+                itemCount:
+                    _visibleCollections.length,
+
+                separatorBuilder: (_, __) =>
+                    const SizedBox(
                   height: 8,
                 ),
-                itemBuilder: (context, index) {
-                  final item = _visibleCollections[index];
+
+                itemBuilder:
+                    (context, index) {
+                  final item =
+                      _visibleCollections[index];
 
                   return _CollectionCard(
                     item: item,
+
                     onTap: () {
                       Navigator.push(
                         context,
+
                         MaterialPageRoute(
-                          builder: (_) => CollectionDetailsScreen(
+                          builder: (_) =>
+                              CollectionDetailsScreen(
                             day: item.day,
                             month: item.month,
                             year: item.year,
-                            dayName: item.dayName,
-                            collectionCenter: item.collectionCenter,
-                            collector: item.collector,
-                            weight: item.weight,
-                            rate: item.rate,
-                            grossAmount: item.grossAmount,
-                            deductions: item.deductions,
-                            earnings: item.earnings,
-                            status: item.status,
+                            dayName:
+                                item.dayName,
+                            collectionCenter:
+                                item.collectionCenter,
+                            collector:
+                                item.collector,
+                            weight:
+                                item.weight,
+                            rate:
+                                item.rate,
+                            grossAmount:
+                                item.grossAmount,
+                            deductions:
+                                item.deductions,
+                            earnings:
+                                item.earnings,
+                            status:
+                                item.status,
                           ),
                         ),
                       );
@@ -153,6 +192,7 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
 
   // =========================================================
   // HEADER
+  // NO BACK ARROW
   // =========================================================
 
   Widget _buildHeader() {
@@ -161,8 +201,10 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
       width: double.infinity,
       color: Colors.white,
       alignment: Alignment.center,
+
       child: const Text(
         'My Collections',
+
         style: TextStyle(
           fontSize: 15,
           fontWeight: FontWeight.w700,
@@ -179,16 +221,19 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
   Widget _buildTabs() {
     return Container(
       color: Colors.white,
+
       child: Row(
         children: [
           _buildTab(
             title: 'All',
             index: 0,
           ),
+
           _buildTab(
             title: 'This Week',
             index: 1,
           ),
+
           _buildTab(
             title: 'This Month',
             index: 2,
@@ -202,7 +247,8 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
     required String title,
     required int index,
   }) {
-    final bool isSelected = _selectedTab == index;
+    final bool isSelected =
+        _selectedTab == index;
 
     return Expanded(
       child: InkWell(
@@ -211,33 +257,48 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
             _selectedTab = index;
           });
         },
+
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(
+              padding:
+                  const EdgeInsets.symmetric(
                 vertical: 11,
               ),
+
               child: Text(
                 title,
+
                 style: TextStyle(
                   fontSize: 10,
-                  fontWeight: isSelected
-                      ? FontWeight.w700
-                      : FontWeight.w500,
-                  color: isSelected
-                      ? primaryGreen
-                      : const Color(0xFF7C857F),
+
+                  fontWeight:
+                      isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+
+                  color:
+                      isSelected
+                          ? primaryGreen
+                          : const Color(
+                              0xFF7C857F,
+                            ),
                 ),
               ),
             ),
+
             AnimatedContainer(
-              duration: const Duration(
+              duration:
+                  const Duration(
                 milliseconds: 180,
               ),
+
               height: 2,
-              color: isSelected
-                  ? primaryGreen
-                  : Colors.transparent,
+
+              color:
+                  isSelected
+                      ? primaryGreen
+                      : Colors.transparent,
             ),
           ],
         ),
@@ -250,12 +311,13 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
 // COLLECTION CARD
 // =========================================================
 
-class _CollectionCard extends StatelessWidget {
-  // IMPORTANT:
-  // This is declared inside this class so there is
-  // no primaryGreen scope error.
-  static const Color primaryGreen = Color(0xFF1B6237);
-  static const Color borderColor = Color(0xFFE7ECE8);
+class _CollectionCard
+    extends StatelessWidget {
+  static const Color primaryGreen =
+      Color(0xFF1B6237);
+
+  static const Color borderColor =
+      Color(0xFFE7ECE8);
 
   final _CollectionItem item;
   final VoidCallback onTap;
@@ -269,114 +331,210 @@ class _CollectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Colors.transparent,
+
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
+
+        borderRadius:
+            BorderRadius.circular(10),
+
         child: Ink(
-          padding: const EdgeInsets.symmetric(
+          padding:
+              const EdgeInsets.symmetric(
             horizontal: 10,
             vertical: 11,
           ),
+
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(10),
+
+            borderRadius:
+                BorderRadius.circular(10),
+
             border: Border.all(
               color: borderColor,
             ),
+
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.02),
+                color: Colors.black
+                    .withOpacity(0.02),
+
                 blurRadius: 5,
-                offset: const Offset(0, 2),
+
+                offset:
+                    const Offset(
+                  0,
+                  2,
+                ),
               ),
             ],
           ),
+
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+            crossAxisAlignment:
+                CrossAxisAlignment.center,
+
             children: [
+              // =========================
               // DATE
+              // =========================
+
               SizedBox(
                 width: 42,
+
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
+                  mainAxisSize:
+                      MainAxisSize.min,
+
                   children: [
                     Text(
                       item.day,
-                      style: const TextStyle(
+
+                      style:
+                          const TextStyle(
                         fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF252B28),
+
+                        fontWeight:
+                            FontWeight.w800,
+
+                        color:
+                            Color(
+                          0xFF252B28,
+                        ),
                       ),
                     ),
+
                     Text(
                       item.month,
-                      style: const TextStyle(
+
+                      style:
+                          const TextStyle(
                         fontSize: 8.5,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF555E58),
+
+                        fontWeight:
+                            FontWeight.w600,
+
+                        color:
+                            Color(
+                          0xFF555E58,
+                        ),
                       ),
                     ),
+
                     Text(
                       item.year,
-                      style: const TextStyle(
+
+                      style:
+                          const TextStyle(
                         fontSize: 7.5,
-                        color: Color(0xFF89918C),
+
+                        color:
+                            Color(
+                          0xFF89918C,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
 
-              const SizedBox(width: 9),
+              const SizedBox(
+                width: 9,
+              ),
 
+              // =========================
               // DIVIDER
+              // =========================
+
               Container(
                 width: 1,
                 height: 48,
-                color: const Color(0xFFEDF0ED),
+
+                color:
+                    const Color(
+                  0xFFEDF0ED,
+                ),
               ),
 
-              const SizedBox(width: 10),
+              const SizedBox(
+                width: 10,
+              ),
 
+              // =========================
               // WEIGHT + RATE + STATUS
+              // =========================
+
               Expanded(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment:
+                      CrossAxisAlignment
+                          .start,
+
                   children: [
                     Row(
                       children: [
                         Expanded(
-                          child: _SmallDataBlock(
-                            label: 'Weight',
-                            value: item.weight,
+                          child:
+                              _SmallDataBlock(
+                            label:
+                                'Weight',
+
+                            value:
+                                item.weight,
                           ),
                         ),
-                        const SizedBox(width: 8),
+
+                        const SizedBox(
+                          width: 8,
+                        ),
+
                         Expanded(
-                          child: _SmallDataBlock(
-                            label: 'Rate',
-                            value: item.rate,
+                          child:
+                              _SmallDataBlock(
+                            label:
+                                'Rate',
+
+                            value:
+                                item.rate,
                           ),
                         ),
                       ],
                     ),
 
-                    const SizedBox(height: 7),
+                    const SizedBox(
+                      height: 7,
+                    ),
 
                     Row(
                       children: [
                         const Icon(
-                          Icons.check_circle_outline_rounded,
+                          Icons
+                              .check_circle_outline_rounded,
+
                           size: 12,
-                          color: primaryGreen,
+
+                          color:
+                              primaryGreen,
                         ),
-                        const SizedBox(width: 4),
+
+                        const SizedBox(
+                          width: 4,
+                        ),
+
                         Text(
                           item.status,
-                          style: const TextStyle(
+
+                          style:
+                              const TextStyle(
                             fontSize: 8.5,
-                            fontWeight: FontWeight.w600,
-                            color: primaryGreen,
+
+                            fontWeight:
+                                FontWeight
+                                    .w600,
+
+                            color:
+                                primaryGreen,
                           ),
                         ),
                       ],
@@ -385,39 +543,73 @@ class _CollectionCard extends StatelessWidget {
                 ),
               ),
 
-              const SizedBox(width: 8),
+              const SizedBox(
+                width: 8,
+              ),
 
+              // =========================
               // EARNINGS
+              // =========================
+
               Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment:
+                    CrossAxisAlignment.end,
+
+                mainAxisSize:
+                    MainAxisSize.min,
+
                 children: [
                   const Text(
                     'Earnings',
+
                     style: TextStyle(
                       fontSize: 7.5,
-                      color: Color(0xFF98A2B3),
+
+                      color:
+                          Color(
+                        0xFF98A2B3,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 3),
+
+                  const SizedBox(
+                    height: 3,
+                  ),
+
                   Text(
                     item.earnings,
-                    style: const TextStyle(
+
+                    style:
+                        const TextStyle(
                       fontSize: 9.5,
-                      fontWeight: FontWeight.w800,
-                      color: primaryGreen,
+
+                      fontWeight:
+                          FontWeight.w800,
+
+                      color:
+                          primaryGreen,
                     ),
                   ),
                 ],
               ),
 
-              const SizedBox(width: 4),
+              const SizedBox(
+                width: 4,
+              ),
 
+              // =========================
               // CLICK INDICATOR
+              // =========================
+
               const Icon(
                 Icons.chevron_right_rounded,
+
                 size: 18,
-                color: Color(0xFF9AA29D),
+
+                color:
+                    Color(
+                  0xFF9AA29D,
+                ),
               ),
             ],
           ),
@@ -431,7 +623,8 @@ class _CollectionCard extends StatelessWidget {
 // SMALL DATA BLOCK
 // =========================================================
 
-class _SmallDataBlock extends StatelessWidget {
+class _SmallDataBlock
+    extends StatelessWidget {
   final String label;
   final String value;
 
@@ -443,25 +636,49 @@ class _SmallDataBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment:
+          CrossAxisAlignment.start,
+
       children: [
         Text(
           label,
-          style: const TextStyle(
+
+          style:
+              const TextStyle(
             fontSize: 7.5,
-            color: Color(0xFF98A2B3),
+
+            color:
+                Color(
+              0xFF98A2B3,
+            ),
           ),
         ),
-        const SizedBox(height: 2),
+
+        const SizedBox(
+          height: 2,
+        ),
+
         FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
+          fit:
+              BoxFit.scaleDown,
+
+          alignment:
+              Alignment.centerLeft,
+
           child: Text(
             value,
-            style: const TextStyle(
+
+            style:
+                const TextStyle(
               fontSize: 9.5,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF303834),
+
+              fontWeight:
+                  FontWeight.w700,
+
+              color:
+                  Color(
+                0xFF303834,
+              ),
             ),
           ),
         ),
