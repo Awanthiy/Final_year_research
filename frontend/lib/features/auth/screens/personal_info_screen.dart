@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/services/farmer_service.dart';
 import '../../../core/services/storage_service.dart';
+import '../../../core/services/farmer_notifier.dart';
 
 class PersonalInfoScreen extends StatefulWidget {
   const PersonalInfoScreen({super.key});
@@ -192,7 +193,9 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
       currentFarmer['nic_number'] =
           _nicNumber;
 
-      await StorageService.updateFarmer(
+      // Keep Home/Profile and other farmer screens in sync immediately.
+      // FarmerNotifier also persists the updated farmer data.
+      await FarmerNotifier.instance.updateFarmer(
         currentFarmer,
       );
 

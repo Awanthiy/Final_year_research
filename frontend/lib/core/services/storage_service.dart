@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class StorageService {
   static const String _tokenKey = 'auth_token';
   static const String _farmerKey = 'farmer_data';
+  static const String _profileImageKey = 'profile_image_path'; // NEW
 
   // Save token + farmer data after login/register
   static Future<void> saveSession({
@@ -29,10 +30,22 @@ class StorageService {
     return jsonDecode(farmerString) as Map<String, dynamic>;
   }
 
-  // NEW: Update only the farmer data (after profile edit), keeps token untouched
+  // Update only the farmer data (after profile edit), keeps token untouched
   static Future<void> updateFarmer(Map<String, dynamic> farmer) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_farmerKey, jsonEncode(farmer));
+  }
+
+  // NEW: Save the locally-picked profile photo's file path (local-only, not sent to backend)
+  static Future<void> saveProfileImagePath(String path) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_profileImageKey, path);
+  }
+
+  // NEW: Get the saved profile photo's file path, if any
+  static Future<String?> getProfileImagePath() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_profileImageKey);
   }
 
   // Check if user is logged in
@@ -46,5 +59,6 @@ class StorageService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_tokenKey);
     await prefs.remove(_farmerKey);
+    await prefs.remove(_profileImageKey); // NEW: clear photo too on logout
   }
 }

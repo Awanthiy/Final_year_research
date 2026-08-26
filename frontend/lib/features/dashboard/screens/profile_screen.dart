@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../auth/screens/personal_info_screen.dart';
 import '../../../core/services/storage_service.dart';
+import '../../../core/services/farmer_notifier.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
@@ -35,15 +36,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
-    _loadFarmerData();
+
+    // Keep this screen synced with Home/Personal Info through FarmerNotifier.
+    FarmerNotifier.instance.addListener(_syncFarmerFromNotifier);
+
+    if (!FarmerNotifier.instance.hasLoaded) {
+      FarmerNotifier.instance.load();
+    } else {
+      _syncFarmerFromNotifier();
+    }
   }
 
   // =========================================================
-  // BACKEND DATA
+  // BACKEND / SHARED FARMER DATA
   // =========================================================
 
-  Future<void> _loadFarmerData() async {
-    final farmer = await StorageService.getFarmer();
+  void _syncFarmerFromNotifier() {
+    final farmer = FarmerNotifier.instance.value;
 
     if (!mounted) return;
 
@@ -52,9 +61,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _farmerId = farmer?['farmer_id'] ?? '---';
       _nicNumber = farmer?['nic_number'] ?? '---';
       _phoneNumber = farmer?['phone_number'] ?? '---';
-
       _isLoading = false;
     });
+  }
+
+  @override
+  void dispose() {
+    FarmerNotifier.instance.removeListener(_syncFarmerFromNotifier);
+    super.dispose();
   }
 
   // =========================================================
@@ -71,7 +85,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
     );
 
-    _loadFarmerData();
+    // PersonalInfoScreen updates FarmerNotifier on successful save,
+    // so this screen refreshes automatically through the listener.
   }
 
   // =========================================================
@@ -311,6 +326,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (shouldLogout == true &&
         context.mounted) {
       await StorageService.clearSession();
+      FarmerNotifier.instance.clear();
 
       if (!context.mounted) return;
 
