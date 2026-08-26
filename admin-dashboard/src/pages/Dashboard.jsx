@@ -15,8 +15,8 @@ import {
 
 import {
   ResponsiveContainer,
-  AreaChart,
-  Area,
+  LineChart,
+  Line,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -26,7 +26,6 @@ import {
   Cell,
 } from "recharts";
 
-import tealand from "../assets/images/tealand.jpg";
 
 /* =========================================================
    TEMPORARY DATA
@@ -275,14 +274,14 @@ const Dashboard = () => {
       </section>
 
       {/* =====================================================
-          COLLECTION TREND + TEA IMAGE
+          COLLECTION TREND + COLLECTION STATUS
       ===================================================== */}
 
       <section className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[1.55fr_0.75fr]">
         {/* COLLECTION TREND */}
 
         <div className="rounded-2xl border border-[#DDE7E0] bg-white p-5 shadow-[0_3px_14px_rgba(16,24,40,0.045)]">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-[16px] font-bold text-[#17211C]">
                 Collection Trend
@@ -293,240 +292,86 @@ const Dashboard = () => {
               </p>
             </div>
 
-            <select className="rounded-xl border border-[#DDE7E0] bg-white px-3 py-2 text-[10px] font-medium text-[#475467] outline-none">
+            <select className="rounded-xl border border-[#DDE7E0] bg-white px-3 py-2 text-[10px] font-medium text-[#475467] outline-none transition focus:border-[#0B6B2D]">
               <option>Last 7 Days</option>
+              <option>Last 30 Days</option>
               <option>This Month</option>
-              <option>Last Month</option>
             </select>
           </div>
 
-          <div className="mt-6 h-[285px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart
-                data={trendData}
-                margin={{
-                  top: 10,
-                  right: 8,
-                  left: -20,
-                  bottom: 0,
-                }}
-              >
-                <defs>
-                  <linearGradient
-                    id="collectionFill"
-                    x1="0"
-                    y1="0"
-                    x2="0"
-                    y2="1"
-                  >
-                    <stop
-                      offset="0%"
-                      stopColor="#0B6B2D"
-                      stopOpacity={0.2}
-                    />
+          <div className="mt-5">
+            <p className="mb-2 text-[9px] font-medium text-[#98A2B3]">
+              Net Weight (kg)
+            </p>
 
-                    <stop
-                      offset="100%"
-                      stopColor="#0B6B2D"
-                      stopOpacity={0.01}
-                    />
-                  </linearGradient>
-                </defs>
-
-                <CartesianGrid
-                  stroke="#EDF1EE"
-                  strokeDasharray="3 3"
-                  vertical={false}
-                />
-
-                <XAxis
-                  dataKey="day"
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{
-                    fill: "#98A2B3",
-                    fontSize: 10,
+            <div className="h-[250px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart
+                  data={trendData}
+                  margin={{
+                    top: 8,
+                    right: 10,
+                    left: -18,
+                    bottom: 4,
                   }}
-                  dy={8}
-                />
-
-                <YAxis
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{
-                    fill: "#98A2B3",
-                    fontSize: 10,
-                  }}
-                  tickFormatter={(value) => `${value / 1000}k`}
-                />
-
-                <Tooltip content={<CustomTooltip />} />
-
-                <Area
-                  type="monotone"
-                  dataKey="weight"
-                  stroke="#0B6B2D"
-                  strokeWidth={2.5}
-                  fill="url(#collectionFill)"
-                  activeDot={{
-                    r: 5,
-                    fill: "#0B6B2D",
-                    stroke: "#FFFFFF",
-                    strokeWidth: 2,
-                  }}
-                  dot={{
-                    r: 3,
-                    fill: "#FFFFFF",
-                    stroke: "#0B6B2D",
-                    strokeWidth: 2,
-                  }}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* TEA COLLECTION AREA */}
-
-        <div className="overflow-hidden rounded-2xl border border-[#DDE7E0] bg-white shadow-[0_3px_14px_rgba(16,24,40,0.045)]">
-          <div className="relative h-[250px] overflow-hidden bg-[#0B6B2D]">
-            <img
-              src={tealand}
-              alt="Tea plantation"
-              className="h-full w-full object-cover"
-            />
-
-            <div className="absolute inset-0 bg-gradient-to-t from-[#052E17]/90 via-black/15 to-black/5" />
-
-            <div className="absolute left-4 top-4">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-[9px] font-semibold text-[#0B6B2D] backdrop-blur-sm">
-                <MapPin size={12} />
-                Collection Area
-              </span>
-            </div>
-
-            <div className="absolute bottom-5 left-5 text-white">
-              <h3 className="text-[21px] font-bold">
-                Bogawantalawa
-              </h3>
-
-              <p className="mt-1 text-[10px] text-white/80">
-                Nuwara Eliya District
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 divide-x divide-[#DDE7E0] bg-white p-5">
-            <div>
-              <p className="text-[9px] font-medium text-[#98A2B3]">
-                Active Collectors
-              </p>
-
-              <p className="mt-1.5 text-[18px] font-bold text-[#17211C]">
-                12
-              </p>
-            </div>
-
-            <div className="pl-5">
-              <p className="text-[9px] font-medium text-[#98A2B3]">
-                Today's Weight
-              </p>
-
-              <p className="mt-1.5 text-[18px] font-bold text-[#0B6B2D]">
-                1,248.5 kg
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================
-          PENDING VERIFICATIONS + COLLECTION STATUS
-      ===================================================== */}
-
-      <section className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[1.35fr_0.65fr]">
-        {/* PENDING */}
-
-        <div className="rounded-2xl border border-[#DDE7E0] bg-white p-5 shadow-[0_3px_14px_rgba(16,24,40,0.045)]">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-[16px] font-bold text-[#17211C]">
-                Pending Verifications
-              </h2>
-
-              <p className="mt-1 text-[10px] text-[#667085]">
-                Collection records requiring admin review
-              </p>
-            </div>
-
-            <button
-              type="button"
-              className="flex items-center gap-1 text-[10px] font-semibold text-[#0B6B2D]"
-            >
-              View All
-              <ChevronRight size={14} />
-            </button>
-          </div>
-
-          <div className="mt-4 divide-y divide-[#EDF1EE]">
-            {pendingRecords.map((record) => (
-              <div
-                key={record.id}
-                className="flex flex-wrap items-center gap-4 py-4"
-              >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFF4E5] text-[#D97706]">
-                  <Clock3 size={17} />
-                </div>
-
-                <div className="min-w-[150px] flex-1">
-                  <p className="text-[11px] font-bold text-[#17211C]">
-                    {record.farmer}
-                  </p>
-
-                  <p className="mt-0.5 text-[9px] text-[#98A2B3]">
-                    {record.id}
-                  </p>
-                </div>
-
-                <div className="min-w-[120px]">
-                  <p className="text-[9px] text-[#98A2B3]">
-                    Collector
-                  </p>
-
-                  <p className="mt-0.5 text-[10px] font-medium text-[#475467]">
-                    {record.collector}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-[11px] font-bold text-[#0B6B2D]">
-                    {record.weight}
-                  </p>
-
-                  <p className="mt-0.5 text-[9px] text-[#98A2B3]">
-                    {record.time}
-                  </p>
-                </div>
-
-                <StatusBadge status="Pending" />
-
-                <button
-                  type="button"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#DDE7E0] text-[#667085] transition hover:bg-[#E5F2E9] hover:text-[#0B6B2D]"
                 >
-                  <Eye size={15} />
-                </button>
-              </div>
-            ))}
-          </div>
+                  <CartesianGrid
+                    stroke="#EDF1EE"
+                    strokeDasharray="3 3"
+                    vertical={false}
+                  />
 
-          <button
-            type="button"
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-[#BFD8C6] bg-[#F4F9F5] py-2.5 text-[10px] font-semibold text-[#0B6B2D] transition hover:bg-[#E5F2E9]"
-          >
-            <ShieldCheck size={15} />
-            Review All Pending Verifications
-          </button>
+                  <XAxis
+                    dataKey="day"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{
+                      fill: "#98A2B3",
+                      fontSize: 10,
+                    }}
+                    dy={8}
+                  />
+
+                  <YAxis
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{
+                      fill: "#98A2B3",
+                      fontSize: 10,
+                    }}
+                    tickFormatter={(value) => `${value / 1000}k`}
+                  />
+
+                  <Tooltip
+                    content={<CustomTooltip />}
+                    cursor={{
+                      stroke: "#DDE7E0",
+                      strokeWidth: 1,
+                    }}
+                  />
+
+                  <Line
+                    type="monotone"
+                    dataKey="weight"
+                    stroke="#0B6B2D"
+                    strokeWidth={2.5}
+                    activeDot={{
+                      r: 5,
+                      fill: "#0B6B2D",
+                      stroke: "#FFFFFF",
+                      strokeWidth: 2,
+                    }}
+                    dot={{
+                      r: 3,
+                      fill: "#FFFFFF",
+                      stroke: "#0B6B2D",
+                      strokeWidth: 2,
+                    }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
         </div>
 
         {/* COLLECTION STATUS */}
@@ -602,6 +447,104 @@ const Dashboard = () => {
               </div>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* =====================================================
+          PENDING VERIFICATIONS - FULL WIDTH
+      ===================================================== */}
+
+      <section className="mt-5">
+        <div className="rounded-2xl border border-[#DDE7E0] bg-white p-5 shadow-[0_3px_14px_rgba(16,24,40,0.045)]">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-[16px] font-bold text-[#17211C]">
+                Pending Verifications
+              </h2>
+
+              <p className="mt-1 text-[10px] text-[#667085]">
+                Collection records requiring admin review
+              </p>
+            </div>
+
+            <button
+              type="button"
+              className="flex items-center gap-1 text-[10px] font-semibold text-[#0B6B2D]"
+            >
+              View All
+              <ChevronRight size={14} />
+            </button>
+          </div>
+
+          <div className="mt-4 divide-y divide-[#EDF1EE]">
+            {pendingRecords.map((record) => (
+              <div
+                key={record.id}
+                className="flex flex-wrap items-center gap-4 py-4"
+              >
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFF4E5] text-[#D97706]">
+                  <Clock3 size={17} />
+                </div>
+
+                <div className="min-w-[180px] flex-1">
+                  <p className="text-[11px] font-bold text-[#17211C]">
+                    {record.farmer}
+                  </p>
+
+                  <p className="mt-0.5 text-[9px] text-[#98A2B3]">
+                    {record.id}
+                  </p>
+                </div>
+
+                <div className="min-w-[150px]">
+                  <p className="text-[9px] text-[#98A2B3]">
+                    Collector
+                  </p>
+
+                  <p className="mt-0.5 text-[10px] font-medium text-[#475467]">
+                    {record.collector}
+                  </p>
+                </div>
+
+                <div className="min-w-[110px]">
+                  <p className="text-[9px] text-[#98A2B3]">
+                    Net Weight
+                  </p>
+
+                  <p className="mt-0.5 text-[11px] font-bold text-[#0B6B2D]">
+                    {record.weight}
+                  </p>
+                </div>
+
+                <div className="min-w-[95px]">
+                  <p className="text-[9px] text-[#98A2B3]">
+                    Time
+                  </p>
+
+                  <p className="mt-0.5 text-[10px] font-medium text-[#475467]">
+                    {record.time}
+                  </p>
+                </div>
+
+                <StatusBadge status="Pending" />
+
+                <button
+                  type="button"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#DDE7E0] text-[#667085] transition hover:bg-[#E5F2E9] hover:text-[#0B6B2D]"
+                >
+                  <Eye size={15} />
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-[#BFD8C6] bg-[#F4F9F5] py-2.5 text-[10px] font-semibold text-[#0B6B2D] transition hover:bg-[#E5F2E9]"
+          >
+            <ShieldCheck size={15} />
+            Review All Pending Verifications
+          </button>
         </div>
       </section>
 

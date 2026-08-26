@@ -8,7 +8,6 @@ import {
   FileBarChart,
   Settings,
   LogOut,
-  Leaf,
 } from "lucide-react";
 
 const navItems = [
@@ -51,25 +50,27 @@ const navItems = [
 
 const Sidebar = () => {
   return (
-    <aside className="fixed left-0 top-0 z-50 flex h-screen w-[230px] flex-col bg-[#064E2B] px-4 py-6 shadow-[8px_0_30px_rgba(0,0,0,0.06)]">
+    <aside
+      className="
+        fixed left-0 top-0 z-50
+        flex h-screen w-[230px] flex-col
+        bg-[#0B6B2D]
+        px-4 py-6
+        shadow-[8px_0_30px_rgba(0,0,0,0.06)]
+      "
+    >
       {/* =====================================================
           BRAND
       ===================================================== */}
 
-      <div className="flex items-center gap-3 px-2 pb-7">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/12 text-white ring-1 ring-white/10">
-          <Leaf size={21} strokeWidth={2} />
-        </div>
+      <div className="px-3 pb-7 pt-1">
+        <h2 className="text-[16px] font-bold leading-tight text-white">
+          Tea Collection
+        </h2>
 
-        <div className="min-w-0">
-          <h2 className="text-[15px] font-bold leading-tight text-white">
-            Tea Collection
-          </h2>
-
-          <p className="mt-0.5 text-[10px] font-medium text-white/60">
-            Management System
-          </p>
-        </div>
+        <p className="mt-1 text-[10px] font-medium text-white/65">
+          Management System
+        </p>
       </div>
 
       {/* =====================================================
@@ -94,8 +95,8 @@ const Sidebar = () => {
 
                   ${
                     isActive
-                      ? "bg-white/14 text-white shadow-[0_4px_14px_rgba(0,0,0,0.08)]"
-                      : "text-white/68 hover:bg-white/8 hover:text-white"
+                      ? "bg-white/15 text-white shadow-[0_4px_14px_rgba(0,0,0,0.08)]"
+                      : "text-white/70 hover:bg-white/10 hover:text-white"
                   }
                 `
               }
@@ -110,12 +111,15 @@ const Sidebar = () => {
 
                       ${
                         isActive
-                          ? "bg-white text-[#064E2B]"
-                          : "text-white/70 group-hover:bg-white/8 group-hover:text-white"
+                          ? "bg-white text-[#0B6B2D]"
+                          : "text-white/75 group-hover:bg-white/10 group-hover:text-white"
                       }
                     `}
                   >
-                    <Icon size={18} strokeWidth={2} />
+                    <Icon
+                      size={18}
+                      strokeWidth={2}
+                    />
                   </div>
 
                   <span className="flex-1">
@@ -123,7 +127,13 @@ const Sidebar = () => {
                   </span>
 
                   {isActive && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#8BD17C]" />
+                    <span
+                      className="
+                        h-1.5 w-1.5
+                        rounded-full
+                        bg-[#A8E6B5]
+                      "
+                    />
                   )}
                 </>
               )}
@@ -137,27 +147,9 @@ const Sidebar = () => {
       ===================================================== */}
 
       <div className="mt-auto border-t border-white/10 pt-4">
-        {/* ADMIN PROFILE */}
-
-        <div className="rounded-2xl bg-[#053F24] p-3 ring-1 ring-white/5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[12px] font-bold text-[#064E2B]">
-              A
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[11px] font-bold text-white">
-                Admin
-              </p>
-
-              <p className="mt-0.5 truncate text-[9px] font-medium text-white/55">
-                Super Administrator
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* LOGOUT */}
+        {/* ===================================================
+            LOGOUT
+        =================================================== */}
 
         <button
           type="button"
@@ -167,15 +159,22 @@ const Sidebar = () => {
             // Navigate to Admin Login
           }}
           className="
-            mt-3 flex w-full items-center gap-3
+            flex w-full items-center gap-3
             rounded-xl px-3 py-2.5
-            text-[11px] font-semibold text-[#FFB4AE]
+            text-[11px] font-semibold
+            text-[#FFD2CE]
             transition-all duration-200
             hover:bg-[#7A271A]/30
-            hover:text-[#FFD0CC]
+            hover:text-white
           "
         >
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#7A271A]/30">
+          <div
+            className="
+              flex h-8 w-8 items-center justify-center
+              rounded-lg
+              bg-[#7A271A]/30
+            "
+          >
             <LogOut size={16} />
           </div>
 
