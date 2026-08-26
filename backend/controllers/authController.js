@@ -17,10 +17,51 @@ exports.loginWithPassword = async (req, res) => {
   }
 
   try {
+    // ======================================================
+    // LOAD FARMER + ROUTE + ASSIGNED COLLECTOR
+    // ======================================================
+
     const [rows] = await pool.query(
-      'SELECT * FROM farmers WHERE phone_number = ? LIMIT 1',
+      `
+      SELECT
+        f.id,
+        f.farmer_id,
+        f.full_name,
+        f.nic_number,
+        f.phone_number,
+        f.password_hash,
+        f.district,
+        f.status,
+        f.route_id,
+        f.approved_at,
+        f.rejected_at,
+
+        r.route_name,
+        r.collection_center,
+
+        c.collector_id,
+        c.full_name AS collector_name,
+        c.phone_number AS collector_phone
+
+      FROM farmers f
+
+      LEFT JOIN routes r
+        ON f.route_id = r.id
+
+      LEFT JOIN collectors c
+        ON f.route_id = c.route_id
+        AND c.status = 'active'
+
+      WHERE f.phone_number = ?
+
+      LIMIT 1
+      `,
       [phone_number]
     );
+
+    // ======================================================
+    // FARMER NOT FOUND
+    // ======================================================
 
     if (rows.length === 0) {
       return res.status(401).json({
@@ -30,6 +71,10 @@ exports.loginWithPassword = async (req, res) => {
     }
 
     const farmer = rows[0];
+
+    // ======================================================
+    // CHECK PASSWORD
+    // ======================================================
 
     const isMatch = await bcrypt.compare(
       password,
@@ -87,6 +132,10 @@ exports.loginWithPassword = async (req, res) => {
       }
     );
 
+    // ======================================================
+    // LOGIN SUCCESS RESPONSE
+    // ======================================================
+
     return res.status(200).json({
       success: true,
       token,
@@ -99,10 +148,23 @@ exports.loginWithPassword = async (req, res) => {
         phone_number: farmer.phone_number,
         district: farmer.district,
         status: farmer.status,
+
+        // Collection assignment
+        route_id: farmer.route_id,
+        route_name: farmer.route_name,
+        collection_center: farmer.collection_center,
+
+        // Assigned collector
+        collector_id: farmer.collector_id,
+        collector_name: farmer.collector_name,
+        collector_phone: farmer.collector_phone,
       },
     });
   } catch (err) {
-    console.error('Farmer login error:', err);
+    console.error(
+      'Farmer login error:',
+      err
+    );
 
     return res.status(500).json({
       success: false,
@@ -132,7 +194,8 @@ exports.register = async (req, res) => {
   ) {
     return res.status(400).json({
       success: false,
-      message: 'All required fields must be filled',
+      message:
+        'All required fields must be filled',
     });
   }
 
@@ -141,15 +204,22 @@ exports.register = async (req, res) => {
     // CHECK PHONE NUMBER
     // ======================================================
 
-    const [existingPhone] = await pool.query(
-      'SELECT id FROM farmers WHERE phone_number = ? LIMIT 1',
-      [phone_number]
-    );
+    const [existingPhone] =
+      await pool.query(
+        `
+        SELECT id
+        FROM farmers
+        WHERE phone_number = ?
+        LIMIT 1
+        `,
+        [phone_number]
+      );
 
     if (existingPhone.length > 0) {
       return res.status(409).json({
         success: false,
-        message: 'Phone number already registered',
+        message:
+          'Phone number already registered',
       });
     }
 
@@ -157,15 +227,22 @@ exports.register = async (req, res) => {
     // CHECK NIC
     // ======================================================
 
-    const [existingNic] = await pool.query(
-      'SELECT id FROM farmers WHERE nic_number = ? LIMIT 1',
-      [nic_number]
-    );
+    const [existingNic] =
+      await pool.query(
+        `
+        SELECT id
+        FROM farmers
+        WHERE nic_number = ?
+        LIMIT 1
+        `,
+        [nic_number]
+      );
 
     if (existingNic.length > 0) {
       return res.status(409).json({
         success: false,
-        message: 'NIC number already registered',
+        message:
+          'NIC number already registered',
       });
     }
 
@@ -173,38 +250,43 @@ exports.register = async (req, res) => {
     // HASH PASSWORD
     // ======================================================
 
-    const password_hash = await bcrypt.hash(
-      password,
-      10
-    );
+    const password_hash =
+      await bcrypt.hash(
+        password,
+        10
+      );
 
     // ======================================================
     // CREATE FARMER
     //
-    // IMPORTANT:
     // New farmer always starts as pending.
+    // route_id is NULL until admin approves and assigns route.
     // ======================================================
 
-    const [result] = await pool.query(
-      `INSERT INTO farmers
-      (
-        full_name,
-        nic_number,
-        phone_number,
-        password_hash,
-        district,
-        status
-      )
-      VALUES (?, ?, ?, ?, ?, ?)`,
-      [
-        full_name,
-        nic_number,
-        phone_number,
-        password_hash,
-        district || null,
-        'pending',
-      ]
-    );
+    const [result] =
+      await pool.query(
+        `
+        INSERT INTO farmers
+        (
+          full_name,
+          nic_number,
+          phone_number,
+          password_hash,
+          district,
+          status,
+          route_id
+        )
+        VALUES (?, ?, ?, ?, ?, ?, NULL)
+        `,
+        [
+          full_name,
+          nic_number,
+          phone_number,
+          password_hash,
+          district || null,
+          'pending',
+        ]
+      );
 
     // ======================================================
     // GENERATE FARMER ID
@@ -212,12 +294,16 @@ exports.register = async (req, res) => {
     // ======================================================
 
     const farmerId =
-      `FRM${String(result.insertId).padStart(5, '0')}`;
+      `FRM${String(
+        result.insertId
+      ).padStart(5, '0')}`;
 
     await pool.query(
-      `UPDATE farmers
-       SET farmer_id = ?
-       WHERE id = ?`,
+      `
+      UPDATE farmers
+      SET farmer_id = ?
+      WHERE id = ?
+      `,
       [
         farmerId,
         result.insertId,
@@ -225,8 +311,7 @@ exports.register = async (req, res) => {
     );
 
     // ======================================================
-    // DO NOT ISSUE JWT YET
-    //
+    // DO NOT ISSUE JWT
     // Farmer must first be approved by admin.
     // ======================================================
 
@@ -244,10 +329,14 @@ exports.register = async (req, res) => {
         phone_number,
         district: district || null,
         status: 'pending',
+        route_id: null,
       },
     });
   } catch (err) {
-    console.error('Farmer registration error:', err);
+    console.error(
+      'Farmer registration error:',
+      err
+    );
 
     return res.status(500).json({
       success: false,

@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import '../../auth/screens/personal_info_screen.dart';
 import '../../../core/services/storage_service.dart';
 import '../../../core/services/profile_image_notifier.dart';
@@ -33,7 +35,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _nicNumber = '---';
   String _phoneNumber = '---';
 
+  String _routeName = 'Not Assigned';
+  String _collectionCenter = 'Not Assigned';
+  String _collectorName = 'Not Assigned';
+  String _collectorId = '---';
+  String _collectorPhone = '---';
+
   bool _isLoading = true;
+  bool _profileLoadFailed = false;
+
+  // Android emulator -> backend running on this PC
+  static const String _baseUrl = 'http://10.0.2.2:5000';
 
   @override
   void initState() {
@@ -50,17 +62,116 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // =========================================================
 
   Future<void> _loadFarmerData() async {
+    if (mounted) {
+      setState(() {
+        _isLoading = true;
+        _profileLoadFailed = false;
+      });
+    }
+
+    try {
+      final token = await StorageService.getToken();
+
+      if (token == null || token.isEmpty) {
+        await _loadCachedFarmerData();
+        return;
+      }
+
+      final response = await http.get(
+        Uri.parse('$_baseUrl/api/farmers/profile'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200 &&
+          data['success'] == true &&
+          data['profile'] != null) {
+        final profile =
+            Map<String, dynamic>.from(data['profile']);
+
+        // Keep local session farmer data synchronized with
+        // the latest backend route + collector assignment.
+        await StorageService.updateFarmer(
+          profile,
+        );
+
+        if (!mounted) return;
+
+        setState(() {
+          _userName =
+              profile['full_name']?.toString() ?? 'Farmer';
+          _farmerId =
+              profile['farmer_id']?.toString() ?? '---';
+          _nicNumber =
+              profile['nic_number']?.toString() ?? '---';
+          _phoneNumber =
+              profile['phone_number']?.toString() ?? '---';
+
+          _routeName =
+              profile['route_name']?.toString() ??
+                  'Not Assigned';
+          _collectionCenter =
+              profile['collection_center']?.toString() ??
+                  'Not Assigned';
+          _collectorName =
+              profile['collector_name']?.toString() ??
+                  'Not Assigned';
+          _collectorId =
+              profile['collector_id']?.toString() ?? '---';
+          _collectorPhone =
+              profile['collector_phone']?.toString() ?? '---';
+
+          _isLoading = false;
+          _profileLoadFailed = false;
+        });
+
+        return;
+      }
+
+      await _loadCachedFarmerData(failed: true);
+    } catch (error) {
+      debugPrint('Profile load error: $error');
+      await _loadCachedFarmerData(failed: true);
+    }
+  }
+
+  Future<void> _loadCachedFarmerData({
+    bool failed = false,
+  }) async {
     final farmer = await StorageService.getFarmer();
 
     if (!mounted) return;
 
     setState(() {
-      _userName = farmer?['full_name'] ?? 'Farmer';
-      _farmerId = farmer?['farmer_id'] ?? '---';
-      _nicNumber = farmer?['nic_number'] ?? '---';
-      _phoneNumber = farmer?['phone_number'] ?? '---';
+      _userName =
+          farmer?['full_name']?.toString() ?? 'Farmer';
+      _farmerId =
+          farmer?['farmer_id']?.toString() ?? '---';
+      _nicNumber =
+          farmer?['nic_number']?.toString() ?? '---';
+      _phoneNumber =
+          farmer?['phone_number']?.toString() ?? '---';
+
+      _routeName =
+          farmer?['route_name']?.toString() ??
+              'Not Assigned';
+      _collectionCenter =
+          farmer?['collection_center']?.toString() ??
+              'Not Assigned';
+      _collectorName =
+          farmer?['collector_name']?.toString() ??
+              'Not Assigned';
+      _collectorId =
+          farmer?['collector_id']?.toString() ?? '---';
+      _collectorPhone =
+          farmer?['collector_phone']?.toString() ?? '---';
 
       _isLoading = false;
+      _profileLoadFailed = failed;
     });
   }
 
@@ -391,6 +502,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const SizedBox(height: 16),
 
                     // =================================================
+                    // COLLECTION ASSIGNMENT
+                    // =================================================
+
+                    const Text(
+                      'Collection Assignment',
+                      style: TextStyle(
+                        color:
+                            ProfileScreen.textDark,
+                        fontSize: 11,
+                        fontWeight:
+                            FontWeight.w700,
+                      ),
+                    ),
+
+                    const SizedBox(height: 8),
+
+                    _buildCollectionAssignment(),
+
+                    if (_profileLoadFailed) ...[
+                      const SizedBox(height: 8),
+                      _buildAssignmentWarning(),
+                    ],
+
+                    const SizedBox(height: 16),
+
+                    // =================================================
                     // ACCOUNT & SETTINGS
                     // =================================================
 
@@ -579,6 +716,125 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 : _phoneNumber,
 
             showDivider: false,
+          ),
+        ],
+      ),
+    );
+  }
+
+  // =========================================================
+  // COLLECTION ASSIGNMENT
+  // =========================================================
+
+  Widget _buildCollectionAssignment() {
+    return Container(
+      width: double.infinity,
+
+      decoration: BoxDecoration(
+        color: Colors.white,
+
+        borderRadius:
+            BorderRadius.circular(9),
+
+        border: Border.all(
+          color:
+              ProfileScreen.borderColor,
+        ),
+      ),
+
+      child: Column(
+        children: [
+          _AssignmentRow(
+            icon: Icons.route_rounded,
+            label: 'Collection Route',
+            value: _isLoading
+                ? '...'
+                : _routeName,
+          ),
+
+          _AssignmentRow(
+            icon: Icons
+                .store_mall_directory_outlined,
+            label: 'Collection Center',
+            value: _isLoading
+                ? '...'
+                : _collectionCenter,
+          ),
+
+          _AssignmentRow(
+            icon: Icons.person_pin_rounded,
+            label: 'Assigned Collector',
+            value: _isLoading
+                ? '...'
+                : _collectorName,
+          ),
+
+          _AssignmentRow(
+            icon: Icons.badge_outlined,
+            label: 'Collector ID',
+            value: _isLoading
+                ? '...'
+                : _collectorId,
+          ),
+
+          _AssignmentRow(
+            icon: Icons.phone_outlined,
+            label: 'Collector Contact',
+            value: _isLoading
+                ? '...'
+                : _collectorPhone,
+            showDivider: false,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAssignmentWarning() {
+    return Container(
+      width: double.infinity,
+
+      padding:
+          const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 10,
+      ),
+
+      decoration: BoxDecoration(
+        color:
+            const Color(0xffFFF8E7),
+
+        borderRadius:
+            BorderRadius.circular(9),
+
+        border: Border.all(
+          color:
+              const Color(0xffF4D99C),
+        ),
+      ),
+
+      child: const Row(
+        children: [
+          Icon(
+            Icons.info_outline_rounded,
+            size: 16,
+            color:
+                Color(0xffB76E00),
+          ),
+
+          SizedBox(width: 8),
+
+          Expanded(
+            child: Text(
+              'Could not refresh the collection assignment. Please check your connection and reopen this page.',
+              style: TextStyle(
+                fontSize: 9,
+                color:
+                    Color(0xff8A5A00),
+                fontWeight:
+                    FontWeight.w600,
+              ),
+            ),
           ),
         ],
       ),
@@ -845,6 +1101,124 @@ class _InfoRow extends StatelessWidget {
               color:
                   ProfileScreen
                       .textDark,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// =========================================================
+// ASSIGNMENT ROW
+// =========================================================
+
+class _AssignmentRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final bool showDivider;
+
+  const _AssignmentRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.showDivider = true,
+  });
+
+  @override
+  Widget build(
+    BuildContext context,
+  ) {
+    return Container(
+      width: double.infinity,
+
+      padding:
+          const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 10,
+      ),
+
+      decoration: BoxDecoration(
+        border: showDivider
+            ? const Border(
+                bottom: BorderSide(
+                  color:
+                      ProfileScreen
+                          .borderColor,
+                ),
+              )
+            : null,
+      ),
+
+      child: Row(
+        crossAxisAlignment:
+            CrossAxisAlignment.start,
+
+        children: [
+          Container(
+            width: 30,
+            height: 30,
+
+            decoration:
+                BoxDecoration(
+              color:
+                  ProfileScreen
+                      .lightGreen,
+
+              borderRadius:
+                  BorderRadius.circular(
+                8,
+              ),
+            ),
+
+            child: Icon(
+              icon,
+              size: 15,
+              color:
+                  ProfileScreen
+                      .primaryGreen,
+            ),
+          ),
+
+          const SizedBox(width: 10),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment:
+                  CrossAxisAlignment
+                      .start,
+
+              children: [
+                Text(
+                  label,
+                  style:
+                      const TextStyle(
+                    fontSize: 8.5,
+                    color:
+                        ProfileScreen
+                            .textMuted,
+                  ),
+                ),
+
+                const SizedBox(
+                  height: 3,
+                ),
+
+                Text(
+                  value,
+                  style:
+                      const TextStyle(
+                    fontSize: 10.5,
+                    fontWeight:
+                        FontWeight
+                            .w700,
+                    color:
+                        ProfileScreen
+                            .textDark,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
