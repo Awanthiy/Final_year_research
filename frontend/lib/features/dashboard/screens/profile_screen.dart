@@ -1,7 +1,8 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../auth/screens/personal_info_screen.dart';
 import '../../../core/services/storage_service.dart';
-import '../../../core/services/farmer_notifier.dart';
+import '../../../core/services/profile_image_notifier.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
@@ -36,23 +37,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
+    _loadFarmerData();
 
-    // Keep this screen synced with Home/Personal Info through FarmerNotifier.
-    FarmerNotifier.instance.addListener(_syncFarmerFromNotifier);
-
-    if (!FarmerNotifier.instance.hasLoaded) {
-      FarmerNotifier.instance.load();
-    } else {
-      _syncFarmerFromNotifier();
+    if (!ProfileImageNotifier.instance.hasLoaded) {
+      ProfileImageNotifier.instance.load();
     }
   }
 
   // =========================================================
-  // BACKEND / SHARED FARMER DATA
+  // BACKEND DATA
   // =========================================================
 
-  void _syncFarmerFromNotifier() {
-    final farmer = FarmerNotifier.instance.value;
+  Future<void> _loadFarmerData() async {
+    final farmer = await StorageService.getFarmer();
 
     if (!mounted) return;
 
@@ -61,14 +58,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _farmerId = farmer?['farmer_id'] ?? '---';
       _nicNumber = farmer?['nic_number'] ?? '---';
       _phoneNumber = farmer?['phone_number'] ?? '---';
+
       _isLoading = false;
     });
-  }
-
-  @override
-  void dispose() {
-    FarmerNotifier.instance.removeListener(_syncFarmerFromNotifier);
-    super.dispose();
   }
 
   // =========================================================
@@ -85,8 +77,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
     );
 
-    // PersonalInfoScreen updates FarmerNotifier on successful save,
-    // so this screen refreshes automatically through the listener.
+    _loadFarmerData();
   }
 
   // =========================================================
@@ -326,7 +317,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (shouldLogout == true &&
         context.mounted) {
       await StorageService.clearSession();
-      FarmerNotifier.instance.clear();
+      ProfileImageNotifier.instance.clearMemory();
 
       if (!context.mounted) return;
 
@@ -485,18 +476,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       child: Row(
         children: [
-          Container(
-            width: 68,
-            height: 68,
-            decoration: const BoxDecoration(
-              color: ProfileScreen.lightGreen,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.person_rounded,
-              color: ProfileScreen.primaryGreen,
-              size: 42,
-            ),
+          ValueListenableBuilder<String?>(
+            valueListenable: ProfileImageNotifier.instance,
+            builder: (context, imagePath, child) {
+              return Container(
+                width: 68,
+                height: 68,
+                decoration: BoxDecoration(
+                  color: ProfileScreen.lightGreen,
+                  shape: BoxShape.circle,
+                  image: imagePath != null && imagePath.isNotEmpty
+                      ? DecorationImage(
+                          image: FileImage(File(imagePath)),
+                          fit: BoxFit.cover,
+                        )
+                      : null,
+                ),
+                child: imagePath == null || imagePath.isEmpty
+                    ? const Icon(
+                        Icons.person_rounded,
+                        color: ProfileScreen.primaryGreen,
+                        size: 42,
+                      )
+                    : null,
+              );
+            },
           ),
 
           const SizedBox(width: 14),

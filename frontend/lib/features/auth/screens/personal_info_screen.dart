@@ -1,7 +1,10 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../core/services/farmer_service.dart';
 import '../../../core/services/storage_service.dart';
 import '../../../core/services/farmer_notifier.dart';
+import '../../../core/services/profile_image_notifier.dart';
 
 class PersonalInfoScreen extends StatefulWidget {
   const PersonalInfoScreen({super.key});
@@ -33,6 +36,9 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
   String _farmerId = '---';
   String _nicNumber = '---';
 
+  String? _profileImagePath;
+  final ImagePicker _imagePicker = ImagePicker();
+
   Map<String, String> _savedValues = {};
 
   // =========================================================
@@ -48,6 +54,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
     _phoneController = TextEditingController();
 
     _loadProfile();
+    _loadProfileImage();
   }
 
   // =========================================================
@@ -99,6 +106,259 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
         ),
       );
     }
+  }
+
+
+  // =========================================================
+  // PROFILE IMAGE - LOCAL ONLY
+  // =========================================================
+
+  Future<void> _loadProfileImage() async {
+    if (!ProfileImageNotifier.instance.hasLoaded) {
+      await ProfileImageNotifier.instance.load();
+    }
+
+    if (!mounted) return;
+
+    setState(() {
+      _profileImagePath = ProfileImageNotifier.instance.value;
+    });
+  }
+
+  Future<void> _showImageSourceSheet() async {
+    if (!_isEditing) return;
+
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(20),
+        ),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.only(
+              top: 8,
+              bottom: 12,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 42,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xffD0D5DD),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
+                const Text(
+                  'Update Profile Photo',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: textDark,
+                  ),
+                ),
+
+                const SizedBox(height: 8),
+
+                ListTile(
+                  leading: const Icon(
+                    Icons.camera_alt_outlined,
+                    color: primaryGreen,
+                  ),
+                  title: const Text(
+                    'Take Photo',
+                    style: TextStyle(
+                      color: textDark,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.pop(
+                      sheetContext,
+                      'camera',
+                    );
+                  },
+                ),
+
+                ListTile(
+                  leading: const Icon(
+                    Icons.photo_library_outlined,
+                    color: primaryGreen,
+                  ),
+                  title: const Text(
+                    'Choose from Gallery',
+                    style: TextStyle(
+                      color: textDark,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.pop(
+                      sheetContext,
+                      'gallery',
+                    );
+                  },
+                ),
+
+                if (_profileImagePath != null)
+                  ListTile(
+                    leading: const Icon(
+                      Icons.delete_outline_rounded,
+                      color: Colors.red,
+                    ),
+                    title: const Text(
+                      'Remove Photo',
+                      style: TextStyle(
+                        color: Colors.red,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    onTap: () {
+                      Navigator.pop(
+                        sheetContext,
+                        'remove',
+                      );
+                    },
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    if (!mounted || action == null) return;
+
+    if (action == 'camera') {
+      await _pickImage(ImageSource.camera);
+    } else if (action == 'gallery') {
+      await _pickImage(ImageSource.gallery);
+    } else if (action == 'remove') {
+      await _removeProfileImage();
+    }
+  }
+
+  Future<void> _pickImage(
+    ImageSource source,
+  ) async {
+    try {
+      final pickedFile = await _imagePicker.pickImage(
+        source: source,
+        maxWidth: 1000,
+        imageQuality: 85,
+      );
+
+      if (pickedFile == null || !mounted) return;
+
+      await ProfileImageNotifier.instance.updateImage(
+        pickedFile.path,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _profileImagePath = ProfileImageNotifier.instance.value;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Profile photo updated.',
+          ),
+          backgroundColor: primaryGreen,
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Could not open camera or gallery.',
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  Future<void> _removeProfileImage() async {
+    final shouldRemove =
+        await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          title: const Text(
+            'Remove photo?',
+            style: TextStyle(
+              color: textDark,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          content: const Text(
+            'Your selected profile photo will be removed from this device.',
+            style: TextStyle(
+              color: textGrey,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(
+                  dialogContext,
+                  false,
+                );
+              },
+              child: const Text(
+                'Cancel',
+                style: TextStyle(
+                  color: primaryGreen,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(
+                  dialogContext,
+                  true,
+                );
+              },
+              child: const Text(
+                'Remove',
+                style: TextStyle(
+                  color: primaryGreen,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldRemove != true || !mounted) return;
+
+    await ProfileImageNotifier.instance.clearImage();
+
+    if (!mounted) return;
+
+    setState(() {
+      _profileImagePath = null;
+    });
   }
 
   @override
@@ -491,58 +751,55 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
     return Row(
       children: [
         Stack(
-          clipBehavior:
-              Clip.none,
-
+          clipBehavior: Clip.none,
           children: [
-            const CircleAvatar(
+            CircleAvatar(
               radius: 34,
-
-              backgroundColor:
-                  Color(0xffDDEFE2),
-
-              child: Icon(
-                Icons.person_rounded,
-                size: 42,
-                color: primaryGreen,
-              ),
+              backgroundColor: const Color(0xffDDEFE2),
+              backgroundImage:
+                  _profileImagePath != null &&
+                          _profileImagePath!.isNotEmpty
+                      ? FileImage(
+                          File(_profileImagePath!),
+                        )
+                      : null,
+              child:
+                  _profileImagePath == null ||
+                          _profileImagePath!.isEmpty
+                      ? const Icon(
+                          Icons.person_rounded,
+                          size: 42,
+                          color: primaryGreen,
+                        )
+                      : null,
             ),
 
             if (_isEditing)
               Positioned(
                 right: -2,
                 bottom: -2,
-
-                child: Container(
-                  width: 26,
-                  height: 26,
-
-                  decoration:
-                      BoxDecoration(
-                    color:
-                        primaryGreen,
-
-                    shape:
-                        BoxShape.circle,
-
-                    border:
-                        Border.all(
-                      color:
-                          Colors.white,
-
-                      width: 2,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: _showImageSourceSheet,
+                    customBorder: const CircleBorder(),
+                    child: Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: primaryGreen,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white,
+                          width: 2,
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.camera_alt_rounded,
+                        size: 14,
+                        color: Colors.white,
+                      ),
                     ),
-                  ),
-
-                  child:
-                      const Icon(
-                    Icons
-                        .camera_alt_rounded,
-
-                    size: 13,
-
-                    color:
-                        Colors.white,
                   ),
                 ),
               ),

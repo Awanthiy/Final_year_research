@@ -1,5 +1,7 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
-import '../../../core/services/farmer_notifier.dart';
+import '../../../core/services/storage_service.dart';
+import '../../../core/services/profile_image_notifier.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -15,20 +17,35 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  String _farmerName = '';
+  String _farmerId = '';
+  bool _isLoading = true;
+
   @override
   void initState() {
     super.initState();
+    _loadFarmerData();
 
-    // Load farmer data only once.
-    // FarmerNotifier keeps Home/Profile/etc. synced automatically.
-    if (!FarmerNotifier.instance.hasLoaded) {
-      FarmerNotifier.instance.load();
+    if (!ProfileImageNotifier.instance.hasLoaded) {
+      ProfileImageNotifier.instance.load();
     }
   }
 
   // =========================================================
-  // GREETING
+  // BACKEND / STORAGE - KEEP EXISTING LOGIC
   // =========================================================
+
+  Future<void> _loadFarmerData() async {
+    final farmer = await StorageService.getFarmer();
+
+    if (!mounted) return;
+
+    setState(() {
+      _farmerName = farmer?['full_name'] ?? 'Farmer';
+      _farmerId = farmer?['farmer_id'] ?? '---';
+      _isLoading = false;
+    });
+  }
 
   String _greeting() {
     final hour = DateTime.now().hour;
@@ -46,12 +63,7 @@ class _HomeScreenState extends State<HomeScreen> {
         bottom: false,
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(
-            16,
-            14,
-            16,
-            28,
-          ),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -102,63 +114,36 @@ class _HomeScreenState extends State<HomeScreen> {
 
               const SizedBox(height: 4),
 
-              // =====================================================
-              // FARMER NAME FROM FARMER NOTIFIER
-              // =====================================================
-
-              ValueListenableBuilder<Map<String, dynamic>?>(
-                valueListenable: FarmerNotifier.instance,
-                builder: (context, farmer, child) {
-                  final String farmerName =
-                      farmer?['full_name']?.toString() ?? '';
-
-                  return Text(
-                    farmerName.isEmpty ? '...' : farmerName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      height: 1.1,
-                      fontWeight: FontWeight.w800,
-                      color: HomeScreen.textDark,
-                    ),
-                  );
-                },
+              Text(
+                _isLoading ? '...' : _farmerName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 20,
+                  height: 1.1,
+                  fontWeight: FontWeight.w800,
+                  color: HomeScreen.textDark,
+                ),
               ),
 
               const SizedBox(height: 5),
 
-              // =====================================================
-              // FARMER ID FROM FARMER NOTIFIER
-              // =====================================================
-
-              ValueListenableBuilder<Map<String, dynamic>?>(
-                valueListenable: FarmerNotifier.instance,
-                builder: (context, farmer, child) {
-                  final String farmerId =
-                      farmer?['farmer_id']?.toString() ?? '';
-
-                  return Text(
-                    'Farmer ID: ${farmerId.isEmpty ? '...' : farmerId}',
-                    style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF667085),
-                    ),
-                  );
-                },
+              Text(
+                'Farmer ID: ${_isLoading ? '...' : _farmerId}',
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w500,
+                  color: Color(0xFF667085),
+                ),
               ),
             ],
           ),
         ),
 
-        // =========================================================
         // NOTIFICATION
-        // =========================================================
-
         IconButton(
           onPressed: () {
-            // Connect notification navigation later.
+            // Keep/connect your existing notification navigation here.
           },
           splashRadius: 22,
           icon: Stack(
@@ -188,25 +173,35 @@ class _HomeScreenState extends State<HomeScreen> {
 
         const SizedBox(width: 4),
 
-        // =========================================================
         // PROFILE
-        // =========================================================
-
-        Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: HomeScreen.iconBg,
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: HomeScreen.primaryGreen.withOpacity(0.12),
-            ),
-          ),
-          child: const Icon(
-            Icons.person_rounded,
-            size: 22,
-            color: HomeScreen.darkGreen,
-          ),
+        ValueListenableBuilder<String?>(
+          valueListenable: ProfileImageNotifier.instance,
+          builder: (context, imagePath, child) {
+            return Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: HomeScreen.iconBg,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: HomeScreen.primaryGreen.withOpacity(0.12),
+                ),
+                image: imagePath != null && imagePath.isNotEmpty
+                    ? DecorationImage(
+                        image: FileImage(File(imagePath)),
+                        fit: BoxFit.cover,
+                      )
+                    : null,
+              ),
+              child: imagePath == null || imagePath.isEmpty
+                  ? const Icon(
+                      Icons.person_rounded,
+                      size: 22,
+                      color: HomeScreen.darkGreen,
+                    )
+                  : null,
+            );
+          },
         ),
       ],
     );
@@ -214,6 +209,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // =========================================================
   // WELCOME BANNER
+  // home.png
   // =========================================================
 
   Widget _buildWelcomeBanner() {
@@ -234,6 +230,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Stack(
         fit: StackFit.expand,
         children: [
+          // SAME IMAGE NAME
           Image.asset(
             'assets/images/home.png',
             fit: BoxFit.cover,
@@ -244,6 +241,7 @@ class _HomeScreenState extends State<HomeScreen> {
             },
           ),
 
+          // Slight overlay only for readability
           Container(
             decoration: BoxDecoration(
               gradient: LinearGradient(
