@@ -45,7 +45,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _profileLoadFailed = false;
 
   // Android emulator -> backend running on this PC
-  static const String _baseUrl = 'http://10.0.2.2:5000';
+  static const String _baseUrl = 'http://localhost:5000';
 
   @override
   void initState() {
@@ -455,19 +455,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _buildTopBar(),
 
             Expanded(
-              child: SingleChildScrollView(
-                physics:
-                    const BouncingScrollPhysics(),
+              child: RefreshIndicator(
+                color: ProfileScreen.primaryGreen,
+                onRefresh: _loadFarmerData,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
+                  ),
 
-                padding:
-                    const EdgeInsets.fromLTRB(
-                  14,
-                  6,
-                  14,
-                  24,
-                ),
+                  padding: const EdgeInsets.fromLTRB(
+                    14,
+                    6,
+                    14,
+                    24,
+                  ),
 
-                child: Column(
+                  child: Column(
                   crossAxisAlignment:
                       CrossAxisAlignment.start,
 
@@ -553,8 +556,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
+      ),
       ),
     );
   }
