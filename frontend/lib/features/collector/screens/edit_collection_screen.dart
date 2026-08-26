@@ -29,8 +29,7 @@ class EditCollectionScreen extends StatefulWidget {
       _EditCollectionScreenState();
 }
 
-class _EditCollectionScreenState
-    extends State<EditCollectionScreen> {
+class _EditCollectionScreenState extends State<EditCollectionScreen> {
   static const Color primaryGreen = Color(0xff0B6B2D);
   static const Color backgroundColor = Color(0xffF8FAF9);
   static const Color textDark = Color(0xff172033);
@@ -77,23 +76,24 @@ class _EditCollectionScreenState
   double get _grossWeight =>
       double.tryParse(_grossWeightController.text) ?? 0;
 
-  double get _bagDeduction =>
-      _bagCount * 1.0;
+  double get _bagDeduction => _bagCount * 1.0;
 
   double get _otherDeduction =>
       double.tryParse(_otherDeductionController.text) ?? 0;
 
   double get _netWeight {
     final value =
-        _grossWeight -
-        _bagDeduction -
-        _otherDeduction;
+        _grossWeight - _bagDeduction - _otherDeduction;
 
     return value < 0 ? 0 : value;
   }
 
   double get _estimatedValue =>
       _netWeight * widget.rate;
+
+  // =========================================================
+  // SAVE CHANGES
+  // =========================================================
 
   Future<void> _saveChanges() async {
     if (_grossWeight <= 0) {
@@ -191,8 +191,7 @@ class _EditCollectionScreenState
                 ),
 
                 child: Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
 
                   children: [
                     _buildFarmerCard(),
@@ -210,8 +209,7 @@ class _EditCollectionScreenState
                     const SizedBox(height: 13),
 
                     Row(
-                      crossAxisAlignment:
-                          CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.start,
 
                       children: [
                         Expanded(
@@ -240,8 +238,7 @@ class _EditCollectionScreenState
                                   setState(() {});
                                 },
 
-                                decoration:
-                                    _inputDecoration(
+                                decoration: _inputDecoration(
                                   hint: '0.00',
                                 ),
                               ),
@@ -293,7 +290,6 @@ class _EditCollectionScreenState
 
                                     Text(
                                       '$_bagCount',
-
                                       style:
                                           const TextStyle(
                                         fontSize: 12,
@@ -466,7 +462,6 @@ class _EditCollectionScreenState
 
                             child: const Text(
                               'Cancel',
-
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight:
@@ -551,29 +546,33 @@ class _EditCollectionScreenState
     );
   }
 
-  /* =========================================================
-     HEADER
-  ========================================================= */
+  // =========================================================
+  // GREEN HEADER
+  // =========================================================
 
   Widget _buildHeader() {
     return Container(
-      height: 54,
-      color: Colors.white,
+      height: 56,
+      width: double.infinity,
+      color: primaryGreen,
 
       child: Row(
         children: [
           SizedBox(
             width: 48,
+            height: 56,
 
             child: IconButton(
               onPressed: () {
                 Navigator.pop(context);
               },
 
+              padding: EdgeInsets.zero,
+
               icon: const Icon(
                 Icons.arrow_back_ios_new_rounded,
                 size: 17,
-                color: textDark,
+                color: Colors.white,
               ),
             ),
           ),
@@ -587,20 +586,23 @@ class _EditCollectionScreenState
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: textDark,
+                color: Colors.white,
               ),
             ),
           ),
 
-          const SizedBox(width: 48),
+          const SizedBox(
+            width: 48,
+            height: 56,
+          ),
         ],
       ),
     );
   }
 
-  /* =========================================================
-     FARMER
-  ========================================================= */
+  // =========================================================
+  // FARMER CARD
+  // =========================================================
 
   Widget _buildFarmerCard() {
     return Container(
@@ -610,8 +612,7 @@ class _EditCollectionScreenState
 
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius:
-            BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: borderColor,
         ),
@@ -668,18 +669,14 @@ class _EditCollectionScreenState
           ),
 
           Container(
-            padding:
-                const EdgeInsets.symmetric(
+            padding: const EdgeInsets.symmetric(
               horizontal: 7,
               vertical: 4,
             ),
 
             decoration: BoxDecoration(
-              color:
-                  const Color(0xffFFF4E5),
-
-              borderRadius:
-                  BorderRadius.circular(5),
+              color: const Color(0xffFFF4E5),
+              borderRadius: BorderRadius.circular(5),
             ),
 
             child: const Text(
@@ -697,6 +694,10 @@ class _EditCollectionScreenState
     );
   }
 
+  // =========================================================
+  // PENDING INFORMATION
+  // =========================================================
+
   Widget _buildPendingInfo() {
     return Container(
       width: double.infinity,
@@ -705,10 +706,7 @@ class _EditCollectionScreenState
 
       decoration: BoxDecoration(
         color: const Color(0xffFFF8E8),
-
-        borderRadius:
-            BorderRadius.circular(9),
-
+        borderRadius: BorderRadius.circular(9),
         border: Border.all(
           color: const Color(0xffF4E2B8),
         ),
@@ -729,7 +727,9 @@ class _EditCollectionScreenState
 
           Expanded(
             child: Text(
-              'This collection is still pending verification. You can correct any incorrect details before it is verified by the administrator.',
+              'This collection is still pending verification. '
+              'You can correct any incorrect details before it '
+              'is verified by the administrator.',
 
               style: TextStyle(
                 fontSize: 9,
@@ -743,6 +743,10 @@ class _EditCollectionScreenState
     );
   }
 
+  // =========================================================
+  // FIELD LABEL
+  // =========================================================
+
   Widget _fieldLabel(String label) {
     return Text(
       label,
@@ -754,6 +758,10 @@ class _EditCollectionScreenState
       ),
     );
   }
+
+  // =========================================================
+  // READ ONLY FIELD
+  // =========================================================
 
   Widget _readOnlyField(
     String value, {
@@ -787,9 +795,7 @@ class _EditCollectionScreenState
 
             style: TextStyle(
               fontSize: 11,
-
               fontWeight: FontWeight.w700,
-
               color: highlight
                   ? primaryGreen
                   : textDark,
@@ -813,6 +819,10 @@ class _EditCollectionScreenState
     );
   }
 
+  // =========================================================
+  // INPUT DECORATION
+  // =========================================================
+
   InputDecoration _inputDecoration({
     required String hint,
   }) {
@@ -825,12 +835,11 @@ class _EditCollectionScreenState
       ),
 
       isDense: true,
-
       filled: true,
-
       fillColor: Colors.white,
 
-      contentPadding: const EdgeInsets.symmetric(
+      contentPadding:
+          const EdgeInsets.symmetric(
         horizontal: 12,
         vertical: 14,
       ),
@@ -838,7 +847,6 @@ class _EditCollectionScreenState
       border: OutlineInputBorder(
         borderRadius:
             BorderRadius.circular(10),
-
         borderSide:
             const BorderSide(
           color: borderColor,
@@ -849,7 +857,6 @@ class _EditCollectionScreenState
           OutlineInputBorder(
         borderRadius:
             BorderRadius.circular(10),
-
         borderSide:
             const BorderSide(
           color: borderColor,
@@ -860,7 +867,6 @@ class _EditCollectionScreenState
           OutlineInputBorder(
         borderRadius:
             BorderRadius.circular(10),
-
         borderSide:
             const BorderSide(
           color: primaryGreen,
@@ -870,13 +876,15 @@ class _EditCollectionScreenState
     );
   }
 
+  // =========================================================
+  // FIELD DECORATION
+  // =========================================================
+
   BoxDecoration _fieldDecoration() {
     return BoxDecoration(
       color: Colors.white,
-
       borderRadius:
           BorderRadius.circular(10),
-
       border: Border.all(
         color: borderColor,
       ),

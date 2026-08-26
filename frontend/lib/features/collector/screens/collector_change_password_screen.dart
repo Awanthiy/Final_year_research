@@ -151,18 +151,15 @@ class _CollectorChangePasswordScreenState
 
             Expanded(
               child: SingleChildScrollView(
-                physics:
-                    const BouncingScrollPhysics(),
-                padding:
-                    const EdgeInsets.fromLTRB(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(
                   14,
                   18,
                   14,
                   24,
                 ),
                 child: Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // =================================================
                     // PASSWORD INFO CARD
@@ -278,18 +275,19 @@ class _CollectorChangePasswordScreenState
   }
 
   // =========================================================
-  // HEADER
+  // GREEN HEADER
   // =========================================================
 
   Widget _buildHeader() {
     return Container(
-      height: 54,
+      height: 56,
       width: double.infinity,
-      color: Colors.white,
+      color: primaryGreen,
       child: Row(
         children: [
           SizedBox(
             width: 48,
+            height: 56,
             child: IconButton(
               onPressed: () {
                 Navigator.pop(context);
@@ -298,7 +296,7 @@ class _CollectorChangePasswordScreenState
               icon: const Icon(
                 Icons.arrow_back_ios_new_rounded,
                 size: 17,
-                color: textDark,
+                color: Colors.white,
               ),
             ),
           ),
@@ -310,12 +308,16 @@ class _CollectorChangePasswordScreenState
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: textDark,
+                color: Colors.white,
               ),
             ),
           ),
 
-          const SizedBox(width: 48),
+          // Keeps title perfectly centered
+          const SizedBox(
+            width: 48,
+            height: 56,
+          ),
         ],
       ),
     );
@@ -349,8 +351,7 @@ class _CollectorChangePasswordScreenState
 
           Expanded(
             child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Keep your account secure',
@@ -462,8 +463,7 @@ class _CollectorChangePasswordScreenState
             ? const SizedBox(
                 width: 17,
                 height: 17,
-                child:
-                    CircularProgressIndicator(
+                child: CircularProgressIndicator(
                   strokeWidth: 2,
                   color: Colors.white,
                 ),

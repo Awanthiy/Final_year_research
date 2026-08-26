@@ -1,0 +1,347 @@
+import 'package:flutter/material.dart';
+
+import 'new_collection_screen.dart';
+
+class CollectorCollectionScreen extends StatelessWidget {
+  const CollectorCollectionScreen({super.key});
+
+  static const Color primaryGreen = Color(0xff0B6B2D);
+  static const Color backgroundColor = Color(0xffF8FAF9);
+  static const Color textDark = Color(0xff172033);
+  static const Color textGrey = Color(0xff667085);
+  static const Color borderColor = Color(0xffE6EBE7);
+  static const Color lightGreen = Color(0xffEEF7F1);
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: backgroundColor,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // =========================================================
+            // GREEN HEADER
+            // =========================================================
+
+            Container(
+              height: 56,
+              width: double.infinity,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                color: primaryGreen,
+              ),
+              child: const Text(
+                'Add Collection',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+
+            // =========================================================
+            // BODY
+            // =========================================================
+
+            Expanded(
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(
+                  22,
+                  32,
+                  22,
+                  24,
+                ),
+                child: Column(
+                  children: [
+                    // =================================================
+                    // QR VISUAL AREA
+                    // =================================================
+
+                    Container(
+                      width: 205,
+                      height: 205,
+                      padding: const EdgeInsets.all(22),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: borderColor,
+                        ),
+                      ),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          // TOP LEFT
+                          const Positioned(
+                            left: 0,
+                            top: 0,
+                            child: _ScanCorner(
+                              top: true,
+                              left: true,
+                            ),
+                          ),
+
+                          // TOP RIGHT
+                          const Positioned(
+                            right: 0,
+                            top: 0,
+                            child: _ScanCorner(
+                              top: true,
+                              left: false,
+                            ),
+                          ),
+
+                          // BOTTOM LEFT
+                          const Positioned(
+                            left: 0,
+                            bottom: 0,
+                            child: _ScanCorner(
+                              top: false,
+                              left: true,
+                            ),
+                          ),
+
+                          // BOTTOM RIGHT
+                          const Positioned(
+                            right: 0,
+                            bottom: 0,
+                            child: _ScanCorner(
+                              top: false,
+                              left: false,
+                            ),
+                          ),
+
+                          // QR VISUAL
+                          const Icon(
+                            Icons.qr_code_2_rounded,
+                            size: 92,
+                            color: primaryGreen,
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 18),
+
+                    // =================================================
+                    // TITLE
+                    // =================================================
+
+                    const Text(
+                      'Scan Farmer QR Code',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: textDark,
+                      ),
+                    ),
+
+                    const SizedBox(height: 7),
+
+                    const Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 18,
+                      ),
+                      child: Text(
+                        'Scan the farmer QR code for quick identification or search using the Farmer ID.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          height: 1.5,
+                          color: textGrey,
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 28),
+
+                    // =================================================
+                    // BUTTON 1 - SCAN QR CODE
+                    // NO ICON
+                    // =================================================
+
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          /*
+                            QR SCANNER WILL BE CONNECTED HERE.
+
+                            Future flow:
+
+                            Scan QR
+                                ↓
+                            Get Farmer ID
+                                ↓
+                            Find farmer from backend
+                                ↓
+                            Open NewCollectionScreen
+                                ↓
+                            Farmer ID + Farmer Name auto-filled
+                          */
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: primaryGreen,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                        ),
+                        child: const Text(
+                          'Scan QR Code',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    // =================================================
+                    // BUTTON 2 - SEARCH FARMER
+                    // NO ICON
+                    // =================================================
+
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: OutlinedButton(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  const NewCollectionScreen(),
+                            ),
+                          );
+                        },
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: primaryGreen,
+                          side: const BorderSide(
+                            color: primaryGreen,
+                            width: 1,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                        ),
+                        child: const Text(
+                          'Search Farmer',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    // =================================================
+                    // INFORMATION BOX
+                    // =================================================
+
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: lightGreen,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: const Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.info_outline_rounded,
+                            size: 17,
+                            color: primaryGreen,
+                          ),
+
+                          SizedBox(width: 8),
+
+                          Expanded(
+                            child: Text(
+                              'Scan the farmer QR code for faster identification. '
+                              'If the QR code is unavailable, use Search Farmer '
+                              'to enter the Farmer ID manually.',
+                              style: TextStyle(
+                                fontSize: 9,
+                                height: 1.45,
+                                color: textGrey,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// =============================================================
+// QR SCAN CORNERS
+// =============================================================
+
+class _ScanCorner extends StatelessWidget {
+  final bool top;
+  final bool left;
+
+  const _ScanCorner({
+    required this.top,
+    required this.left,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const Color green = Color(0xff0B6B2D);
+
+    return Container(
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        border: Border(
+          top: top
+              ? const BorderSide(
+                  color: green,
+                  width: 2,
+                )
+              : BorderSide.none,
+
+          bottom: !top
+              ? const BorderSide(
+                  color: green,
+                  width: 2,
+                )
+              : BorderSide.none,
+
+          left: left
+              ? const BorderSide(
+                  color: green,
+                  width: 2,
+                )
+              : BorderSide.none,
+
+          right: !left
+              ? const BorderSide(
+                  color: green,
+                  width: 2,
+                )
+              : BorderSide.none,
+        ),
+      ),
+    );
+  }
+}

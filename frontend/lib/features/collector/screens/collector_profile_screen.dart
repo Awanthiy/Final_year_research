@@ -72,16 +72,18 @@ class CollectorProfileScreen extends StatelessWidget {
 
   Widget _buildHeader() {
     return Container(
-      height: 54,
+      height: 56,
       width: double.infinity,
-      color: Colors.white,
       alignment: Alignment.center,
+      decoration: const BoxDecoration(
+        color: primaryGreen,
+      ),
       child: const Text(
         'Profile',
         style: TextStyle(
           fontSize: 15,
           fontWeight: FontWeight.w700,
-          color: textDark,
+          color: Colors.white,
         ),
       ),
     );

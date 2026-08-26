@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../auth/screens/personal_info_screen.dart';
 import '../../../core/services/storage_service.dart';
 import '../../../core/services/profile_image_notifier.dart';
+import 'notification_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
@@ -659,9 +660,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 'Notifications',
 
             subtitle:
-                'Manage your notifications',
+                'View notifications from admin',
 
-            onTap: () {},
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const NotificationScreen(),
+                ),
+              );
+            },
           ),
 
           const Divider(

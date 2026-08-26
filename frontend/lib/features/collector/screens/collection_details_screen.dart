@@ -139,8 +139,8 @@ class CollectionDetailsScreen extends StatelessWidget {
 
   Widget _buildHeader(BuildContext context) {
     return Container(
-      height: 54,
-      color: Colors.white,
+      height: 56,
+      color: primaryGreen,
       child: Row(
         children: [
           SizedBox(
@@ -152,7 +152,7 @@ class CollectionDetailsScreen extends StatelessWidget {
               icon: const Icon(
                 Icons.arrow_back_ios_new_rounded,
                 size: 17,
-                color: textDark,
+                color: Colors.white,
               ),
             ),
           ),
@@ -164,7 +164,7 @@ class CollectionDetailsScreen extends StatelessWidget {
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: textDark,
+                color: Colors.white,
               ),
             ),
           ),
@@ -186,22 +186,6 @@ class CollectionDetailsScreen extends StatelessWidget {
       decoration: _cardDecoration(),
       child: Row(
         children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: const BoxDecoration(
-              color: lightGreen,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.person_rounded,
-              color: primaryGreen,
-              size: 24,
-            ),
-          ),
-
-          const SizedBox(width: 11),
-
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

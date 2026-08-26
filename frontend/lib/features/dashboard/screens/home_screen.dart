@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../../core/services/storage_service.dart';
 import '../../../core/services/profile_image_notifier.dart';
+import 'notification_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -143,7 +144,12 @@ class _HomeScreenState extends State<HomeScreen> {
         // NOTIFICATION
         IconButton(
           onPressed: () {
-            // Keep/connect your existing notification navigation here.
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const NotificationScreen(),
+              ),
+            );
           },
           splashRadius: 22,
           icon: Stack(

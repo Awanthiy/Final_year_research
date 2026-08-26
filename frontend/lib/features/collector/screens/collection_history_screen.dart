@@ -131,6 +131,7 @@ class _CollectionHistoryScreenState
           children: [
             _buildHeader(),
             _buildTabs(),
+
             Expanded(
               child: _filteredCollections.isEmpty
                   ? _buildEmptyState()
@@ -161,39 +162,33 @@ class _CollectionHistoryScreenState
     );
   }
 
+  /* =========================================================
+     HEADER
+  ========================================================= */
+
   Widget _buildHeader() {
     return Container(
-      height: 54,
-      color: Colors.white,
-      child: Row(
-        children: [
-          const SizedBox(width: 48),
-          const Expanded(
-            child: Text(
-              'My Collections',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: textDark,
-              ),
-            ),
-          ),
-          SizedBox(
-            width: 48,
-            child: IconButton(
-              onPressed: () {},
-              icon: const Icon(
-                Icons.filter_alt_outlined,
-                size: 18,
-                color: textDark,
-              ),
-            ),
-          ),
-        ],
+      height: 56,
+      width: double.infinity,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(
+        color: primaryGreen,
+      ),
+      child: const Text(
+        'My Collections',
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+        ),
       ),
     );
   }
+
+  /* =========================================================
+     TABS
+  ========================================================= */
 
   Widget _buildTabs() {
     return Container(
@@ -249,6 +244,7 @@ class _CollectionHistoryScreenState
                 ),
               ),
             ),
+
             AnimatedContainer(
               duration: const Duration(
                 milliseconds: 180,
@@ -264,6 +260,10 @@ class _CollectionHistoryScreenState
     );
   }
 
+  /* =========================================================
+     COLLECTION ROW
+  ========================================================= */
+
   Widget _buildCollectionRow(
     BuildContext context,
     _CollectionRecord item,
@@ -274,8 +274,10 @@ class _CollectionHistoryScreenState
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(9),
+
       child: InkWell(
         borderRadius: BorderRadius.circular(9),
+
         onTap: () {
           Navigator.push(
             context,
@@ -299,6 +301,7 @@ class _CollectionHistoryScreenState
             ),
           );
         },
+
         child: Container(
           padding: const EdgeInsets.fromLTRB(
             11,
@@ -306,12 +309,14 @@ class _CollectionHistoryScreenState
             8,
             10,
           ),
+
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(9),
             border: Border.all(
               color: borderColor,
             ),
           ),
+
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -331,6 +336,7 @@ class _CollectionHistoryScreenState
                             ),
                           ),
                         ),
+
                         _buildStatusBadge(
                           item.status,
                           verified,
@@ -357,7 +363,9 @@ class _CollectionHistoryScreenState
                           size: 11,
                           color: textGrey,
                         ),
+
                         const SizedBox(width: 3),
+
                         Text(
                           item.date,
                           style: const TextStyle(
@@ -365,13 +373,17 @@ class _CollectionHistoryScreenState
                             color: textGrey,
                           ),
                         ),
+
                         const SizedBox(width: 8),
+
                         const Icon(
                           Icons.access_time_rounded,
                           size: 10,
                           color: textGrey,
                         ),
+
                         const SizedBox(width: 3),
+
                         Text(
                           item.time,
                           style: const TextStyle(
@@ -443,6 +455,10 @@ class _CollectionHistoryScreenState
     );
   }
 
+  /* =========================================================
+     STATUS BADGE
+  ========================================================= */
+
   Widget _buildStatusBadge(
     String status,
     bool verified,
@@ -452,12 +468,14 @@ class _CollectionHistoryScreenState
         horizontal: 7,
         vertical: 3,
       ),
+
       decoration: BoxDecoration(
         color: verified
             ? const Color(0xffEAF6ED)
             : const Color(0xffFFF4E5),
         borderRadius: BorderRadius.circular(4),
       ),
+
       child: Text(
         status,
         style: TextStyle(
@@ -471,6 +489,10 @@ class _CollectionHistoryScreenState
     );
   }
 
+  /* =========================================================
+     EMPTY STATE
+  ========================================================= */
+
   Widget _buildEmptyState() {
     return const Center(
       child: Column(
@@ -481,7 +503,9 @@ class _CollectionHistoryScreenState
             size: 38,
             color: Color(0xff98A2B3),
           ),
+
           SizedBox(height: 8),
+
           Text(
             'No collections found',
             style: TextStyle(
@@ -495,6 +519,10 @@ class _CollectionHistoryScreenState
     );
   }
 }
+
+/* ===========================================================
+   COLLECTION RECORD
+=========================================================== */
 
 class _CollectionRecord {
   final String farmerName;

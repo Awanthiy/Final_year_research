@@ -671,20 +671,43 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
 
   Widget _buildHeader() {
     return Container(
-      height: 54,
+      height: 56,
       width: double.infinity,
-      color: Colors.white,
-
-      alignment: Alignment.center,
-
-      child: const Text(
-        'Add Collection',
-
-        style: TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w700,
-          color: textDark,
-        ),
+      color: primaryGreen,
+      child: Row(
+        children: [
+          SizedBox(
+            width: 50,
+            height: 56,
+            child: IconButton(
+              onPressed: () {
+                Navigator.pop(context);
+              },
+              padding: EdgeInsets.zero,
+              splashRadius: 20,
+              icon: const Icon(
+                Icons.arrow_back_ios_new_rounded,
+                size: 18,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          const Expanded(
+            child: Text(
+              'Search Farmer',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          const SizedBox(
+            width: 50,
+            height: 56,
+          ),
+        ],
       ),
     );
   }

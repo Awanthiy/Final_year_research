@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import 'collector_home_screen.dart';
-import 'new_collection_screen.dart';
+import 'collector_collection_screen.dart';
 import 'collection_history_screen.dart';
+import 'sync_screen.dart';
 import 'collector_profile_screen.dart';
 
 class CollectorMainNavScreen extends StatefulWidget {
@@ -20,30 +20,50 @@ class _CollectorMainNavScreenState
   static const Color primaryGreen = Color(0xff0B6B2D);
   static const Color inactiveColor = Color(0xff8B9490);
   static const Color navBorder = Color(0xffE8ECE9);
+  static const Color backgroundColor = Color(0xffF7F9F7);
+
+  /* =========================================================
+     COLLECTOR MAIN PAGES
+
+     0 - Add Collection Entry Screen
+         -> Add Collection
+         -> Search Farmer
+
+     1 - My Collections
+     2 - Sync
+     3 - Profile
+  ========================================================= */
 
   final List<Widget> _pages = const [
-    CollectorHomeScreen(),
-    NewCollectionScreen(),
+    CollectorCollectionScreen(),
     CollectionHistoryScreen(),
+    SyncScreen(),
     CollectorProfileScreen(),
   ];
 
+  /* =========================================================
+     NAVIGATION ITEMS
+  ========================================================= */
+
   final List<_CollectorNavItem> _navItems = const [
-    _CollectorNavItem(
-      icon: Icons.home_outlined,
-      activeIcon: Icons.home_rounded,
-      label: 'Dashboard',
-    ),
     _CollectorNavItem(
       icon: Icons.add_circle_outline_rounded,
       activeIcon: Icons.add_circle_rounded,
       label: 'Add Collection',
     ),
+
     _CollectorNavItem(
       icon: Icons.inventory_2_outlined,
       activeIcon: Icons.inventory_2_rounded,
       label: 'My Collections',
     ),
+
+    _CollectorNavItem(
+      icon: Icons.sync_outlined,
+      activeIcon: Icons.sync_rounded,
+      label: 'Sync',
+    ),
+
     _CollectorNavItem(
       icon: Icons.person_outline_rounded,
       activeIcon: Icons.person_rounded,
@@ -54,16 +74,28 @@ class _CollectorMainNavScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F9F7),
+      backgroundColor: backgroundColor,
+
+      /* =====================================================
+         CURRENT PAGE
+      ===================================================== */
 
       body: IndexedStack(
         index: _currentIndex,
         children: _pages,
       ),
 
+      /* =====================================================
+         BOTTOM NAVIGATION
+      ===================================================== */
+
       bottomNavigationBar: _buildBottomNav(),
     );
   }
+
+  /* =========================================================
+     BOTTOM NAV BAR
+  ========================================================= */
 
   Widget _buildBottomNav() {
     return Container(
@@ -79,8 +111,8 @@ class _CollectorMainNavScreenState
 
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.035),
-            blurRadius: 8,
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 10,
             offset: const Offset(0, -2),
           ),
         ],
@@ -90,7 +122,7 @@ class _CollectorMainNavScreenState
         top: false,
 
         child: SizedBox(
-          height: 64,
+          height: 66,
 
           child: Row(
             children: List.generate(
@@ -112,37 +144,47 @@ class _CollectorMainNavScreenState
                     highlightColor: Colors.transparent,
 
                     child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment:
+                          MainAxisAlignment.center,
+                      mainAxisSize:
+                          MainAxisSize.min,
 
                       children: [
+                        /* ICON */
+
                         Icon(
                           isSelected
                               ? item.activeIcon
                               : item.icon,
 
-                          size: 19,
+                          size: 20,
 
                           color: isSelected
                               ? primaryGreen
                               : inactiveColor,
                         ),
 
-                        const SizedBox(height: 3),
+                        const SizedBox(height: 4),
+
+                        /* LABEL */
 
                         Text(
                           item.label,
 
                           maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          overflow:
+                              TextOverflow.ellipsis,
+                          textAlign:
+                              TextAlign.center,
 
                           style: TextStyle(
                             fontSize: 8.5,
                             height: 1.1,
 
-                            fontWeight: isSelected
-                                ? FontWeight.w700
-                                : FontWeight.w500,
+                            fontWeight:
+                                isSelected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
 
                             color: isSelected
                                 ? primaryGreen
@@ -161,6 +203,10 @@ class _CollectorMainNavScreenState
     );
   }
 }
+
+/* ===========================================================
+   NAV ITEM MODEL
+=========================================================== */
 
 class _CollectorNavItem {
   final IconData icon;
