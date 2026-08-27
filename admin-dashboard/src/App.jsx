@@ -1,17 +1,7 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
-// ==========================================================
-// LAYOUT
-// ==========================================================
-
 import AdminLayout from "./layouts/AdminLayout";
-
-// ==========================================================
-// ADMIN PAGES
-// ==========================================================
-
 import Dashboard from "./pages/Dashboard";
-
 import Farmers from "./pages/Farmers";
 import FarmerRegistrationDetails from "./pages/farmer_registration_details";
 
@@ -20,59 +10,33 @@ import CollectorDetails from "./pages/collector_details";
 import AddCollector from "./pages/add_collector";
 
 import Collections from "./pages/Collections";
-import CollectionDetails from "./pages/CollectionDetails";
-
 import Verifications from "./pages/Verifications";
 import Reports from "./pages/Reports";
 import Settings from "./pages/Settings";
-
-// ==========================================================
-// AUTH
-// ==========================================================
-
 import AdminLogin from "./pages/AdminLogin";
-
-
-// ==========================================================
-// APP
-// ==========================================================
 
 function App() {
   return (
     <BrowserRouter>
-
       <Routes>
 
-        {/* ==================================================
-            LOGIN PAGE
-            No Sidebar / No Topbar
-        ================================================== */}
-
+        {/* LOGIN PAGE - NO SIDEBAR / TOPBAR */}
         <Route
           path="/login"
           element={<AdminLogin />}
         />
 
-
-        {/* ==================================================
-            ADMIN LAYOUT
-        ================================================== */}
-
+        {/* ADMIN PAGES */}
         <Route element={<AdminLayout />}>
-
-          {/* ==================================================
-              DASHBOARD
-          ================================================== */}
 
           <Route
             path="/"
             element={<Dashboard />}
           />
 
-
-          {/* ==================================================
+          {/* ================================
               FARMERS
-          ================================================== */}
+          ================================= */}
 
           <Route
             path="/farmers"
@@ -84,10 +48,9 @@ function App() {
             element={<FarmerRegistrationDetails />}
           />
 
-
-          {/* ==================================================
+          {/* ================================
               COLLECTORS
-          ================================================== */}
+          ================================= */}
 
           <Route
             path="/collectors"
@@ -95,62 +58,35 @@ function App() {
           />
 
           {/* ADD NEW COLLECTOR */}
-
           <Route
             path="/collectors/add"
             element={<AddCollector />}
           />
 
           {/* COLLECTOR DETAILS */}
-
           <Route
             path="/collectors/:collectorId"
             element={<CollectorDetails />}
           />
 
-
-          {/* ==================================================
-              COLLECTIONS
-          ================================================== */}
-
-          {/* ALL COLLECTIONS */}
+          {/* ================================
+              OTHER ADMIN PAGES
+          ================================= */}
 
           <Route
             path="/collections"
             element={<Collections />}
           />
 
-          {/* SINGLE COLLECTION DETAILS */}
-
-          <Route
-            path="/collections/:id"
-            element={<CollectionDetails />}
-          />
-
-
-          {/* ==================================================
-              VERIFICATIONS
-          ================================================== */}
-
           <Route
             path="/verifications"
             element={<Verifications />}
           />
 
-
-          {/* ==================================================
-              REPORTS
-          ================================================== */}
-
           <Route
             path="/reports"
             element={<Reports />}
           />
-
-
-          {/* ==================================================
-              SETTINGS
-          ================================================== */}
 
           <Route
             path="/settings"
@@ -160,7 +96,6 @@ function App() {
         </Route>
 
       </Routes>
-
     </BrowserRouter>
   );
 }
