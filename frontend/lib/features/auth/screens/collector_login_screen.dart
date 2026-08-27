@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../../collector/screens/collector_main_nav_screen.dart';
+import '../../../core/services/collector_auth_service.dart';
+import '../../../core/services/collector_storage_service.dart';
 
 class CollectorLoginScreen extends StatefulWidget {
   const CollectorLoginScreen({super.key});
@@ -40,19 +43,69 @@ class _CollectorLoginScreenState extends State<CollectorLoginScreen> {
     });
 
     try {
-      // TODO: Connect collector login backend here (API call + token save).
-      // For now, this simulates a short loading delay then navigates in.
-      await Future.delayed(
-        const Duration(seconds: 1),
+      final result =
+          await CollectorAuthService.loginWithPassword(
+        phoneNumber: _phoneController.text.trim(),
+        password: _passwordController.text,
       );
 
       if (!mounted) return;
 
-      // UPDATED: Navigate to Collector Main Nav Screen (bottom-nav shell) on login
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => const CollectorMainNavScreen(),
+      if (result['success'] == true) {
+        final token = result['token']?.toString();
+        final collectorData = result['collector'];
+
+        if (token == null ||
+            token.isEmpty ||
+            collectorData == null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Invalid login response from server.',
+              ),
+              backgroundColor: Colors.red,
+            ),
+          );
+          return;
+        }
+
+        final collector =
+            Map<String, dynamic>.from(collectorData);
+
+        await CollectorStorageService.saveSession(
+          token: token,
+          collector: collector,
+        );
+
+        if (!mounted) return;
+
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) =>
+                const CollectorMainNavScreen(),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              result['message']?.toString() ??
+                  'Collector login failed.',
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Unable to login. Please try again.',
+          ),
+          backgroundColor: Colors.red,
         ),
       );
     } finally {

@@ -15,7 +15,17 @@ const adminFarmerRoutes =
 const adminCollectorRoutes =
   require('./routes/adminCollectorRoutes');
 
+const collectorAuthRoutes =
+  require('./routes/collectorAuthRoutes');
+
+const collectionRoutes =
+  require('./routes/collectionRoutes');
+
 const app = express();
+
+// ==========================================================
+// MIDDLEWARE
+// ==========================================================
 
 app.use(cors());
 
@@ -40,6 +50,15 @@ app.use(
 );
 
 // ==========================================================
+// COLLECTOR AUTH
+// ==========================================================
+
+app.use(
+  '/api/collector-auth',
+  collectorAuthRoutes
+);
+
+// ==========================================================
 // ADMIN FARMER MANAGEMENT
 // ==========================================================
 
@@ -55,6 +74,15 @@ app.use(
 app.use(
   '/api/admin/collectors',
   adminCollectorRoutes
+);
+
+// ==========================================================
+// COLLECTION MANAGEMENT
+// ==========================================================
+
+app.use(
+  '/api/collections',
+  collectionRoutes
 );
 
 // ==========================================================
