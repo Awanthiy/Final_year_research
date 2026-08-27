@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'collection_details_screen.dart';
 import '/../core/services/collector_collection_service.dart';
- 
+import '../../../core/services/profile_image_notifier.dart';
 class CollectionHistoryScreen extends StatefulWidget {
   const CollectionHistoryScreen({
     super.key,

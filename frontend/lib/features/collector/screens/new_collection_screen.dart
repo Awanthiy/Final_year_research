@@ -4,7 +4,16 @@ import 'package:flutter/services.dart';
 import '../../../core/services/collection_service.dart';
 
 class NewCollectionScreen extends StatefulWidget {
-  const NewCollectionScreen({super.key});
+  final String? farmerId;
+  final String? farmerName;
+  final String? district;
+
+  const NewCollectionScreen({
+    super.key,
+    this.farmerId,
+    this.farmerName,
+    this.district,
+  });
 
   @override
   State<NewCollectionScreen> createState() =>
@@ -19,17 +28,10 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
   static const Color textGrey = Color(0xff667085);
   static const Color borderColor = Color(0xffE7EBE8);
 
-  final TextEditingController _farmerIdController =
-      TextEditingController(text: 'FRM');
-
-  final TextEditingController _grossWeightController =
-      TextEditingController();
-
-  final TextEditingController _otherDeductionController =
-      TextEditingController(text: '0.0');
-
-  final TextEditingController _remarksController =
-      TextEditingController();
+  late final TextEditingController _farmerIdController;
+  late final TextEditingController _grossWeightController;
+  late final TextEditingController _otherDeductionController;
+  late final TextEditingController _remarksController;
 
   bool _farmerFound = false;
   bool _isSearchingFarmer = false;
@@ -40,8 +42,46 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
   final double _ratePerKg = 116.00;
 
   String _farmerName = '';
+  String _district = '';
 
   DateTime _selectedDate = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+
+    _farmerIdController = TextEditingController(
+      text: widget.farmerId ?? 'FRM',
+    );
+
+    _grossWeightController = TextEditingController();
+
+    _otherDeductionController = TextEditingController(
+      text: '0.0',
+    );
+
+    _remarksController = TextEditingController();
+
+    // =========================================================
+    // QR SCAN DATA
+    // If farmer information came from QR scanner,
+    // automatically mark farmer as found.
+    // =========================================================
+
+    if (widget.farmerId != null &&
+        widget.farmerId!.trim().isNotEmpty) {
+      _farmerFound = true;
+    }
+
+    if (widget.farmerName != null &&
+        widget.farmerName!.trim().isNotEmpty) {
+      _farmerName = widget.farmerName!.trim();
+    }
+
+    if (widget.district != null) {
+      _district = widget.district!.trim();
+    }
+  }
 
   @override
   void dispose() {
@@ -49,32 +89,55 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
     _grossWeightController.dispose();
     _otherDeductionController.dispose();
     _remarksController.dispose();
+
     super.dispose();
   }
 
-  double get _grossWeight =>
-      double.tryParse(_grossWeightController.text) ?? 0;
+  // =========================================================
+  // CALCULATIONS
+  // =========================================================
 
-  double get _bagDeduction => _bagCount * 1.0;
+  double get _grossWeight {
+    return double.tryParse(
+          _grossWeightController.text.trim(),
+        ) ??
+        0;
+  }
 
-  double get _otherDeduction =>
-      double.tryParse(_otherDeductionController.text) ?? 0;
+  double get _bagDeduction {
+    return _bagCount * 1.0;
+  }
+
+  double get _otherDeduction {
+    return double.tryParse(
+          _otherDeductionController.text.trim(),
+        ) ??
+        0;
+  }
 
   double get _netWeight {
     final value =
-        _grossWeight - _bagDeduction - _otherDeduction;
+        _grossWeight -
+        _bagDeduction -
+        _otherDeduction;
 
     return value < 0 ? 0 : value;
   }
 
-  double get _estimatedValue =>
-      _netWeight * _ratePerKg;
+  double get _estimatedValue {
+    return _netWeight * _ratePerKg;
+  }
+
+  // =========================================================
+  // FIND FARMER
+  // =========================================================
 
   Future<void> _findFarmer() async {
     final farmerId =
         _farmerIdController.text.trim().toUpperCase();
 
-    if (farmerId == 'FRM') {
+    if (farmerId == 'FRM' ||
+        farmerId.length <= 3) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
@@ -82,6 +145,7 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
           ),
         ),
       );
+
       return;
     }
 
@@ -89,6 +153,7 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
       _isSearchingFarmer = true;
       _farmerFound = false;
       _farmerName = '';
+      _district = '';
     });
 
     try {
@@ -106,20 +171,38 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
           result['farmer'],
         );
 
+        final foundFarmerId =
+            farmer['farmer_id']
+                    ?.toString() ??
+                farmerId;
+
+        final foundFarmerName =
+            farmer['full_name']
+                    ?.toString() ??
+                'Farmer';
+
+        final foundDistrict =
+            farmer['district']
+                    ?.toString() ??
+                '';
+
         setState(() {
           _farmerFound = true;
+
           _farmerName =
-              farmer['full_name']?.toString() ??
-                  'Farmer';
+              foundFarmerName;
+
+          _district =
+              foundDistrict;
+
           _farmerIdController.text =
-              farmer['farmer_id']?.toString() ??
-                  farmerId;
+              foundFarmerId;
         });
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Farmer found: $_farmerName',
+              'Farmer found: $foundFarmerName',
             ),
             backgroundColor: primaryGreen,
           ),
@@ -128,6 +211,7 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
         setState(() {
           _farmerFound = false;
           _farmerName = '';
+          _district = '';
         });
 
         ScaffoldMessenger.of(context).showSnackBar(
@@ -146,6 +230,7 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
       setState(() {
         _farmerFound = false;
         _farmerName = '';
+        _district = '';
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -165,17 +250,17 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
     }
   }
 
+  // =========================================================
+  // SELECT DATE
+  // =========================================================
+
   Future<void> _selectDate() async {
     final DateTime? picked =
         await showDatePicker(
       context: context,
-
       initialDate: _selectedDate,
-
       firstDate: DateTime(2020),
-
       lastDate: DateTime.now(),
-
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
@@ -196,6 +281,10 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
       });
     }
   }
+
+  // =========================================================
+  // CONFIRM COLLECTION
+  // =========================================================
 
   void _confirmCollection() {
     if (!_farmerFound) {
@@ -222,6 +311,18 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
       return;
     }
 
+    if (_netWeight <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Net weight must be greater than 0 kg.',
+          ),
+        ),
+      );
+
+      return;
+    }
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -232,7 +333,7 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
   }
 
   // =========================================================
-  // SAVE COLLECTION TO BACKEND
+  // SAVE COLLECTION
   // =========================================================
 
   Future<void> _saveCollection() async {
@@ -262,10 +363,14 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
       if (result['success'] == true) {
         Navigator.pop(context);
 
-        final collection = result['collection'];
+        final collection =
+            result['collection'];
+
         final collectionId =
             collection is Map
-                ? collection['collection_id']?.toString()
+                ? collection[
+                        'collection_id']
+                    ?.toString()
                 : null;
 
         ScaffoldMessenger.of(context).showSnackBar(
@@ -280,7 +385,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
         );
 
         await Future.delayed(
-          const Duration(milliseconds: 300),
+          const Duration(
+            milliseconds: 300,
+          ),
         );
 
         if (!mounted) return;
@@ -324,11 +431,14 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
     }
   }
 
+  // =========================================================
+  // BUILD
+  // =========================================================
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: backgroundColor,
-
       body: SafeArea(
         child: Column(
           children: [
@@ -338,7 +448,6 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
               child: SingleChildScrollView(
                 physics:
                     const BouncingScrollPhysics(),
-
                 padding:
                     const EdgeInsets.fromLTRB(
                   18,
@@ -346,15 +455,17 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                   18,
                   28,
                 ),
-
                 child: Column(
                   crossAxisAlignment:
                       CrossAxisAlignment.start,
-
                   children: [
-                    _fieldLabel('Farmer ID'),
+                    _fieldLabel(
+                      'Farmer ID',
+                    ),
 
-                    const SizedBox(height: 6),
+                    const SizedBox(
+                      height: 6,
+                    ),
 
                     TextField(
                       controller:
@@ -372,7 +483,8 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                             TextSelection.collapsed(
                           offset:
                               _farmerIdController
-                                  .text.length,
+                                  .text
+                                  .length,
                         );
                       },
 
@@ -381,6 +493,7 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                           setState(() {
                             _farmerFound = false;
                             _farmerName = '';
+                            _district = '';
                           });
                         }
                       },
@@ -393,7 +506,6 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                           _inputDecoration(
                         hint:
                             'Enter Farmer ID',
-
                         suffixWidget:
                             _isSearchingFarmer
                                 ? const Padding(
@@ -417,79 +529,73 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                                 : IconButton(
                                     onPressed:
                                         _findFarmer,
-
                                     icon: Icon(
                                       _farmerFound
                                           ? Icons
                                               .check_rounded
                                           : Icons
                                               .search_rounded,
-
                                       color:
                                           primaryGreen,
-
                                       size: 19,
                                     ),
                                   ),
                       ),
                     ),
 
-                    const SizedBox(height: 13),
+                    const SizedBox(
+                      height: 13,
+                    ),
 
                     _fieldLabel(
                       'Farmer Name',
                     ),
 
-                    const SizedBox(height: 6),
+                    const SizedBox(
+                      height: 6,
+                    ),
 
                     Container(
-                      width: double.infinity,
+                      width:
+                          double.infinity,
                       height: 46,
-
                       padding:
                           const EdgeInsets
                               .symmetric(
                         horizontal: 12,
                       ),
-
                       alignment:
                           Alignment.centerLeft,
-
                       decoration:
                           BoxDecoration(
-                        color:
-                            _farmerFound
-                                ? Colors.white
-                                : const Color(
-                                    0xffF2F4F3,
-                                  ),
-
+                        color: _farmerFound
+                            ? Colors.white
+                            : const Color(
+                                0xffF2F4F3,
+                              ),
                         borderRadius:
-                            BorderRadius.circular(
+                            BorderRadius
+                                .circular(
                           10,
                         ),
-
-                        border: Border.all(
+                        border:
+                            Border.all(
                           color:
                               borderColor,
                         ),
                       ),
-
                       child: Text(
                         _farmerFound
                             ? _farmerName
                             : 'Farmer name will appear here',
-
                         style: TextStyle(
                           fontSize: 11,
-
                           fontWeight:
                               _farmerFound
                                   ? FontWeight
                                       .w600
                                   : FontWeight
                                       .w400,
-
                           color:
                               _farmerFound
                                   ? textDark
@@ -500,54 +606,76 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                       ),
                     ),
 
-                    const SizedBox(height: 13),
+                    // =================================================
+                    // DISTRICT
+                    // =================================================
 
-                    _fieldLabel('Date'),
-
-                    const SizedBox(height: 6),
-
-                    InkWell(
-                      onTap: _selectDate,
-
-                      borderRadius:
-                          BorderRadius.circular(
-                        10,
+                    if (_district.isNotEmpty) ...[
+                      const SizedBox(
+                        height: 13,
                       ),
 
-                      child: Container(
-                        height: 46,
+                      _fieldLabel(
+                        'District',
+                      ),
 
+                      const SizedBox(
+                        height: 6,
+                      ),
+
+                      _readOnlyField(
+                        _district,
+                      ),
+                    ],
+
+                    const SizedBox(
+                      height: 13,
+                    ),
+
+                    _fieldLabel(
+                      'Date',
+                    ),
+
+                    const SizedBox(
+                      height: 6,
+                    ),
+
+                    InkWell(
+                      onTap:
+                          _selectDate,
+                      borderRadius:
+                          BorderRadius
+                              .circular(
+                        10,
+                      ),
+                      child:
+                          Container(
+                        height: 46,
                         padding:
                             const EdgeInsets
                                 .symmetric(
                           horizontal: 12,
                         ),
-
                         decoration:
                             _fieldDecoration(),
-
                         child: Row(
                           children: [
                             const Icon(
                               Icons
                                   .calendar_month_outlined,
-
                               size: 17,
-
                               color:
                                   primaryGreen,
                             ),
-
                             const SizedBox(
                               width: 9,
                             ),
-
                             Expanded(
-                              child: Text(
+                              child:
+                                  Text(
                                 _formatDate(
                                   _selectedDate,
                                 ),
-
                                 style:
                                     const TextStyle(
                                   fontSize:
@@ -560,13 +688,10 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                                 ),
                               ),
                             ),
-
                             const Icon(
                               Icons
                                   .keyboard_arrow_down_rounded,
-
                               size: 18,
-
                               color:
                                   textGrey,
                             ),
@@ -575,45 +700,42 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                       ),
                     ),
 
-                    const SizedBox(height: 13),
+                    const SizedBox(
+                      height: 13,
+                    ),
 
                     Row(
                       crossAxisAlignment:
-                          CrossAxisAlignment.start,
-
+                          CrossAxisAlignment
+                              .start,
                       children: [
                         Expanded(
                           child: Column(
                             crossAxisAlignment:
                                 CrossAxisAlignment
                                     .start,
-
                             children: [
                               _fieldLabel(
                                 'Weight (kg)',
                               ),
-
                               const SizedBox(
                                 height: 6,
                               ),
-
                               TextField(
                                 controller:
                                     _grossWeightController,
-
                                 keyboardType:
                                     const TextInputType
                                         .numberWithOptions(
                                   decimal:
                                       true,
                                 ),
-
-                                onChanged: (_) {
+                                onChanged:
+                                    (_) {
                                   setState(
                                     () {},
                                   );
                                 },
-
                                 decoration:
                                     _inputDecoration(
                                   hint:
@@ -624,37 +746,35 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                           ),
                         ),
 
-                        const SizedBox(width: 10),
+                        const SizedBox(
+                          width: 10,
+                        ),
 
                         Expanded(
                           child: Column(
                             crossAxisAlignment:
                                 CrossAxisAlignment
                                     .start,
-
                             children: [
                               _fieldLabel(
                                 'Bag Count',
                               ),
-
                               const SizedBox(
                                 height: 6,
                               ),
-
                               Container(
                                 height: 46,
-
                                 decoration:
                                     _fieldDecoration(),
-
-                                child: Row(
+                                child:
+                                    Row(
                                   mainAxisAlignment:
                                       MainAxisAlignment
                                           .spaceAround,
-
                                   children: [
                                     InkWell(
-                                      onTap: () {
+                                      onTap:
+                                          () {
                                         if (_bagCount >
                                             1) {
                                           setState(
@@ -664,22 +784,18 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                                           );
                                         }
                                       },
-
                                       child:
                                           const Icon(
                                         Icons
                                             .remove_rounded,
-
-                                        size: 18,
-
+                                        size:
+                                            18,
                                         color:
                                             textGrey,
                                       ),
                                     ),
-
                                     Text(
                                       '$_bagCount',
-
                                       style:
                                           const TextStyle(
                                         fontSize:
@@ -691,23 +807,21 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                                             textDark,
                                       ),
                                     ),
-
                                     InkWell(
-                                      onTap: () {
+                                      onTap:
+                                          () {
                                         setState(
                                           () {
                                             _bagCount++;
                                           },
                                         );
                                       },
-
                                       child:
                                           const Icon(
                                         Icons
                                             .add_rounded,
-
-                                        size: 18,
-
+                                        size:
+                                            18,
                                         color:
                                             primaryGreen,
                                       ),
@@ -721,13 +835,17 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                       ],
                     ),
 
-                    const SizedBox(height: 13),
+                    const SizedBox(
+                      height: 13,
+                    ),
 
                     _fieldLabel(
                       'Rate (LKR/kg)',
                     ),
 
-                    const SizedBox(height: 6),
+                    const SizedBox(
+                      height: 6,
+                    ),
 
                     _readOnlyField(
                       _ratePerKg
@@ -736,13 +854,17 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                       ),
                     ),
 
-                    const SizedBox(height: 13),
+                    const SizedBox(
+                      height: 13,
+                    ),
 
                     _fieldLabel(
                       'Bag Deduction',
                     ),
 
-                    const SizedBox(height: 6),
+                    const SizedBox(
+                      height: 6,
+                    ),
 
                     _readOnlyField(
                       '${_bagDeduction.toStringAsFixed(1)} kg',
@@ -750,54 +872,66 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                           '1 kg per bag',
                     ),
 
-                    const SizedBox(height: 13),
+                    const SizedBox(
+                      height: 13,
+                    ),
 
                     _fieldLabel(
                       'Other Deduction (kg)',
                     ),
 
-                    const SizedBox(height: 6),
+                    const SizedBox(
+                      height: 6,
+                    ),
 
                     TextField(
                       controller:
                           _otherDeductionController,
-
                       keyboardType:
                           const TextInputType
                               .numberWithOptions(
                         decimal: true,
                       ),
-
-                      onChanged: (_) {
-                        setState(() {});
+                      onChanged:
+                          (_) {
+                        setState(
+                          () {},
+                        );
                       },
-
                       decoration:
                           _inputDecoration(
                         hint: '0.0',
                       ),
                     ),
 
-                    const SizedBox(height: 13),
+                    const SizedBox(
+                      height: 13,
+                    ),
 
                     _fieldLabel(
                       'Net Weight',
                     ),
 
-                    const SizedBox(height: 6),
+                    const SizedBox(
+                      height: 6,
+                    ),
 
                     _readOnlyField(
                       '${_netWeight.toStringAsFixed(2)} kg',
                       highlight: true,
                     ),
 
-                    const SizedBox(height: 13),
+                    const SizedBox(
+                      height: 13,
+                    ),
 
                     _fieldLabel(
                       'Estimated Value (LKR)',
                     ),
 
-                    const SizedBox(height: 6),
+                    const SizedBox(
+                      height: 6,
+                    ),
 
                     _readOnlyField(
                       _estimatedValue
@@ -807,21 +941,23 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                       highlight: true,
                     ),
 
-                    const SizedBox(height: 13),
+                    const SizedBox(
+                      height: 13,
+                    ),
 
                     _fieldLabel(
                       'Remarks (Optional)',
                     ),
 
-                    const SizedBox(height: 6),
+                    const SizedBox(
+                      height: 6,
+                    ),
 
                     TextField(
                       controller:
                           _remarksController,
-
                       minLines: 2,
                       maxLines: 4,
-
                       decoration:
                           _inputDecoration(
                         hint:
@@ -829,28 +965,26 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                       ),
                     ),
 
-                    const SizedBox(height: 20),
+                    const SizedBox(
+                      height: 20,
+                    ),
 
                     SizedBox(
-                      width: double.infinity,
+                      width:
+                          double.infinity,
                       height: 47,
-
                       child:
                           ElevatedButton(
                         onPressed:
                             _confirmCollection,
-
                         style:
                             ElevatedButton
                                 .styleFrom(
                           backgroundColor:
                               primaryGreen,
-
                           foregroundColor:
                               Colors.white,
-
                           elevation: 0,
-
                           shape:
                               RoundedRectangleBorder(
                             borderRadius:
@@ -860,11 +994,11 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                             ),
                           ),
                         ),
-
-                        child: const Text(
+                        child:
+                            const Text(
                           'Save Collection',
-
-                          style: TextStyle(
+                          style:
+                              TextStyle(
                             fontSize: 11,
                             fontWeight:
                                 FontWeight
@@ -882,6 +1016,10 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
       ),
     );
   }
+
+  // =========================================================
+  // HEADER
+  // =========================================================
 
   Widget _buildHeader() {
     return Container(
@@ -906,17 +1044,20 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
               ),
             ),
           ),
+
           const Expanded(
             child: Text(
               'Search Farmer',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 15,
-                fontWeight: FontWeight.w700,
+                fontWeight:
+                    FontWeight.w700,
                 color: Colors.white,
               ),
             ),
           ),
+
           const SizedBox(
             width: 50,
             height: 56,
@@ -926,19 +1067,27 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
     );
   }
 
+  // =========================================================
+  // FIELD LABEL
+  // =========================================================
+
   Widget _fieldLabel(
     String label,
   ) {
     return Text(
       label,
-
       style: const TextStyle(
         fontSize: 9,
-        fontWeight: FontWeight.w600,
+        fontWeight:
+            FontWeight.w600,
         color: Color(0xff475467),
       ),
     );
   }
+
+  // =========================================================
+  // READ ONLY FIELD
+  // =========================================================
 
   Widget _readOnlyField(
     String value, {
@@ -947,42 +1096,32 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
   }) {
     return Container(
       width: double.infinity,
-
       constraints:
           const BoxConstraints(
         minHeight: 46,
       ),
-
       padding:
           const EdgeInsets.symmetric(
         horizontal: 12,
         vertical: 9,
       ),
-
       decoration:
           _fieldDecoration(),
-
       child: Column(
         crossAxisAlignment:
             CrossAxisAlignment.start,
-
         mainAxisAlignment:
             MainAxisAlignment.center,
-
         children: [
           Text(
             value,
-
             style: TextStyle(
               fontSize: 11.5,
-
               fontWeight:
                   FontWeight.w700,
-
-              color:
-                  highlight
-                      ? primaryGreen
-                      : textDark,
+              color: highlight
+                  ? primaryGreen
+                  : textDark,
             ),
           ),
 
@@ -990,15 +1129,12 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
             const SizedBox(
               height: 2,
             ),
-
             Text(
               subtitle,
-
               style:
                   const TextStyle(
                 fontSize: 8,
-                color:
-                    textGrey,
+                color: textGrey,
               ),
             ),
           ],
@@ -1007,95 +1143,88 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
     );
   }
 
+  // =========================================================
+  // INPUT DECORATION
+  // =========================================================
+
   InputDecoration _inputDecoration({
     required String hint,
     Widget? suffixWidget,
   }) {
     return InputDecoration(
       hintText: hint,
-
-      hintStyle: const TextStyle(
-        color:
-            Color(0xff98A2B3),
+      hintStyle:
+          const TextStyle(
+        color: Color(0xff98A2B3),
         fontSize: 11,
       ),
-
       suffixIcon:
           suffixWidget,
-
       filled: true,
-
-      fillColor:
-          Colors.white,
-
+      fillColor: Colors.white,
       isDense: true,
-
       contentPadding:
           const EdgeInsets.symmetric(
         horizontal: 12,
         vertical: 14,
       ),
-
       border:
           OutlineInputBorder(
         borderRadius:
             BorderRadius.circular(
           10,
         ),
-
         borderSide:
             const BorderSide(
-          color:
-              borderColor,
+          color: borderColor,
         ),
       ),
-
       enabledBorder:
           OutlineInputBorder(
         borderRadius:
             BorderRadius.circular(
           10,
         ),
-
         borderSide:
             const BorderSide(
-          color:
-              borderColor,
+          color: borderColor,
         ),
       ),
-
       focusedBorder:
           OutlineInputBorder(
         borderRadius:
             BorderRadius.circular(
           10,
         ),
-
         borderSide:
             const BorderSide(
-          color:
-              primaryGreen,
+          color: primaryGreen,
           width: 1.2,
         ),
       ),
     );
   }
 
+  // =========================================================
+  // FIELD DECORATION
+  // =========================================================
+
   BoxDecoration _fieldDecoration() {
     return BoxDecoration(
       color: Colors.white,
-
       borderRadius:
           BorderRadius.circular(
         10,
       ),
-
       border: Border.all(
-        color:
-            borderColor,
+        color: borderColor,
       ),
     );
   }
+
+  // =========================================================
+  // DATE FORMAT
+  // =========================================================
 
   String _formatDate(
     DateTime date,
@@ -1118,18 +1247,37 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
     return '${date.day} ${months[date.month - 1]} ${date.year}';
   }
 
+  // =========================================================
+  // API DATE FORMAT
+  // =========================================================
+
   String _formatApiDate(
     DateTime date,
   ) {
     final year =
-        date.year.toString().padLeft(4, '0');
+        date.year.toString().padLeft(
+              4,
+              '0',
+            );
+
     final month =
-        date.month.toString().padLeft(2, '0');
+        date.month.toString().padLeft(
+              2,
+              '0',
+            );
+
     final day =
-        date.day.toString().padLeft(2, '0');
+        date.day.toString().padLeft(
+              2,
+              '0',
+            );
 
     return '$year-$month-$day';
   }
+
+  // =========================================================
+  // CONFIRMATION SHEET
+  // =========================================================
 
   Widget _buildConfirmationSheet() {
     return Container(
@@ -1140,11 +1288,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
         20,
         28,
       ),
-
       decoration:
           const BoxDecoration(
         color: Colors.white,
-
         borderRadius:
             BorderRadius.vertical(
           top: Radius.circular(
@@ -1152,26 +1298,21 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
           ),
         ),
       ),
-
       child: SafeArea(
         top: false,
-
         child: Column(
           mainAxisSize:
               MainAxisSize.min,
-
           children: [
             Container(
               width: 40,
               height: 4,
-
               decoration:
                   BoxDecoration(
                 color:
                     const Color(
                   0xffD0D5DD,
                 ),
-
                 borderRadius:
                     BorderRadius
                         .circular(
@@ -1186,7 +1327,6 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
 
             const Text(
               'Confirm Collection',
-
               style: TextStyle(
                 fontSize: 16,
                 fontWeight:
@@ -1207,6 +1347,26 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
             const SizedBox(
               height: 10,
             ),
+
+            _summaryRow(
+              'Farmer ID',
+              _farmerIdController
+                  .text,
+            ),
+
+            const SizedBox(
+              height: 10,
+            ),
+
+            if (_district.isNotEmpty) ...[
+              _summaryRow(
+                'District',
+                _district,
+              ),
+              const SizedBox(
+                height: 10,
+              ),
+            ],
 
             _summaryRow(
               'Date',
@@ -1294,26 +1454,22 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                         context,
                       );
                     },
-
                     style:
                         OutlinedButton
                             .styleFrom(
                       foregroundColor:
                           primaryGreen,
-
                       side:
                           const BorderSide(
                         color:
                             primaryGreen,
                       ),
-
                       minimumSize:
                           const Size
                               .fromHeight(
                         46,
                       ),
                     ),
-
                     child:
                         const Text(
                       'Cancel',
@@ -1327,32 +1483,26 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
 
                 Expanded(
                   flex: 2,
-
                   child:
                       ElevatedButton(
                     onPressed:
                         _isSavingCollection
                             ? null
                             : _saveCollection,
-
                     style:
                         ElevatedButton
                             .styleFrom(
                       backgroundColor:
                           primaryGreen,
-
                       foregroundColor:
                           Colors.white,
-
                       elevation: 0,
-
                       minimumSize:
                           const Size
                               .fromHeight(
                         46,
                       ),
                     ),
-
                     child:
                         _isSavingCollection
                             ? const SizedBox(
@@ -1360,8 +1510,10 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                                 height: 17,
                                 child:
                                     CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
+                                  strokeWidth:
+                                      2,
+                                  color:
+                                      Colors.white,
                                 ),
                               )
                             : const Text(
@@ -1377,6 +1529,10 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
     );
   }
 
+  // =========================================================
+  // SUMMARY ROW
+  // =========================================================
+
   Widget _summaryRow(
     String label,
     String value, {
@@ -1387,29 +1543,25 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
         Expanded(
           child: Text(
             label,
-
             style:
                 const TextStyle(
               fontSize: 10,
-              color:
-                  textGrey,
+              color: textGrey,
             ),
           ),
         ),
 
         Text(
           value,
-
+          textAlign:
+              TextAlign.right,
           style: TextStyle(
             fontSize: 11,
-
             fontWeight:
                 FontWeight.w700,
-
-            color:
-                highlight
-                    ? primaryGreen
-                    : textDark,
+            color: highlight
+                ? primaryGreen
+                : textDark,
           ),
         ),
       ],
@@ -1424,7 +1576,8 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
 // Collector can type only numbers after FRM.
 // ===========================================================
 
-class _FarmerIdFormatter extends TextInputFormatter {
+class _FarmerIdFormatter
+    extends TextInputFormatter {
   const _FarmerIdFormatter();
 
   @override
@@ -1434,25 +1587,34 @@ class _FarmerIdFormatter extends TextInputFormatter {
   ) {
     const prefix = 'FRM';
 
-    String digits = newValue.text;
+    String digits =
+        newValue.text;
 
-    if (digits.toUpperCase().startsWith(prefix)) {
-      digits = digits.substring(prefix.length);
+    if (digits
+        .toUpperCase()
+        .startsWith(prefix)) {
+      digits =
+          digits.substring(
+        prefix.length,
+      );
     }
 
-    digits = digits.replaceAll(
+    digits =
+        digits.replaceAll(
       RegExp(r'[^0-9]'),
       '',
     );
 
-    final updatedText = '$prefix$digits';
+    final updatedText =
+        '$prefix$digits';
 
     return TextEditingValue(
       text: updatedText,
-      selection: TextSelection.collapsed(
-        offset: updatedText.length,
+      selection:
+          TextSelection.collapsed(
+        offset:
+            updatedText.length,
       ),
     );
   }
 }
-

@@ -23,7 +23,7 @@ class CollectorAuthService {
   }
 
   // =========================================================
-  // COLLECTOR LOGIN
+  // LOGIN
   // =========================================================
 
   static Future<Map<String, dynamic>> loginWithPassword({
@@ -35,26 +35,37 @@ class CollectorAuthService {
         '$baseUrl/api/collector-auth/login',
       );
 
-      debugPrint('COLLECTOR LOGIN URL: $url');
+      debugPrint('======================================');
+      debugPrint('COLLECTOR LOGIN');
+      debugPrint('URL: $url');
+      debugPrint('PHONE: $phoneNumber');
 
       final response = await http.post(
         url,
         headers: {
           'Content-Type': 'application/json',
+          'Accept': 'application/json',
         },
         body: jsonEncode({
-          'phone_number': phoneNumber,
+          'phone_number': phoneNumber.trim(),
           'password': password,
         }),
       );
 
       debugPrint(
-        'COLLECTOR LOGIN STATUS: ${response.statusCode}',
+        'STATUS: ${response.statusCode}',
       );
 
       debugPrint(
-        'COLLECTOR LOGIN BODY: ${response.body}',
+        'BODY: ${response.body}',
       );
+
+      if (response.body.isEmpty) {
+        return {
+          'success': false,
+          'message': 'Empty response from server.',
+        };
+      }
 
       final decoded = jsonDecode(response.body);
 
@@ -62,7 +73,14 @@ class CollectorAuthService {
         return decoded;
       }
 
-      return Map<String, dynamic>.from(decoded as Map);
+      if (decoded is Map) {
+        return Map<String, dynamic>.from(decoded);
+      }
+
+      return {
+        'success': false,
+        'message': 'Invalid server response.',
+      };
     } catch (error) {
       debugPrint(
         'COLLECTOR LOGIN ERROR: $error',
@@ -70,7 +88,9 @@ class CollectorAuthService {
 
       return {
         'success': false,
-        'message': 'Unable to connect to the server.',
+        'message':
+            'Unable to connect to the server.',
+        'error': error.toString(),
       };
     }
   }
@@ -101,6 +121,7 @@ class CollectorAuthService {
         ),
         headers: {
           'Content-Type': 'application/json',
+          'Accept': 'application/json',
           'Authorization': 'Bearer $token',
         },
         body: jsonEncode({
@@ -123,7 +144,14 @@ class CollectorAuthService {
         return decoded;
       }
 
-      return Map<String, dynamic>.from(decoded as Map);
+      if (decoded is Map) {
+        return Map<String, dynamic>.from(decoded);
+      }
+
+      return {
+        'success': false,
+        'message': 'Invalid server response.',
+      };
     } catch (error) {
       debugPrint(
         'CHANGE PASSWORD ERROR: $error',
@@ -131,7 +159,9 @@ class CollectorAuthService {
 
       return {
         'success': false,
-        'message': 'Unable to connect to the server.',
+        'message':
+            'Unable to connect to the server.',
+        'error': error.toString(),
       };
     }
   }

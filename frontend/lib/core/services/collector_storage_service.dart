@@ -3,11 +3,11 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class CollectorStorageService {
-  static const String _tokenKey = 'collector_auth_token';
-  static const String _collectorKey = 'collector_data';
+  static const String tokenKey = 'collector_auth_token';
+  static const String collectorKey = 'collector_data';
 
   // =========================================================
-  // SAVE COLLECTOR SESSION
+  // SAVE SESSION
   // =========================================================
 
   static Future<void> saveSession({
@@ -17,24 +17,24 @@ class CollectorStorageService {
     final prefs = await SharedPreferences.getInstance();
 
     await prefs.setString(
-      _tokenKey,
-      token,
+      tokenKey,
+      token.trim(),
     );
 
     await prefs.setString(
-      _collectorKey,
+      collectorKey,
       jsonEncode(collector),
     );
   }
 
   // =========================================================
-  // GET COLLECTOR TOKEN
+  // GET TOKEN
   // =========================================================
 
   static Future<String?> getToken() async {
     final prefs = await SharedPreferences.getInstance();
 
-    final token = prefs.getString(_tokenKey);
+    final token = prefs.getString(tokenKey);
 
     if (token == null || token.trim().isEmpty) {
       return null;
@@ -44,13 +44,13 @@ class CollectorStorageService {
   }
 
   // =========================================================
-  // GET COLLECTOR DATA
+  // GET COLLECTOR
   // =========================================================
 
   static Future<Map<String, dynamic>?> getCollector() async {
     final prefs = await SharedPreferences.getInstance();
 
-    final value = prefs.getString(_collectorKey);
+    final value = prefs.getString(collectorKey);
 
     if (value == null || value.isEmpty) {
       return null;
@@ -63,7 +63,11 @@ class CollectorStorageService {
         return decoded;
       }
 
-      return Map<String, dynamic>.from(decoded as Map);
+      if (decoded is Map) {
+        return Map<String, dynamic>.from(decoded);
+      }
+
+      return null;
     } catch (_) {
       return null;
     }
@@ -79,7 +83,7 @@ class CollectorStorageService {
     final prefs = await SharedPreferences.getInstance();
 
     await prefs.setString(
-      _collectorKey,
+      collectorKey,
       jsonEncode(collector),
     );
   }
@@ -95,13 +99,13 @@ class CollectorStorageService {
   }
 
   // =========================================================
-  // LOGOUT
+  // CLEAR SESSION
   // =========================================================
 
   static Future<void> clearSession() async {
     final prefs = await SharedPreferences.getInstance();
 
-    await prefs.remove(_tokenKey);
-    await prefs.remove(_collectorKey);
+    await prefs.remove(tokenKey);
+    await prefs.remove(collectorKey);
   }
 }
