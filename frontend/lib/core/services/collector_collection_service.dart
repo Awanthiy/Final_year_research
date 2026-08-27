@@ -11,40 +11,65 @@ class CollectorCollectionService {
   // =========================================================
 
   static String get baseUrl {
+    // Flutter Web
     if (kIsWeb) {
       return 'http://localhost:5000';
     }
 
+    // Android Emulator
     if (defaultTargetPlatform == TargetPlatform.android) {
       return 'http://10.0.2.2:5000';
     }
 
+    // Windows / iOS Simulator / Other
     return 'http://localhost:5000';
   }
 
   // =========================================================
-  // GET TOKEN
+  // GET SAVED COLLECTOR AUTH TOKEN
+  // =========================================================
+  //
+  // IMPORTANT:
+  // CollectorStorageService is the ONLY place responsible
+  // for storing and reading the collector authentication token.
+  //
+  // Token key:
+  // collector_auth_token
+  //
+  // This prevents the old:
+  // "Authentication token required"
+  // problem caused by looking for different token keys.
   // =========================================================
 
   static Future<String?> getToken() async {
-    final token =
-        await CollectorStorageService.getToken();
+    try {
+      final token =
+          await CollectorStorageService.getToken();
 
-    debugPrint(
-      'COLLECTION TOKEN EXISTS: ${token != null && token.isNotEmpty}',
-    );
+      if (token == null || token.trim().isEmpty) {
+        debugPrint(
+          'COLLECTION AUTH: No collector token found.',
+        );
 
-    if (token != null && token.isNotEmpty) {
+        return null;
+      }
+
       debugPrint(
-        'COLLECTION TOKEN LENGTH: ${token.length}',
+        'COLLECTION AUTH: Collector token found.',
       );
-    }
 
-    return token;
+      return token.trim();
+    } catch (error) {
+      debugPrint(
+        'COLLECTION AUTH TOKEN ERROR: $error',
+      );
+
+      return null;
+    }
   }
 
   // =========================================================
-  // HEADERS
+  // GET AUTHENTICATED HEADERS
   // =========================================================
 
   static Future<Map<String, String>> getHeaders() async {
@@ -58,18 +83,22 @@ class CollectorCollectionService {
     if (token != null && token.isNotEmpty) {
       headers['Authorization'] =
           'Bearer $token';
-    }
 
-    debugPrint(
-      'COLLECTION AUTH HEADER EXISTS: '
-      '${headers.containsKey('Authorization')}',
-    );
+      debugPrint(
+        'COLLECTION AUTH HEADER: Bearer token attached.',
+      );
+    } else {
+      debugPrint(
+        'COLLECTION AUTH HEADER: No token attached.',
+      );
+    }
 
     return headers;
   }
 
   // =========================================================
   // FIND FARMER
+  //
   // GET /api/collections/farmers/:farmerId
   // =========================================================
 
@@ -80,7 +109,11 @@ class CollectorCollectionService {
       final id =
           farmerId.trim().toUpperCase();
 
-      if (id.isEmpty) {
+      // -------------------------------------------------------
+      // VALIDATION
+      // -------------------------------------------------------
+
+      if (id.isEmpty || id == 'FRM') {
         return {
           'success': false,
           'message':
@@ -88,11 +121,29 @@ class CollectorCollectionService {
         };
       }
 
-      final response = await http.get(
-        Uri.parse(
-          '$baseUrl/api/collections/farmers/$id',
-        ),
-        headers: await getHeaders(),
+      // -------------------------------------------------------
+      // GET HEADERS
+      // -------------------------------------------------------
+
+      final headers =
+          await getHeaders();
+
+      // -------------------------------------------------------
+      // REQUEST
+      // -------------------------------------------------------
+
+      final url = Uri.parse(
+        '$baseUrl/api/collections/farmers/$id',
+      );
+
+      debugPrint(
+        'FIND FARMER URL: $url',
+      );
+
+      final response =
+          await http.get(
+        url,
+        headers: headers,
       );
 
       debugPrint(
@@ -103,7 +154,26 @@ class CollectorCollectionService {
         'FIND FARMER BODY: ${response.body}',
       );
 
-      return _decodeResponse(response);
+      // -------------------------------------------------------
+      // HANDLE 401
+      // -------------------------------------------------------
+
+      if (response.statusCode == 401) {
+        return {
+          'success': false,
+          'message':
+              'Authentication expired. Please login again.',
+          'statusCode': 401,
+        };
+      }
+
+      // -------------------------------------------------------
+      // RESPONSE
+      // -------------------------------------------------------
+
+      return _decodeResponse(
+        response,
+      );
     } catch (error) {
       debugPrint(
         'FIND FARMER ERROR: $error',
@@ -120,21 +190,24 @@ class CollectorCollectionService {
 
   // =========================================================
   // GET MY COLLECTIONS
+  //
   // GET /api/collections/my
   // =========================================================
 
   static Future<Map<String, dynamic>>
       getMyCollections() async {
     try {
-      final token = await getToken();
+      // -------------------------------------------------------
+      // CHECK TOKEN FIRST
+      // -------------------------------------------------------
 
-      // -----------------------------------------------------
-      // NO TOKEN
-      // -----------------------------------------------------
+      final token =
+          await getToken();
 
-      if (token == null || token.isEmpty) {
+      if (token == null ||
+          token.isEmpty) {
         debugPrint(
-          'GET MY COLLECTIONS: NO TOKEN FOUND',
+          'GET MY COLLECTIONS: No authentication token.',
         );
 
         return {
@@ -145,27 +218,23 @@ class CollectorCollectionService {
         };
       }
 
+      // -------------------------------------------------------
+      // GET HEADERS
+      // -------------------------------------------------------
+
+      final headers =
+          await getHeaders();
+
+      // -------------------------------------------------------
+      // REQUEST
+      // -------------------------------------------------------
+
       final url = Uri.parse(
         '$baseUrl/api/collections/my',
       );
 
       debugPrint(
-        '======================================',
-      );
-
-      debugPrint(
-        'GET MY COLLECTIONS',
-      );
-
-      debugPrint(
-        'URL: $url',
-      );
-
-      final headers =
-          await getHeaders();
-
-      debugPrint(
-        'AUTH HEADER: ${headers.containsKey('Authorization')}',
+        'GET MY COLLECTIONS URL: $url',
       );
 
       final response =
@@ -175,22 +244,18 @@ class CollectorCollectionService {
       );
 
       debugPrint(
-        'STATUS: ${response.statusCode}',
+        'GET MY COLLECTIONS STATUS: ${response.statusCode}',
       );
 
       debugPrint(
-        'BODY: ${response.body}',
+        'GET MY COLLECTIONS BODY: ${response.body}',
       );
 
-      // -----------------------------------------------------
-      // TOKEN INVALID / EXPIRED
-      // -----------------------------------------------------
+      // -------------------------------------------------------
+      // HANDLE UNAUTHORIZED
+      // -------------------------------------------------------
 
       if (response.statusCode == 401) {
-        debugPrint(
-          'TOKEN REJECTED BY SERVER',
-        );
-
         return {
           'success': false,
           'message':
@@ -199,7 +264,13 @@ class CollectorCollectionService {
         };
       }
 
-      return _decodeResponse(response);
+      // -------------------------------------------------------
+      // RESPONSE
+      // -------------------------------------------------------
+
+      return _decodeResponse(
+        response,
+      );
     } catch (error) {
       debugPrint(
         'GET MY COLLECTIONS ERROR: $error',
@@ -216,6 +287,7 @@ class CollectorCollectionService {
 
   // =========================================================
   // CREATE COLLECTION
+  //
   // POST /api/collections
   // =========================================================
 
@@ -232,13 +304,19 @@ class CollectorCollectionService {
     String? remarks,
   }) async {
     try {
-      final token = await getToken();
+      // -------------------------------------------------------
+      // CHECK TOKEN
+      // -------------------------------------------------------
 
-      // -----------------------------------------------------
-      // NO TOKEN
-      // -----------------------------------------------------
+      final token =
+          await getToken();
 
-      if (token == null || token.isEmpty) {
+      if (token == null ||
+          token.isEmpty) {
+        debugPrint(
+          'CREATE COLLECTION: No authentication token.',
+        );
+
         return {
           'success': false,
           'message':
@@ -247,54 +325,65 @@ class CollectorCollectionService {
         };
       }
 
+      // -------------------------------------------------------
+      // REQUEST BODY
+      // -------------------------------------------------------
+
       final body = {
         'farmer_id':
             farmerId.trim(),
+
         'route_id':
             routeId,
+
         'collection_date':
             collectionDate,
+
         'gross_weight':
             grossWeight,
+
         'bag_count':
             bagCount,
+
         'bag_deduction':
             bagDeduction ?? 0.0,
+
         'other_deduction':
             otherDeduction ?? 0.0,
+
         'rate':
             rate,
+
         'remarks':
             remarks ?? '',
       };
+
+      // -------------------------------------------------------
+      // HEADERS
+      // -------------------------------------------------------
+
+      final headers =
+          await getHeaders();
+
+      // -------------------------------------------------------
+      // URL
+      // -------------------------------------------------------
 
       final url = Uri.parse(
         '$baseUrl/api/collections',
       );
 
-      final headers =
-          await getHeaders();
-
       debugPrint(
-        '======================================',
+        'CREATE COLLECTION URL: $url',
       );
 
       debugPrint(
-        'CREATE COLLECTION',
+        'CREATE COLLECTION BODY: ${jsonEncode(body)}',
       );
 
-      debugPrint(
-        'URL: $url',
-      );
-
-      debugPrint(
-        'AUTH HEADER EXISTS: '
-        '${headers.containsKey('Authorization')}',
-      );
-
-      debugPrint(
-        'BODY: ${jsonEncode(body)}',
-      );
+      // -------------------------------------------------------
+      // REQUEST
+      // -------------------------------------------------------
 
       final response =
           await http.post(
@@ -304,12 +393,16 @@ class CollectorCollectionService {
       );
 
       debugPrint(
-        'STATUS: ${response.statusCode}',
+        'CREATE COLLECTION STATUS: ${response.statusCode}',
       );
 
       debugPrint(
-        'BODY: ${response.body}',
+        'CREATE COLLECTION RESPONSE: ${response.body}',
       );
+
+      // -------------------------------------------------------
+      // HANDLE 401
+      // -------------------------------------------------------
 
       if (response.statusCode == 401) {
         return {
@@ -320,7 +413,13 @@ class CollectorCollectionService {
         };
       }
 
-      return _decodeResponse(response);
+      // -------------------------------------------------------
+      // RESPONSE
+      // -------------------------------------------------------
+
+      return _decodeResponse(
+        response,
+      );
     } catch (error) {
       debugPrint(
         'CREATE COLLECTION ERROR: $error',
@@ -343,7 +442,11 @@ class CollectorCollectionService {
     http.Response response,
   ) {
     try {
-      if (response.body.isEmpty) {
+      // -------------------------------------------------------
+      // EMPTY RESPONSE
+      // -------------------------------------------------------
+
+      if (response.body.trim().isEmpty) {
         return {
           'success': false,
           'message':
@@ -353,18 +456,35 @@ class CollectorCollectionService {
         };
       }
 
+      // -------------------------------------------------------
+      // JSON DECODE
+      // -------------------------------------------------------
+
       final decoded =
           jsonDecode(response.body);
 
-      if (decoded is Map<String, dynamic>) {
+      // -------------------------------------------------------
+      // MAP<String, dynamic>
+      // -------------------------------------------------------
+
+      if (decoded
+          is Map<String, dynamic>) {
         return decoded;
       }
+
+      // -------------------------------------------------------
+      // GENERIC MAP
+      // -------------------------------------------------------
 
       if (decoded is Map) {
         return Map<String, dynamic>.from(
           decoded,
         );
       }
+
+      // -------------------------------------------------------
+      // INVALID RESPONSE
+      // -------------------------------------------------------
 
       return {
         'success': false,
@@ -374,10 +494,14 @@ class CollectorCollectionService {
             response.statusCode,
       };
     } catch (error) {
+      debugPrint(
+        'RESPONSE DECODE ERROR: $error',
+      );
+
       return {
         'success': false,
         'message':
-            'Server returned an invalid response.',
+            'Invalid server response.',
         'statusCode':
             response.statusCode,
         'rawResponse':

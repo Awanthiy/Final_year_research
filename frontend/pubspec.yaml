@@ -1,5 +1,7 @@
 name: tea_collection_system
+
 description: "A new Flutter project."
+
 publish_to: 'none'
 
 version: 1.0.0+1
@@ -11,19 +13,16 @@ dependencies:
   flutter:
     sdk: flutter
 
-   
-  
-
   cupertino_icons: ^1.0.8
-  http: ^1.2.0
-  shared_preferences: ^2.2.3 
-  image_picker: ^1.1.2  
-  mobile_scanner: 6.0.11   
- 
+  http: ^1.2.2
+  shared_preferences: ^2.2.3
+  image_picker: ^1.1.2
+  mobile_scanner: 6.0.11
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+
   flutter_lints: ^5.0.0
 
 flutter:
@@ -31,6 +30,3 @@ flutter:
 
   assets:
     - assets/images/
-
- 
-  

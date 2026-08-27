@@ -13,11 +13,13 @@ const {
   getPendingCollections,
   approveCollection,
   rejectCollection,
+  syncCollections,
 } =
   require('../controllers/collectionController');
 
 // ==========================================================
 // FIND FARMER
+// GET /api/collections/farmers/:farmerId
 // ==========================================================
 
 router.get(
@@ -28,6 +30,7 @@ router.get(
 
 // ==========================================================
 // COLLECTOR - MY COLLECTIONS
+// GET /api/collections/my
 // ==========================================================
 
 router.get(
@@ -38,6 +41,7 @@ router.get(
 
 // ==========================================================
 // CREATE COLLECTION
+// POST /api/collections
 // ==========================================================
 
 router.post(
@@ -47,7 +51,19 @@ router.post(
 );
 
 // ==========================================================
+// COLLECTOR - SYNC OFFLINE COLLECTIONS
+// POST /api/collections/sync
+// ==========================================================
+
+router.post(
+  '/sync',
+  authenticateUser,
+  syncCollections
+);
+
+// ==========================================================
 // ADMIN - ALL COLLECTIONS
+// GET /api/collections/admin/all
 // ==========================================================
 
 router.get(
@@ -57,6 +73,7 @@ router.get(
 
 // ==========================================================
 // ADMIN - PENDING COLLECTIONS
+// GET /api/collections/admin/pending
 // ==========================================================
 
 router.get(
@@ -66,6 +83,7 @@ router.get(
 
 // ==========================================================
 // ADMIN - APPROVE
+// PATCH /api/collections/admin/:id/approve
 // ==========================================================
 
 router.patch(
@@ -75,6 +93,7 @@ router.patch(
 
 // ==========================================================
 // ADMIN - REJECT
+// PATCH /api/collections/admin/:id/reject
 // ==========================================================
 
 router.patch(

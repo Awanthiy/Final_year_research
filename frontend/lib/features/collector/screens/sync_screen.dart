@@ -1,157 +1,629 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 
-class SyncScreen extends StatelessWidget {
-  const SyncScreen({super.key});
+import '../../../core/services/collector_storage_service.dart';
 
-  static const Color primaryGreen = Color(0xff0B6B2D);
-  static const Color backgroundColor = Color(0xffF7F9F7);
-  static const Color textDark = Color(0xff17211C);
-  static const Color textGrey = Color(0xff667085);
-  static const Color borderColor = Color(0xffE3E8E5);
+class SyncScreen extends StatefulWidget {
+  const SyncScreen({
+    super.key,
+  });
 
   @override
-  Widget build(BuildContext context) {
+  State<SyncScreen> createState() =>
+      _SyncScreenState();
+}
+
+class _SyncScreenState
+    extends State<SyncScreen> {
+  // =========================================================
+  // API
+  // =========================================================
+
+  static const String apiBaseUrl =
+      'http://10.0.2.2:5000';
+
+  // If using a real Android phone, replace
+  // 10.0.2.2 with your computer's local IP.
+  //
+  // Example:
+  // http://192.168.1.10:5000
+
+  // =========================================================
+  // COLORS
+  // =========================================================
+
+  static const Color primaryGreen =
+      Color(0xff0B6B2D);
+
+  static const Color backgroundColor =
+      Color(0xffF7F9F7);
+
+  static const Color textDark =
+      Color(0xff17211C);
+
+  static const Color textGrey =
+      Color(0xff667085);
+
+  static const Color borderColor =
+      Color(0xffE3E8E5);
+
+  // =========================================================
+  // STATE
+  // =========================================================
+
+  bool _isSyncing = false;
+
+  int _pendingCount = 0;
+
+  int _syncedToday = 0;
+
+  String _lastSync =
+      'Not synced yet';
+
+  // =========================================================
+  // INIT
+  // =========================================================
+
+  @override
+  void initState() {
+    super.initState();
+
+    _loadSyncData();
+  }
+
+  // =========================================================
+  // LOAD DATA
+  // =========================================================
+
+  Future<void> _loadSyncData() async {
+    final pending =
+        await CollectorStorageService
+            .getPendingCollections();
+
+    if (!mounted) {
+      return;
+    }
+
+    setState(() {
+      _pendingCount =
+          pending.length;
+    });
+  }
+
+  // =========================================================
+  // SYNC NOW
+  // =========================================================
+
+  Future<void> _syncNow() async {
+    if (_isSyncing) {
+      return;
+    }
+
+    final pending =
+        await CollectorStorageService
+            .getPendingCollections();
+
+    // -------------------------------------------------------
+    // NO DATA
+    // -------------------------------------------------------
+
+    if (pending.isEmpty) {
+      if (!mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
+        const SnackBar(
+          content: Text(
+            'There are no pending records to sync.',
+          ),
+        ),
+      );
+
+      return;
+    }
+
+    // -------------------------------------------------------
+    // GET TOKEN
+    // -------------------------------------------------------
+
+    final token =
+        await CollectorStorageService
+            .getToken();
+
+    if (
+      token == null ||
+      token.isEmpty
+    ) {
+      if (!mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Your session has expired. Please login again.',
+          ),
+        ),
+      );
+
+      return;
+    }
+
+    // -------------------------------------------------------
+    // START SYNC
+    // -------------------------------------------------------
+
+    setState(() {
+      _isSyncing = true;
+    });
+
+    try {
+      final response =
+          await http.post(
+        Uri.parse(
+          '$apiBaseUrl/api/collections/sync',
+        ),
+        headers: {
+          'Content-Type':
+              'application/json',
+
+          'Authorization':
+              'Bearer $token',
+        },
+        body: jsonEncode({
+          'collections': pending,
+        }),
+      );
+
+      // -----------------------------------------------------
+      // PARSE RESPONSE
+      // -----------------------------------------------------
+
+      Map<String, dynamic>
+          responseData = {};
+
+      try {
+        final decoded =
+            jsonDecode(
+          response.body,
+        );
+
+        if (decoded
+            is Map<String, dynamic>) {
+          responseData = decoded;
+        }
+      } catch (_) {}
+
+      // -----------------------------------------------------
+      // SUCCESS
+      // -----------------------------------------------------
+
+      if (
+        response.statusCode == 200 &&
+        responseData['success'] == true
+      ) {
+        final synced =
+            responseData['synced'];
+
+        final failed =
+            responseData['failed'];
+
+        final syncedList =
+            synced is List
+                ? synced
+                : [];
+
+        final failedList =
+            failed is List
+                ? failed
+                : [];
+
+        // ---------------------------------------------------
+        // GET LOCAL IDS OF SUCCESSFUL RECORDS
+        // ---------------------------------------------------
+
+        final List<String>
+            syncedLocalIds = [];
+
+        for (
+          final item
+              in syncedList
+        ) {
+          if (
+            item
+                is Map<String, dynamic>
+          ) {
+            final localId =
+                item['local_id'];
+
+            if (
+              localId != null
+            ) {
+              syncedLocalIds.add(
+                localId.toString(),
+              );
+            }
+          }
+        }
+
+        // ---------------------------------------------------
+        // REMOVE SUCCESSFUL LOCAL RECORDS
+        // ---------------------------------------------------
+
+        if (
+          syncedLocalIds.isNotEmpty
+        ) {
+          await CollectorStorageService
+              .removeSyncedCollections(
+            syncedLocalIds,
+          );
+        }
+
+        // ---------------------------------------------------
+        // UPDATE UI
+        // ---------------------------------------------------
+
+        final remaining =
+            await CollectorStorageService
+                .getPendingCollections();
+
+        if (!mounted) {
+          return;
+        }
+
+        setState(() {
+          _pendingCount =
+              remaining.length;
+
+          _syncedToday +=
+              syncedList.length;
+
+          _lastSync =
+              _formatCurrentTime();
+        });
+
+        // ---------------------------------------------------
+        // MESSAGE
+        // ---------------------------------------------------
+
+        if (
+          failedList.isEmpty
+        ) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(
+            SnackBar(
+              content: Text(
+                '${syncedList.length} collection(s) synced successfully.',
+              ),
+            ),
+          );
+        } else {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(
+            SnackBar(
+              content: Text(
+                '${syncedList.length} synced, '
+                '${failedList.length} failed.',
+              ),
+            ),
+          );
+        }
+      } else if (
+        response.statusCode == 401
+      ) {
+        if (!mounted) {
+          return;
+        }
+
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Session expired. Please login again.',
+            ),
+          ),
+        );
+      } else {
+        final message =
+            responseData['message']
+                ?.toString() ??
+            'Sync failed';
+
+        if (!mounted) {
+          return;
+        }
+
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(
+          SnackBar(
+            content: Text(
+              message,
+            ),
+          ),
+        );
+      }
+    } catch (error) {
+      // -----------------------------------------------------
+      // NETWORK ERROR
+      // -----------------------------------------------------
+
+      if (!mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Unable to connect to the server. '
+            'Your records are still saved on this device.',
+          ),
+        ),
+      );
+    } finally {
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _isSyncing = false;
+      });
+    }
+  }
+
+  // =========================================================
+  // CURRENT TIME
+  // =========================================================
+
+  String _formatCurrentTime() {
+    final now =
+        DateTime.now();
+
+    final hour =
+        now.hour == 0
+            ? 12
+            : now.hour > 12
+                ? now.hour - 12
+                : now.hour;
+
+    final minute =
+        now.minute
+            .toString()
+            .padLeft(2, '0');
+
+    final period =
+        now.hour >= 12
+            ? 'PM'
+            : 'AM';
+
+    return 'Today, $hour:$minute $period';
+  }
+
+  // =========================================================
+  // BUILD
+  // =========================================================
+
+  @override
+  Widget build(
+    BuildContext context,
+  ) {
     return Scaffold(
-      backgroundColor: backgroundColor,
+      backgroundColor:
+          backgroundColor,
 
       body: SafeArea(
         child: Column(
           children: [
-            // =========================================================
-            // GREEN HEADER
-            // =========================================================
+            // =================================================
+            // HEADER
+            // =================================================
 
             Container(
               height: 56,
-              width: double.infinity,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                color: primaryGreen,
+              width:
+                  double.infinity,
+              alignment:
+                  Alignment.center,
+              decoration:
+                  const BoxDecoration(
+                color:
+                    primaryGreen,
               ),
-              child: const Text(
+              child:
+                  const Text(
                 'Sync Data',
-                style: TextStyle(
+                style:
+                    TextStyle(
                   fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
+                  fontWeight:
+                      FontWeight.w700,
+                  color:
+                      Colors.white,
                 ),
               ),
             ),
 
-            // =========================================================
+            // =================================================
             // BODY
-            // =========================================================
+            // =================================================
 
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
+              child:
+                  SingleChildScrollView(
+                padding:
+                    const EdgeInsets
+                        .fromLTRB(
                   18,
                   32,
                   18,
                   24,
                 ),
-                child: Column(
+                child:
+                    Column(
                   children: [
-                    // =================================================
-                    // TITLE
-                    // =================================================
+                    const SizedBox(
+                      height: 12,
+                    ),
 
-                    const SizedBox(height: 12),
+                    // =========================================
+                    // TITLE
+                    // =========================================
 
                     const Text(
                       'Sync Your Data',
-                      style: TextStyle(
+                      style:
+                          TextStyle(
                         fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: textDark,
+                        fontWeight:
+                            FontWeight
+                                .w700,
+                        color:
+                            textDark,
                       ),
                     ),
 
-                    const SizedBox(height: 8),
+                    const SizedBox(
+                      height: 8,
+                    ),
 
                     const Padding(
-                      padding: EdgeInsets.symmetric(
+                      padding:
+                          EdgeInsets
+                              .symmetric(
                         horizontal: 25,
                       ),
-                      child: Text(
+                      child:
+                          Text(
                         'Sync your locally saved collection records when an internet connection is available.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
+                        textAlign:
+                            TextAlign
+                                .center,
+                        style:
+                            TextStyle(
                           fontSize: 11,
                           height: 1.5,
-                          color: textGrey,
+                          color:
+                              textGrey,
                         ),
                       ),
                     ),
 
-                    const SizedBox(height: 30),
+                    const SizedBox(
+                      height: 30,
+                    ),
 
-                    // =================================================
+                    // =========================================
                     // STATUS CARDS
-                    // =================================================
+                    // =========================================
 
                     Row(
                       children: [
                         Expanded(
-                          child: _buildStatusCard(
-                            title: 'Pending Records',
-                            value: '3',
+                          child:
+                              _buildStatusCard(
+                            title:
+                                'Pending Records',
+                            value:
+                                _pendingCount
+                                    .toString(),
                           ),
                         ),
 
-                        const SizedBox(width: 12),
+                        const SizedBox(
+                          width: 12,
+                        ),
 
                         Expanded(
-                          child: _buildStatusCard(
-                            title: 'Synced Today',
-                            value: '12',
+                          child:
+                              _buildStatusCard(
+                            title:
+                                'Synced Today',
+                            value:
+                                _syncedToday
+                                    .toString(),
                           ),
                         ),
                       ],
                     ),
 
-                    const SizedBox(height: 12),
+                    const SizedBox(
+                      height: 12,
+                    ),
 
-                    // =================================================
+                    // =========================================
                     // LAST SYNC
-                    // =================================================
+                    // =========================================
 
                     Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
+                      width:
+                          double.infinity,
+                      padding:
+                          const EdgeInsets
+                              .symmetric(
                         horizontal: 14,
                         vertical: 14,
                       ),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: borderColor,
+                      decoration:
+                          BoxDecoration(
+                        color:
+                            Colors.white,
+                        borderRadius:
+                            BorderRadius
+                                .circular(
+                          10,
+                        ),
+                        border:
+                            Border.all(
+                          color:
+                              borderColor,
                         ),
                       ),
-                      child: const Row(
+                      child:
+                          Row(
                         children: [
                           Expanded(
-                            child: Column(
+                            child:
+                                Column(
                               crossAxisAlignment:
-                                  CrossAxisAlignment.start,
+                                  CrossAxisAlignment
+                                      .start,
                               children: [
-                                Text(
+                                const Text(
                                   'Last Sync',
-                                  style: TextStyle(
-                                    fontSize: 9,
-                                    color: textGrey,
+                                  style:
+                                      TextStyle(
+                                    fontSize:
+                                        9,
+                                    color:
+                                        textGrey,
                                   ),
                                 ),
 
-                                SizedBox(height: 4),
+                                const SizedBox(
+                                  height: 4,
+                                ),
 
                                 Text(
-                                  'Today, 10:30 AM',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: textDark,
+                                  _lastSync,
+                                  style:
+                                      const TextStyle(
+                                    fontSize:
+                                        11,
+                                    fontWeight:
+                                        FontWeight
+                                            .w600,
+                                    color:
+                                        textDark,
                                   ),
                                 ),
                               ],
@@ -159,75 +631,141 @@ class SyncScreen extends StatelessWidget {
                           ),
 
                           Text(
-                            'Synced',
-                            style: TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.w700,
-                              color: primaryGreen,
+                            _isSyncing
+                                ? 'Syncing...'
+                                : _pendingCount ==
+                                        0
+                                    ? 'Synced'
+                                    : 'Pending',
+                            style:
+                                TextStyle(
+                              fontSize:
+                                  9,
+                              fontWeight:
+                                  FontWeight
+                                      .w700,
+                              color:
+                                  _pendingCount ==
+                                          0
+                                      ? primaryGreen
+                                      : Colors
+                                          .orange,
                             ),
                           ),
                         ],
                       ),
                     ),
 
-                    const SizedBox(height: 24),
+                    const SizedBox(
+                      height: 24,
+                    ),
 
-                    // =================================================
-                    // SYNC BUTTON - NO ICON
-                    // =================================================
+                    // =========================================
+                    // SYNC BUTTON
+                    // =========================================
 
                     SizedBox(
-                      width: double.infinity,
+                      width:
+                          double.infinity,
                       height: 48,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Sync feature will be connected to the backend later.',
-                              ),
+                      child:
+                          ElevatedButton(
+                        onPressed:
+                            _isSyncing
+                                ? null
+                                : _syncNow,
+                        style:
+                            ElevatedButton
+                                .styleFrom(
+                          backgroundColor:
+                              primaryGreen,
+                          disabledBackgroundColor:
+                              primaryGreen
+                                  .withOpacity(
+                            0.5,
+                          ),
+                          foregroundColor:
+                              Colors.white,
+                          elevation:
+                              0,
+                          shape:
+                              RoundedRectangleBorder(
+                            borderRadius:
+                                BorderRadius
+                                    .circular(
+                              10,
                             ),
-                          );
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: primaryGreen,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
                           ),
                         ),
-                        child: const Text(
-                          'Sync Now',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+                        child:
+                            _isSyncing
+                                ? const SizedBox(
+                                    width:
+                                        18,
+                                    height:
+                                        18,
+                                    child:
+                                        CircularProgressIndicator(
+                                      strokeWidth:
+                                          2,
+                                      color:
+                                          Colors.white,
+                                    ),
+                                  )
+                                : const Text(
+                                    'Sync Now',
+                                    style:
+                                        TextStyle(
+                                      fontSize:
+                                          12,
+                                      fontWeight:
+                                          FontWeight
+                                              .w700,
+                                    ),
+                                  ),
                       ),
                     ),
 
-                    const SizedBox(height: 14),
+                    const SizedBox(
+                      height: 14,
+                    ),
 
-                    // =================================================
+                    // =========================================
                     // INFORMATION
-                    // =================================================
+                    // =========================================
 
                     Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xffEEF7F1),
-                        borderRadius: BorderRadius.circular(9),
+                      width:
+                          double.infinity,
+                      padding:
+                          const EdgeInsets
+                              .all(
+                        12,
                       ),
-                      child: const Text(
-                        'Collection records saved while offline will remain '
-                        'on the device until they are successfully synced.',
-                        textAlign: TextAlign.left,
-                        style: TextStyle(
+                      decoration:
+                          BoxDecoration(
+                        color:
+                            const Color(
+                          0xffEEF7F1,
+                        ),
+                        borderRadius:
+                            BorderRadius
+                                .circular(
+                          9,
+                        ),
+                      ),
+                      child:
+                          const Text(
+                        'Collection records saved while offline will remain on the device until they are successfully synced.',
+                        textAlign:
+                            TextAlign
+                                .left,
+                        style:
+                            TextStyle(
                           fontSize: 9,
                           height: 1.4,
-                          color: textGrey,
+                          color:
+                              textGrey,
                         ),
                       ),
                     ),
@@ -250,36 +788,55 @@ class SyncScreen extends StatelessWidget {
     required String value,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(
+      padding:
+          const EdgeInsets
+              .symmetric(
         vertical: 17,
         horizontal: 12,
       ),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: borderColor,
+      decoration:
+          BoxDecoration(
+        color:
+            Colors.white,
+        borderRadius:
+            BorderRadius.circular(
+          10,
+        ),
+        border:
+            Border.all(
+          color:
+              borderColor,
         ),
       ),
-      child: Column(
+      child:
+          Column(
         children: [
           Text(
             value,
-            style: const TextStyle(
+            style:
+                const TextStyle(
               fontSize: 19,
-              fontWeight: FontWeight.w800,
-              color: primaryGreen,
+              fontWeight:
+                  FontWeight
+                      .w800,
+              color:
+                  primaryGreen,
             ),
           ),
 
-          const SizedBox(height: 5),
+          const SizedBox(
+            height: 5,
+          ),
 
           Text(
             title,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
+            textAlign:
+                TextAlign.center,
+            style:
+                const TextStyle(
               fontSize: 9,
-              color: textGrey,
+              color:
+                  textGrey,
             ),
           ),
         ],
