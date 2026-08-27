@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../../core/services/collection_service.dart';
 
 class NewCollectionScreen extends StatefulWidget {
   const NewCollectionScreen({super.key});
@@ -17,7 +20,7 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
   static const Color borderColor = Color(0xffE7EBE8);
 
   final TextEditingController _farmerIdController =
-      TextEditingController();
+      TextEditingController(text: 'FRM');
 
   final TextEditingController _grossWeightController =
       TextEditingController();
@@ -29,11 +32,14 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
       TextEditingController();
 
   bool _farmerFound = false;
+  bool _isSearchingFarmer = false;
+  bool _isSavingCollection = false;
+
   int _bagCount = 1;
 
   final double _ratePerKg = 116.00;
 
-  String _farmerName = 'Kamal Perera';
+  String _farmerName = '';
 
   DateTime _selectedDate = DateTime.now();
 
@@ -64,8 +70,11 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
   double get _estimatedValue =>
       _netWeight * _ratePerKg;
 
-  void _findFarmer() {
-    if (_farmerIdController.text.trim().isEmpty) {
+  Future<void> _findFarmer() async {
+    final farmerId =
+        _farmerIdController.text.trim().toUpperCase();
+
+    if (farmerId == 'FRM') {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
@@ -73,16 +82,87 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
           ),
         ),
       );
-
       return;
     }
 
-    // TODO: backend farmer search
-
     setState(() {
-      _farmerFound = true;
-      _farmerName = 'Kamal Perera';
+      _isSearchingFarmer = true;
+      _farmerFound = false;
+      _farmerName = '';
     });
+
+    try {
+      final result =
+          await CollectionService.findFarmer(
+        farmerId: farmerId,
+      );
+
+      if (!mounted) return;
+
+      if (result['success'] == true &&
+          result['farmer'] != null) {
+        final farmer =
+            Map<String, dynamic>.from(
+          result['farmer'],
+        );
+
+        setState(() {
+          _farmerFound = true;
+          _farmerName =
+              farmer['full_name']?.toString() ??
+                  'Farmer';
+          _farmerIdController.text =
+              farmer['farmer_id']?.toString() ??
+                  farmerId;
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Farmer found: $_farmerName',
+            ),
+            backgroundColor: primaryGreen,
+          ),
+        );
+      } else {
+        setState(() {
+          _farmerFound = false;
+          _farmerName = '';
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              result['message']?.toString() ??
+                  'Farmer not found.',
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        _farmerFound = false;
+        _farmerName = '';
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Unable to search farmer. Please try again.',
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSearchingFarmer = false;
+        });
+      }
+    }
   }
 
   Future<void> _selectDate() async {
@@ -151,6 +231,99 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
     );
   }
 
+  // =========================================================
+  // SAVE COLLECTION TO BACKEND
+  // =========================================================
+
+  Future<void> _saveCollection() async {
+    if (_isSavingCollection) return;
+
+    setState(() {
+      _isSavingCollection = true;
+    });
+
+    try {
+      final result =
+          await CollectionService.createCollection(
+        farmerId:
+            _farmerIdController.text.trim(),
+        collectionDate:
+            _formatApiDate(_selectedDate),
+        grossWeight:
+            _grossWeight,
+        bagCount:
+            _bagCount,
+        otherDeduction:
+            _otherDeduction,
+      );
+
+      if (!mounted) return;
+
+      if (result['success'] == true) {
+        Navigator.pop(context);
+
+        final collection = result['collection'];
+        final collectionId =
+            collection is Map
+                ? collection['collection_id']?.toString()
+                : null;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              collectionId == null
+                  ? 'Collection saved successfully.'
+                  : 'Collection $collectionId saved successfully.',
+            ),
+            backgroundColor: primaryGreen,
+          ),
+        );
+
+        await Future.delayed(
+          const Duration(milliseconds: 300),
+        );
+
+        if (!mounted) return;
+
+        Navigator.pop(
+          context,
+          true,
+        );
+      } else {
+        Navigator.pop(context);
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              result['message']?.toString() ??
+                  'Unable to save collection.',
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+
+      Navigator.pop(context);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Unable to save collection. Please try again.',
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSavingCollection = false;
+        });
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -187,12 +360,34 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                       controller:
                           _farmerIdController,
 
-                      textCapitalization:
-                          TextCapitalization
-                              .characters,
+                      keyboardType:
+                          TextInputType.number,
 
-                      onSubmitted: (_) =>
-                          _findFarmer(),
+                      inputFormatters: [
+                        const _FarmerIdFormatter(),
+                      ],
+
+                      onTap: () {
+                        _farmerIdController.selection =
+                            TextSelection.collapsed(
+                          offset:
+                              _farmerIdController
+                                  .text.length,
+                        );
+                      },
+
+                      onChanged: (_) {
+                        if (_farmerFound) {
+                          setState(() {
+                            _farmerFound = false;
+                            _farmerName = '';
+                          });
+                        }
+                      },
+
+                      onSubmitted: (_) {
+                        _findFarmer();
+                      },
 
                       decoration:
                           _inputDecoration(
@@ -200,23 +395,42 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                             'Enter Farmer ID',
 
                         suffixWidget:
-                            IconButton(
-                          onPressed:
-                              _findFarmer,
+                            _isSearchingFarmer
+                                ? const Padding(
+                                    padding:
+                                        EdgeInsets.all(
+                                      13,
+                                    ),
+                                    child:
+                                        SizedBox(
+                                      width: 17,
+                                      height: 17,
+                                      child:
+                                          CircularProgressIndicator(
+                                        strokeWidth:
+                                            2,
+                                        color:
+                                            primaryGreen,
+                                      ),
+                                    ),
+                                  )
+                                : IconButton(
+                                    onPressed:
+                                        _findFarmer,
 
-                          icon: Icon(
-                            _farmerFound
-                                ? Icons
-                                    .check_rounded
-                                : Icons
-                                    .search_rounded,
+                                    icon: Icon(
+                                      _farmerFound
+                                          ? Icons
+                                              .check_rounded
+                                          : Icons
+                                              .search_rounded,
 
-                            color:
-                                primaryGreen,
+                                      color:
+                                          primaryGreen,
 
-                            size: 19,
-                          ),
-                        ),
+                                      size: 19,
+                                    ),
+                                  ),
                       ),
                     ),
 
@@ -904,6 +1118,19 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
     return '${date.day} ${months[date.month - 1]} ${date.year}';
   }
 
+  String _formatApiDate(
+    DateTime date,
+  ) {
+    final year =
+        date.year.toString().padLeft(4, '0');
+    final month =
+        date.month.toString().padLeft(2, '0');
+    final day =
+        date.day.toString().padLeft(2, '0');
+
+    return '$year-$month-$day';
+  }
+
   Widget _buildConfirmationSheet() {
     return Container(
       padding:
@@ -1103,23 +1330,10 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
 
                   child:
                       ElevatedButton(
-                    onPressed: () {
-                      Navigator.pop(
-                        context,
-                      );
-
-                      ScaffoldMessenger
-                              .of(context)
-                          .showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Collection saved successfully.',
-                          ),
-                          backgroundColor:
-                              primaryGreen,
-                        ),
-                      );
-                    },
+                    onPressed:
+                        _isSavingCollection
+                            ? null
+                            : _saveCollection,
 
                     style:
                         ElevatedButton
@@ -1140,9 +1354,19 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                     ),
 
                     child:
-                        const Text(
-                      'Confirm & Save',
-                    ),
+                        _isSavingCollection
+                            ? const SizedBox(
+                                width: 17,
+                                height: 17,
+                                child:
+                                    CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text(
+                                'Confirm & Save',
+                              ),
                   ),
                 ),
               ],
@@ -1192,3 +1416,43 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
     );
   }
 }
+
+// ===========================================================
+// FARMER ID INPUT FORMATTER
+//
+// FRM remains inside the same TextField.
+// Collector can type only numbers after FRM.
+// ===========================================================
+
+class _FarmerIdFormatter extends TextInputFormatter {
+  const _FarmerIdFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    const prefix = 'FRM';
+
+    String digits = newValue.text;
+
+    if (digits.toUpperCase().startsWith(prefix)) {
+      digits = digits.substring(prefix.length);
+    }
+
+    digits = digits.replaceAll(
+      RegExp(r'[^0-9]'),
+      '',
+    );
+
+    final updatedText = '$prefix$digits';
+
+    return TextEditingValue(
+      text: updatedText,
+      selection: TextSelection.collapsed(
+        offset: updatedText.length,
+      ),
+    );
+  }
+}
+

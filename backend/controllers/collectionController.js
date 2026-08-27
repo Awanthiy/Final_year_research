@@ -1,72 +1,36 @@
 const pool = require('../config/db');
 
 // ==========================================================
-// CREATE COLLECTION
+// CONSTANTS
 // ==========================================================
 
-exports.createCollection = async (req, res) => {
-  const {
-    farmer_id,
-    collector_id,
-    collection_date,
-    gross_weight,
-    bag_count,
-    other_deduction,
-    rate,
-  } = req.body;
+const RATE_PER_KG = 116.00;
+const BAG_DEDUCTION_PER_BAG = 1.0;
 
-  if (
-    !farmer_id ||
-    !collector_id ||
-    !collection_date ||
-    gross_weight === undefined ||
-    bag_count === undefined ||
-    rate === undefined
-  ) {
+// ==========================================================
+// FIND FARMER FOR LOGGED-IN COLLECTOR
+//
+// GET /api/collections/farmers/:farmerId
+//
+// Collector can only find ACTIVE farmers
+// assigned to the SAME route.
+// ==========================================================
+
+exports.findFarmerForCollector = async (req, res) => {
+  const { farmerId } = req.params;
+
+  const collectorDbId = req.user.id;
+
+  if (!farmerId || !farmerId.trim()) {
     return res.status(400).json({
       success: false,
-      message: 'All required collection fields must be provided',
+      message: 'Farmer ID is required',
     });
   }
 
   try {
     // ======================================================
-    // FIND FARMER
-    // ======================================================
-
-    const [farmerRows] = await pool.query(
-      `
-      SELECT
-        id,
-        farmer_id,
-        full_name,
-        route_id,
-        status
-      FROM farmers
-      WHERE farmer_id = ?
-      LIMIT 1
-      `,
-      [farmer_id]
-    );
-
-    if (farmerRows.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: 'Farmer not found',
-      });
-    }
-
-    const farmer = farmerRows[0];
-
-    if (farmer.status !== 'active') {
-      return res.status(400).json({
-        success: false,
-        message: 'Farmer account is not active',
-      });
-    }
-
-    // ======================================================
-    // FIND COLLECTOR
+    // GET LOGGED-IN COLLECTOR
     // ======================================================
 
     const [collectorRows] = await pool.query(
@@ -75,13 +39,13 @@ exports.createCollection = async (req, res) => {
         id,
         collector_id,
         full_name,
-        route_id,
-        status
+        status,
+        route_id
       FROM collectors
-      WHERE collector_id = ?
+      WHERE id = ?
       LIMIT 1
       `,
-      [collector_id]
+      [collectorDbId]
     );
 
     if (collectorRows.length === 0) {
@@ -93,76 +57,320 @@ exports.createCollection = async (req, res) => {
 
     const collector = collectorRows[0];
 
+    // ======================================================
+    // CHECK COLLECTOR STATUS
+    // ======================================================
+
     if (collector.status !== 'active') {
-      return res.status(400).json({
+      return res.status(403).json({
         success: false,
         message: 'Collector account is not active',
       });
     }
 
     // ======================================================
-    // CHECK FARMER + COLLECTOR SAME ROUTE
+    // CHECK COLLECTOR ROUTE
     // ======================================================
 
-    if (
-      !farmer.route_id ||
-      !collector.route_id ||
-      Number(farmer.route_id) !== Number(collector.route_id)
-    ) {
+    if (!collector.route_id) {
       return res.status(403).json({
         success: false,
         message:
-          'This farmer does not belong to the collector assigned route',
+          'No collection route has been assigned to your account',
       });
     }
 
     // ======================================================
-    // VALIDATE NUMBERS
+    // FIND FARMER
+    //
+    // Farmer must:
+    // - exist
+    // - be active
+    // - belong to same route
     // ======================================================
 
-    const grossWeight = Number(gross_weight);
-    const bags = Number(bag_count);
-    const otherDeduction = Number(other_deduction || 0);
-    const collectionRate = Number(rate);
+    const [farmerRows] = await pool.query(
+      `
+      SELECT
+        f.id,
+        f.farmer_id,
+        f.full_name,
+        f.nic_number,
+        f.phone_number,
+        f.district,
+        f.status,
+        f.route_id,
 
-    if (
-      grossWeight <= 0 ||
-      bags < 0 ||
-      otherDeduction < 0 ||
-      collectionRate <= 0
-    ) {
-      return res.status(400).json({
+        r.route_name,
+        r.collection_center
+
+      FROM farmers f
+
+      LEFT JOIN routes r
+        ON f.route_id = r.id
+
+      WHERE UPPER(f.farmer_id) = UPPER(?)
+        AND f.status = 'active'
+        AND f.route_id = ?
+
+      LIMIT 1
+      `,
+      [
+        farmerId.trim(),
+        collector.route_id,
+      ]
+    );
+
+    if (farmerRows.length === 0) {
+      return res.status(404).json({
         success: false,
-        message: 'Invalid collection values',
+        message:
+          'Farmer not found in your assigned route',
+      });
+    }
+
+    const farmer = farmerRows[0];
+
+    return res.status(200).json({
+      success: true,
+
+      farmer: {
+        id: farmer.id,
+        farmer_id: farmer.farmer_id,
+        full_name: farmer.full_name,
+        nic_number: farmer.nic_number,
+        phone_number: farmer.phone_number,
+        district: farmer.district,
+        status: farmer.status,
+        route_id: farmer.route_id,
+        route_name: farmer.route_name,
+        collection_center:
+          farmer.collection_center,
+      },
+    });
+  } catch (error) {
+    console.error(
+      'Find farmer for collector error:',
+      error
+    );
+
+    return res.status(500).json({
+      success: false,
+      message: 'Server error',
+    });
+  }
+};
+
+// ==========================================================
+// CREATE COLLECTION
+//
+// POST /api/collections
+//
+// Collector is identified using JWT.
+// Backend calculates:
+// - bag deduction
+// - total deduction
+// - net weight
+// - estimated value
+// ==========================================================
+
+exports.createCollection = async (req, res) => {
+  const collectorDbId = req.user.id;
+
+  const {
+    farmer_id,
+    collection_date,
+    gross_weight,
+    bag_count,
+    other_deduction,
+  } = req.body;
+
+  // ========================================================
+  // FARMER ID VALIDATION
+  // ========================================================
+
+  if (!farmer_id || !farmer_id.trim()) {
+    return res.status(400).json({
+      success: false,
+      message: 'Farmer ID is required',
+    });
+  }
+
+  // ========================================================
+  // NUMBER VALIDATION
+  // ========================================================
+
+  const grossWeight =
+    Number(gross_weight);
+
+  const bagCount =
+    Number(bag_count);
+
+  const otherDeduction =
+    other_deduction === undefined ||
+    other_deduction === null ||
+    other_deduction === ''
+      ? 0
+      : Number(other_deduction);
+
+  if (
+    !Number.isFinite(grossWeight) ||
+    grossWeight <= 0
+  ) {
+    return res.status(400).json({
+      success: false,
+      message:
+        'A valid gross weight is required',
+    });
+  }
+
+  if (
+    !Number.isInteger(bagCount) ||
+    bagCount < 1
+  ) {
+    return res.status(400).json({
+      success: false,
+      message:
+        'Bag count must be at least 1',
+    });
+  }
+
+  if (
+    !Number.isFinite(otherDeduction) ||
+    otherDeduction < 0
+  ) {
+    return res.status(400).json({
+      success: false,
+      message:
+        'Other deduction must be 0 or greater',
+    });
+  }
+
+  // ========================================================
+  // DATE
+  // ========================================================
+
+  const collectionDate =
+    collection_date ||
+    new Date().toISOString().slice(0, 10);
+
+  try {
+    // ======================================================
+    // GET LOGGED-IN COLLECTOR
+    // ======================================================
+
+    const [collectorRows] = await pool.query(
+      `
+      SELECT
+        id,
+        collector_id,
+        full_name,
+        status,
+        route_id
+      FROM collectors
+      WHERE id = ?
+      LIMIT 1
+      `,
+      [collectorDbId]
+    );
+
+    if (collectorRows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Collector not found',
+      });
+    }
+
+    const collector =
+      collectorRows[0];
+
+    if (collector.status !== 'active') {
+      return res.status(403).json({
+        success: false,
+        message:
+          'Collector account is not active',
+      });
+    }
+
+    if (!collector.route_id) {
+      return res.status(403).json({
+        success: false,
+        message:
+          'No collection route has been assigned to your account',
       });
     }
 
     // ======================================================
-    // BACKEND CALCULATIONS
-    // 1 KG BAG DEDUCTION PER BAG
+    // FIND FARMER AGAIN
+    //
+    // Even if farmer was searched before,
+    // backend validates route again before saving.
     // ======================================================
 
-    const bagDeduction = bags * 1.0;
+    const [farmerRows] = await pool.query(
+      `
+      SELECT
+        id,
+        farmer_id,
+        full_name,
+        status,
+        route_id
+      FROM farmers
+      WHERE UPPER(farmer_id) = UPPER(?)
+        AND status = 'active'
+        AND route_id = ?
+      LIMIT 1
+      `,
+      [
+        farmer_id.trim(),
+        collector.route_id,
+      ]
+    );
+
+    if (farmerRows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message:
+          'Farmer not found in your assigned route',
+      });
+    }
+
+    const farmer =
+      farmerRows[0];
+
+    // ======================================================
+    // CALCULATIONS
+    // ======================================================
+
+    const bagDeduction =
+      bagCount *
+      BAG_DEDUCTION_PER_BAG;
 
     const totalDeduction =
-      bagDeduction + otherDeduction;
+      bagDeduction +
+      otherDeduction;
 
     const netWeight =
-      grossWeight - totalDeduction;
+      grossWeight -
+      totalDeduction;
 
     if (netWeight <= 0) {
       return res.status(400).json({
         success: false,
         message:
-          'Net weight must be greater than zero',
+          'Net weight must be greater than 0 kg',
       });
     }
 
     const estimatedValue =
-      netWeight * collectionRate;
+      netWeight *
+      RATE_PER_KG;
 
     // ======================================================
     // INSERT COLLECTION
+    //
+    // IMPORTANT:
+    // Matches your existing DB schema exactly.
     // ======================================================
 
     const [result] = await pool.query(
@@ -183,34 +391,40 @@ exports.createCollection = async (req, res) => {
         estimated_value,
         status
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
+      VALUES
+      (
+        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+      )
       `,
       [
         farmer.id,
         collector.id,
-        farmer.route_id,
-        collection_date,
+        collector.route_id,
+        collectionDate,
         grossWeight,
-        bags,
+        bagCount,
         bagDeduction,
         otherDeduction,
         totalDeduction,
         netWeight,
-        collectionRate,
+        RATE_PER_KG,
         estimatedValue,
+        'pending',
       ]
     );
 
     // ======================================================
     // GENERATE COLLECTION ID
-    // Example: COL-20260826-001
+    //
+    // Example:
+    // COL00001
+    // COL00002
     // ======================================================
 
-    const datePart =
-      String(collection_date).replaceAll('-', '');
-
     const collectionId =
-      `COL-${datePart}-${String(result.insertId).padStart(3, '0')}`;
+      `COL${String(
+        result.insertId
+      ).padStart(5, '0')}`;
 
     await pool.query(
       `
@@ -224,38 +438,67 @@ exports.createCollection = async (req, res) => {
       ]
     );
 
+    // ======================================================
+    // SUCCESS RESPONSE
+    // ======================================================
+
     return res.status(201).json({
       success: true,
-      message: 'Collection submitted successfully',
+
+      message:
+        'Collection saved successfully',
 
       collection: {
-        id: result.insertId,
-        collection_id: collectionId,
+        id:
+          result.insertId,
 
-        farmer_id: farmer.farmer_id,
-        farmer_name: farmer.full_name,
+        collection_id:
+          collectionId,
 
-        collector_id: collector.collector_id,
-        collector_name: collector.full_name,
+        farmer_id:
+          farmer.farmer_id,
 
-        route_id: farmer.route_id,
+        farmer_name:
+          farmer.full_name,
 
-        collection_date,
+        collector_id:
+          collector.collector_id,
 
-        gross_weight: grossWeight,
-        bag_count: bags,
+        collector_name:
+          collector.full_name,
 
-        bag_deduction: bagDeduction,
-        other_deduction: otherDeduction,
-        total_deduction: totalDeduction,
+        route_id:
+          collector.route_id,
 
-        net_weight: netWeight,
+        collection_date:
+          collectionDate,
 
-        rate: collectionRate,
+        gross_weight:
+          grossWeight,
 
-        estimated_value: estimatedValue,
+        bag_count:
+          bagCount,
 
-        status: 'pending',
+        bag_deduction:
+          bagDeduction,
+
+        other_deduction:
+          otherDeduction,
+
+        total_deduction:
+          totalDeduction,
+
+        net_weight:
+          netWeight,
+
+        rate:
+          RATE_PER_KG,
+
+        estimated_value:
+          estimatedValue,
+
+        status:
+          'pending',
       },
     });
   } catch (error) {
@@ -272,7 +515,85 @@ exports.createCollection = async (req, res) => {
 };
 
 // ==========================================================
+// GET LOGGED-IN COLLECTOR'S COLLECTIONS
+//
+// GET /api/collections/my
+// ==========================================================
+
+exports.getMyCollections = async (req, res) => {
+  const collectorDbId =
+    req.user.id;
+
+  try {
+    const [rows] = await pool.query(
+      `
+      SELECT
+        col.id,
+        col.collection_id,
+        col.collection_date,
+
+        col.gross_weight,
+        col.bag_count,
+        col.bag_deduction,
+        col.other_deduction,
+        col.total_deduction,
+        col.net_weight,
+        col.rate,
+        col.estimated_value,
+        col.status,
+        col.created_at,
+        col.updated_at,
+
+        f.farmer_id,
+        f.full_name AS farmer_name,
+
+        r.route_name,
+        r.collection_center
+
+      FROM collections col
+
+      INNER JOIN farmers f
+        ON col.farmer_id = f.id
+
+      LEFT JOIN routes r
+        ON col.route_id = r.id
+
+      WHERE col.collector_id = ?
+
+      ORDER BY
+        col.collection_date DESC,
+        col.id DESC
+      `,
+      [collectorDbId]
+    );
+
+    return res.status(200).json({
+      success: true,
+
+      count:
+        rows.length,
+
+      collections:
+        rows,
+    });
+  } catch (error) {
+    console.error(
+      'Get collector collections error:',
+      error
+    );
+
+    return res.status(500).json({
+      success: false,
+      message:
+        'Server error',
+    });
+  }
+};
+
+// ==========================================================
 // GET ALL COLLECTIONS - ADMIN
+//
+// GET /api/collections/admin/all
 // ==========================================================
 
 exports.getAllCollections = async (req, res) => {
@@ -294,6 +615,7 @@ exports.getAllCollections = async (req, res) => {
         col.estimated_value,
         col.status,
         col.created_at,
+        col.updated_at,
 
         f.farmer_id,
         f.full_name AS farmer_name,
@@ -301,7 +623,8 @@ exports.getAllCollections = async (req, res) => {
         c.collector_id,
         c.full_name AS collector_name,
 
-        r.route_name
+        r.route_name,
+        r.collection_center
 
       FROM collections col
 
@@ -314,24 +637,31 @@ exports.getAllCollections = async (req, res) => {
       LEFT JOIN routes r
         ON col.route_id = r.id
 
-      ORDER BY col.id DESC
+      ORDER BY
+        col.collection_date DESC,
+        col.id DESC
       `
     );
 
     return res.status(200).json({
       success: true,
-      count: rows.length,
-      collections: rows,
+
+      count:
+        rows.length,
+
+      collections:
+        rows,
     });
   } catch (error) {
     console.error(
-      'Get collections error:',
+      'Get all collections error:',
       error
     );
 
     return res.status(500).json({
       success: false,
-      message: 'Server error',
+      message:
+        'Server error',
     });
   }
 };

@@ -2,20 +2,54 @@ const express = require('express');
 
 const router = express.Router();
 
-const {
-  createCollection,
-  getAllCollections,
-} = require('../controllers/collectionController');
+const authenticateUser =
+  require('../middleware/authMiddleware');
 
-// Create collection from collector app
+const {
+  findFarmerForCollector,
+  createCollection,
+  getMyCollections,
+  getAllCollections,
+} = require(
+  '../controllers/collectionController'
+);
+
+// ==========================================================
+// FIND FARMER FOR COLLECTOR
+// ==========================================================
+
+router.get(
+  '/farmers/:farmerId',
+  authenticateUser,
+  findFarmerForCollector
+);
+
+// ==========================================================
+// LOGGED-IN COLLECTOR COLLECTIONS
+// ==========================================================
+
+router.get(
+  '/my',
+  authenticateUser,
+  getMyCollections
+);
+
+// ==========================================================
+// CREATE COLLECTION
+// ==========================================================
+
 router.post(
   '/',
+  authenticateUser,
   createCollection
 );
 
-// Get all collections for admin
+// ==========================================================
+// ADMIN - GET ALL COLLECTIONS
+// ==========================================================
+
 router.get(
-  '/',
+  '/admin/all',
   getAllCollections
 );
 
