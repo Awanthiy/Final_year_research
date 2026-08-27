@@ -1,506 +1,1083 @@
-import { useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
 import {
-  ArrowLeft,
-  CheckCircle2,
-  XCircle,
-  User,
-  Truck,
-  CalendarDays,
-  Clock3,
-  Scale,
-  Package,
-  MinusCircle,
-  Banknote,
-  FileText,
-  ShieldCheck,
-  AlertTriangle,
+  Eye,
+  RefreshCw,
 } from "lucide-react";
 
-const VerificationDetails = () => {
-  const navigate = useNavigate();
-  const { id } = useParams();
-
-  const [status, setStatus] = useState("Pending");
-  const [showRejectModal, setShowRejectModal] = useState(false);
-  const [rejectReason, setRejectReason] = useState("");
-
-  // Temporary dummy data.
-  // Later this comes from Node.js API using the route ID.
-  const record = {
-    id: id || "COL-2026-0523-045",
-
-    farmer: {
-      id: "FRM00125",
-      name: "Kamal Perera",
-      phone: "+94 77 123 4567",
-      area: "Bogawantalawa",
-    },
-
-    collector: {
-      id: "COL00125",
-      name: "Nimal Silva",
-      route: "Bogawantalawa - Route 02",
-    },
-
-    grossWeight: 26.0,
-    bagCount: 1,
-    bagDeduction: 1.0,
-    otherDeduction: 0.5,
-    netWeight: 24.5,
-
-    rate: 116.0,
-    estimatedValue: 2842.0,
-
-    date: "23 May 2026",
-    time: "08:45 AM",
-
-    remarks: "Good quality tea leaves. No visible quality issues.",
-
-    submittedAt: "23 May 2026, 08:47 AM",
-  };
-
-  const handleVerify = () => {
-    setStatus("Verified");
-
-    // TODO:
-    // PUT /api/verifications/:id
-    // status: Verified
-  };
-
-  const handleReject = () => {
-    if (!rejectReason) return;
-
-    setStatus("Rejected");
-    setShowRejectModal(false);
-
-    // TODO:
-    // PUT /api/verifications/:id
-    // status: Rejected
-    // reason: rejectReason
-  };
-
-  const statusStyle = {
-    Pending: "bg-[#FFF7E8] text-[#B76E00]",
-    Verified: "bg-[#EDF8F0] text-[#0B6B2D]",
-    Rejected: "bg-[#FFF1F0] text-[#D92D20]",
-  };
-
-  return (
-    <div className="w-full">
-      {/* =====================================================
-          TOP HEADER
-      ===================================================== */}
-
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => navigate(-1)}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E7ECE9] bg-white text-[#667085] transition hover:bg-[#F8FAF9] hover:text-[#0B6B2D]"
-          >
-            <ArrowLeft size={17} />
-          </button>
-
-          <div>
-            <div className="flex items-center gap-2">
-               
-              <span
-                className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${statusStyle[status]}`}
-              >
-                {status}
-              </span>
-            </div>
-
-            <p className="mt-1 text-[10px] text-[#667085]">
-              {record.id}
-            </p>
-          </div>
-        </div>
-
-        {status === "Pending" && (
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setShowRejectModal(true)}
-              className="flex items-center gap-2 rounded-xl border border-[#F4C7C3] bg-white px-4 py-2.5 text-[11px] font-semibold text-[#D92D20] transition hover:bg-[#FFF1F0]"
-            >
-              <XCircle size={15} />
-              Reject
-            </button>
-
-            <button
-              type="button"
-              onClick={handleVerify}
-              className="flex items-center gap-2 rounded-xl bg-[#0B6B2D] px-4 py-2.5 text-[11px] font-semibold text-white transition hover:bg-[#095A26]"
-            >
-              <CheckCircle2 size={15} />
-              Verify Collection
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* =====================================================
-          INFORMATION CARDS
-      ===================================================== */}
-
-      <section className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        {/* FARMER */}
-
-        <div className="rounded-2xl border border-[#E7ECE9] bg-white p-5">
-          <div className="mb-4 flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EDF6F0] text-[#0B6B2D]">
-              <User size={18} />
-            </div>
-
-            <div>
-              <h2 className="text-[13px] font-bold text-[#18211D]">
-                Farmer Information
-              </h2>
-
-              <p className="mt-0.5 text-[9px] text-[#667085]">
-                Registered farmer details
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <InfoItem label="Farmer Name" value={record.farmer.name} />
-            <InfoItem label="Farmer ID" value={record.farmer.id} />
-            <InfoItem label="Phone" value={record.farmer.phone} />
-            <InfoItem label="Area" value={record.farmer.area} />
-          </div>
-        </div>
-
-        {/* COLLECTOR */}
-
-        <div className="rounded-2xl border border-[#E7ECE9] bg-white p-5">
-          <div className="mb-4 flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EDF6F0] text-[#0B6B2D]">
-              <Truck size={18} />
-            </div>
-
-            <div>
-              <h2 className="text-[13px] font-bold text-[#18211D]">
-                Collector Information
-              </h2>
-
-              <p className="mt-0.5 text-[9px] text-[#667085]">
-                Submitted by collector
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <InfoItem label="Collector Name" value={record.collector.name} />
-            <InfoItem label="Collector ID" value={record.collector.id} />
-            <InfoItem
-              label="Assigned Route"
-              value={record.collector.route}
-              full
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================
-          COLLECTION DETAILS
-      ===================================================== */}
-
-      <section className="mt-5 rounded-2xl border border-[#E7ECE9] bg-white">
-        <div className="border-b border-[#EEF1EF] px-5 py-4">
-          <h2 className="text-[14px] font-bold text-[#18211D]">
-            Collection Information
-          </h2>
-
-          <p className="mt-1 text-[9px] text-[#667085]">
-            Review the submitted weight and deduction information.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-2 xl:grid-cols-4">
-          <MetricCard
-            icon={Scale}
-            title="Gross Weight"
-            value={`${record.grossWeight.toFixed(1)} kg`}
-          />
-
-          <MetricCard
-            icon={Package}
-            title="Bag Count"
-            value={record.bagCount}
-          />
-
-          <MetricCard
-            icon={MinusCircle}
-            title="Bag Deduction"
-            value={`- ${record.bagDeduction.toFixed(1)} kg`}
-            danger
-          />
-
-          <MetricCard
-            icon={MinusCircle}
-            title="Other Deduction"
-            value={`- ${record.otherDeduction.toFixed(1)} kg`}
-            danger
-          />
-        </div>
-
-        {/* Net Weight */}
-
-        <div className="mx-5 mb-5 rounded-xl border border-[#D7E9DC] bg-[#F4FAF6] p-5">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <p className="text-[10px] font-medium text-[#667085]">
-                Final Net Weight
-              </p>
-
-              <p className="mt-1 text-[26px] font-bold text-[#0B6B2D]">
-                {record.netWeight.toFixed(1)} kg
-              </p>
-            </div>
-
-            <div className="text-right">
-              <p className="text-[9px] text-[#667085]">
-                Calculation
-              </p>
-
-              <p className="mt-1 text-[10px] font-medium text-[#475467]">
-                {record.grossWeight.toFixed(1)} -{" "}
-                {record.bagDeduction.toFixed(1)} -{" "}
-                {record.otherDeduction.toFixed(1)}
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================
-          VALUE + SUBMISSION
-      ===================================================== */}
-
-      <section className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[1fr_1fr]">
-        <div className="rounded-2xl border border-[#E7ECE9] bg-white p-5">
-          <div className="mb-4 flex items-center gap-2">
-            <Banknote size={17} className="text-[#0B6B2D]" />
-
-            <h2 className="text-[13px] font-bold text-[#18211D]">
-              Collection Value
-            </h2>
-          </div>
-
-          <div className="space-y-4">
-            <DetailRow
-              label="Rate per kg"
-              value={`LKR ${record.rate.toFixed(2)}`}
-            />
-
-            <div className="h-px bg-[#EEF1EF]" />
-
-            <DetailRow
-              label="Estimated Value"
-              value={`LKR ${record.estimatedValue.toLocaleString(undefined, {
-                minimumFractionDigits: 2,
-              })}`}
-              highlight
-            />
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-[#E7ECE9] bg-white p-5">
-          <div className="mb-4 flex items-center gap-2">
-            <CalendarDays size={17} className="text-[#0B6B2D]" />
-
-            <h2 className="text-[13px] font-bold text-[#18211D]">
-              Submission Details
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <InfoItem label="Collection Date" value={record.date} />
-            <InfoItem label="Collection Time" value={record.time} />
-
-            <div className="col-span-2">
-              <p className="text-[9px] font-medium uppercase tracking-wide text-[#98A2B3]">
-                Submitted At
-              </p>
-
-              <div className="mt-2 flex items-center gap-2 text-[11px] font-medium text-[#475467]">
-                <Clock3 size={14} className="text-[#0B6B2D]" />
-                {record.submittedAt}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================
-          REMARKS
-      ===================================================== */}
-
-      <section className="mt-5 rounded-2xl border border-[#E7ECE9] bg-white p-5">
-        <div className="flex items-center gap-2">
-          <FileText size={16} className="text-[#0B6B2D]" />
-
-          <h2 className="text-[13px] font-bold text-[#18211D]">
-            Collector Remarks
-          </h2>
-        </div>
-
-        <p className="mt-3 rounded-xl bg-[#F8FAF9] p-4 text-[11px] leading-5 text-[#667085]">
-          {record.remarks}
-        </p>
-      </section>
-
-      {/* =====================================================
-          VERIFICATION NOTE
-      ===================================================== */}
-
-      <section className="mt-5 rounded-2xl border border-[#D8E8DD] bg-[#F7FBF8] p-4">
-        <div className="flex items-start gap-3">
-          <ShieldCheck
-            size={18}
-            className="mt-0.5 shrink-0 text-[#0B6B2D]"
-          />
-
-          <div>
-            <p className="text-[11px] font-semibold text-[#18211D]">
-              Verification Control
-            </p>
-
-            <p className="mt-1 max-w-4xl text-[10px] leading-5 text-[#667085]">
-              Once a collection is verified, it becomes a controlled record.
-              Any later correction should be handled through an authorised
-              correction process rather than directly editing the verified
-              collection.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================
-          REJECT MODAL
-      ===================================================== */}
-
-      {showRejectModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/35 p-4 backdrop-blur-[2px]">
-          <div className="w-full max-w-[430px] rounded-2xl bg-white p-6 shadow-2xl">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#FFF1F0] text-[#D92D20]">
-              <AlertTriangle size={20} />
-            </div>
-
-            <h2 className="mt-4 text-[16px] font-bold text-[#18211D]">
-              Reject Collection
-            </h2>
-
-            <p className="mt-1 text-[10px] leading-5 text-[#667085]">
-              Select the reason why this collection cannot be verified.
-            </p>
-
-            <select
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
-              className="mt-5 h-11 w-full rounded-xl border border-[#E7ECE9] bg-white px-3 text-[11px] text-[#475467] outline-none focus:border-[#0B6B2D]"
-            >
-              <option value="">Select reason</option>
-              <option value="Incorrect weight">Incorrect weight</option>
-              <option value="Incorrect deduction">Incorrect deduction</option>
-              <option value="Invalid farmer">Invalid farmer</option>
-              <option value="Duplicate collection">
-                Duplicate collection
-              </option>
-              <option value="Incomplete information">
-                Incomplete information
-              </option>
-              <option value="Other">Other</option>
-            </select>
-
-            <div className="mt-6 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowRejectModal(false);
-                  setRejectReason("");
-                }}
-                className="rounded-xl border border-[#E7ECE9] bg-white px-4 py-2.5 text-[11px] font-semibold text-[#475467] hover:bg-[#F8FAF9]"
-              >
-                Cancel
-              </button>
-
-              <button
-                type="button"
-                disabled={!rejectReason}
-                onClick={handleReject}
-                className="rounded-xl bg-[#D92D20] px-4 py-2.5 text-[11px] font-semibold text-white transition hover:bg-[#B42318] disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Reject Collection
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+import {
+  useEffect,
+  useState,
+} from "react";
+
+// ==========================================================
+// API
+// ==========================================================
+
+const API_BASE_URL =
+  "http://localhost:5000";
+
+// ==========================================================
+// HELPERS
+// ==========================================================
+
+const formatDate = (date) => {
+  if (!date) {
+    return "-";
+  }
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "-";
+  }
+
+  return parsedDate.toLocaleDateString(
+    "en-GB",
+    {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }
   );
 };
 
-const InfoItem = ({ label, value, full = false }) => (
-  <div className={full ? "col-span-2" : ""}>
-    <p className="text-[9px] font-medium uppercase tracking-wide text-[#98A2B3]">
-      {label}
-    </p>
 
-    <p className="mt-1.5 text-[11px] font-semibold text-[#18211D]">
-      {value}
-    </p>
-  </div>
-);
+const formatMoney = (value) => {
+  return `LKR ${Number(
+    value || 0
+  ).toLocaleString("en-LK", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+};
 
-const MetricCard = ({
-  icon: Icon,
-  title,
-  value,
-  danger = false,
-}) => (
-  <div className="rounded-xl border border-[#E7ECE9] bg-[#FAFBFA] p-4">
-    <div
-      className={`flex h-9 w-9 items-center justify-center rounded-lg ${
-        danger
-          ? "bg-[#FFF1F0] text-[#D92D20]"
-          : "bg-[#EDF6F0] text-[#0B6B2D]"
-      }`}
-    >
-      <Icon size={16} />
+
+// ==========================================================
+// VERIFICATIONS
+// ==========================================================
+
+function Verifications() {
+  const [
+    collections,
+    setCollections,
+  ] = useState([]);
+
+  const [
+    loading,
+    setLoading,
+  ] = useState(true);
+
+  const [
+    actionLoading,
+    setActionLoading,
+  ] = useState(false);
+
+  const [
+    selectedCollection,
+    setSelectedCollection,
+  ] = useState(null);
+
+  const [
+    message,
+    setMessage,
+  ] = useState({
+    type: "",
+    text: "",
+  });
+
+
+  // ========================================================
+  // GET TOKEN
+  // ========================================================
+
+  const getToken = () => {
+    return (
+      localStorage.getItem("admin_token") ||
+      localStorage.getItem("adminToken") ||
+      localStorage.getItem("auth_token") ||
+      localStorage.getItem("token") ||
+      sessionStorage.getItem("admin_token") ||
+      sessionStorage.getItem("adminToken") ||
+      sessionStorage.getItem("auth_token") ||
+      sessionStorage.getItem("token")
+    );
+  };
+
+
+  // ========================================================
+  // COMMON HEADERS
+  // ========================================================
+
+  const getHeaders = () => {
+    const token = getToken();
+
+    return {
+      "Content-Type":
+        "application/json",
+
+      ...(token
+        ? {
+            Authorization:
+              `Bearer ${token}`,
+          }
+        : {}),
+    };
+  };
+
+
+  // ========================================================
+  // LOAD PENDING COLLECTIONS
+  // ========================================================
+
+  const loadPendingCollections =
+    async () => {
+      setLoading(true);
+
+      try {
+        setMessage({
+          type: "",
+          text: "",
+        });
+
+        const response =
+          await fetch(
+            `${API_BASE_URL}/api/collections/admin/pending`,
+            {
+              method: "GET",
+              headers:
+                getHeaders(),
+            }
+          );
+
+        const data =
+          await response.json();
+
+        console.log(
+          "PENDING RESPONSE:",
+          response.status,
+          data
+        );
+
+        if (
+          !response.ok ||
+          !data.success
+        ) {
+          throw new Error(
+            data.message ||
+              "Failed to load pending collections"
+          );
+        }
+
+        setCollections(
+          Array.isArray(
+            data.collections
+          )
+            ? data.collections
+            : []
+        );
+      } catch (error) {
+        console.error(
+          "Verification load error:",
+          error
+        );
+
+        setMessage({
+          type: "error",
+          text:
+            error.message ||
+            "Unable to load pending collections",
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+
+
+  // ========================================================
+  // INITIAL LOAD
+  // ========================================================
+
+  useEffect(() => {
+    loadPendingCollections();
+  }, []);
+
+
+  // ========================================================
+  // APPROVE COLLECTION
+  // ========================================================
+
+  const handleApprove =
+    async (id) => {
+      if (!id) {
+        setMessage({
+          type: "error",
+          text:
+            "Collection ID is missing.",
+        });
+
+        return;
+      }
+
+      const confirmed =
+        window.confirm(
+          "Are you sure you want to approve this collection?"
+        );
+
+      if (!confirmed) {
+        return;
+      }
+
+      setActionLoading(true);
+
+      try {
+        console.log(
+          "APPROVING COLLECTION ID:",
+          id
+        );
+
+        const response =
+          await fetch(
+            `${API_BASE_URL}/api/collections/admin/${id}/approve`,
+            {
+              method: "PATCH",
+              headers:
+                getHeaders(),
+            }
+          );
+
+        const data =
+          await response.json();
+
+        console.log(
+          "APPROVE RESPONSE:",
+          response.status,
+          data
+        );
+
+        if (
+          !response.ok ||
+          !data.success
+        ) {
+          throw new Error(
+            data.message ||
+              "Failed to approve collection"
+          );
+        }
+
+        setMessage({
+          type: "success",
+          text:
+            "Collection approved successfully.",
+        });
+
+        setSelectedCollection(
+          null
+        );
+
+        // Reload pending list.
+        // Approved record will disappear.
+        await loadPendingCollections();
+      } catch (error) {
+        console.error(
+          "Approve error:",
+          error
+        );
+
+        setMessage({
+          type: "error",
+          text:
+            error.message ||
+            "Unable to approve collection.",
+        });
+      } finally {
+        setActionLoading(false);
+      }
+    };
+
+
+  // ========================================================
+  // REJECT COLLECTION
+  // ========================================================
+
+  const handleReject =
+    async (id) => {
+      if (!id) {
+        setMessage({
+          type: "error",
+          text:
+            "Collection ID is missing.",
+        });
+
+        return;
+      }
+
+      const confirmed =
+        window.confirm(
+          "Are you sure you want to reject this collection?"
+        );
+
+      if (!confirmed) {
+        return;
+      }
+
+      setActionLoading(true);
+
+      try {
+        console.log(
+          "REJECTING COLLECTION ID:",
+          id
+        );
+
+        const response =
+          await fetch(
+            `${API_BASE_URL}/api/collections/admin/${id}/reject`,
+            {
+              method: "PATCH",
+              headers:
+                getHeaders(),
+            }
+          );
+
+        const data =
+          await response.json();
+
+        console.log(
+          "REJECT RESPONSE:",
+          response.status,
+          data
+        );
+
+        if (
+          !response.ok ||
+          !data.success
+        ) {
+          throw new Error(
+            data.message ||
+              "Failed to reject collection"
+          );
+        }
+
+        setMessage({
+          type: "success",
+          text:
+            "Collection rejected successfully.",
+        });
+
+        setSelectedCollection(
+          null
+        );
+
+        // Reload pending list.
+        // Rejected record will disappear.
+        await loadPendingCollections();
+      } catch (error) {
+        console.error(
+          "Reject error:",
+          error
+        );
+
+        setMessage({
+          type: "error",
+          text:
+            error.message ||
+            "Unable to reject collection.",
+        });
+      } finally {
+        setActionLoading(false);
+      }
+    };
+
+
+  // ========================================================
+  // PAGE
+  // ========================================================
+
+  return (
+    <div className="w-full">
+
+      {/* ==================================================
+          HEADER
+      ================================================== */}
+
+      <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+
+        <div>
+          <p className="text-[9px] font-medium uppercase tracking-[0.05em] text-[#98A2B3]">
+            Collection Verification
+          </p>
+
+          <h1 className="mt-1 text-[24px] font-bold text-[#18211D]">
+            Verifications
+          </h1>
+
+          <p className="mt-1 text-[11px] text-[#667085]">
+            Review and verify collection
+            records submitted by collectors.
+          </p>
+        </div>
+
+
+        <button
+          type="button"
+          onClick={
+            loadPendingCollections
+          }
+          disabled={loading}
+          className="flex h-10 items-center justify-center gap-2 rounded-xl border border-[#E7ECE9] bg-white px-4 text-[10px] font-semibold text-[#475467] transition hover:bg-[#F5F7F6] disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <RefreshCw
+            size={14}
+            className={
+              loading
+                ? "animate-spin"
+                : ""
+            }
+          />
+
+          Refresh
+        </button>
+
+      </div>
+
+
+      {/* ==================================================
+          MESSAGE
+      ================================================== */}
+
+      {message.text && (
+        <div
+          className={`mb-5 flex items-center justify-between rounded-xl px-4 py-3 text-[11px] ${
+            message.type === "error"
+              ? "border border-[#F5C2C0] bg-[#FFF5F4] text-[#D92D20]"
+              : "border border-[#CFE7D5] bg-[#EDF8F0] text-[#0B6B2D]"
+          }`}
+        >
+          <span>
+            {message.text}
+          </span>
+
+          <button
+            type="button"
+            onClick={() =>
+              setMessage({
+                type: "",
+                text: "",
+              })
+            }
+            className="ml-4 text-[16px]"
+          >
+            ×
+          </button>
+        </div>
+      )}
+
+
+      {/* ==================================================
+          SUMMARY
+      ================================================== */}
+
+      <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
+        <div className="rounded-2xl border border-[#E7ECE9] bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
+
+          <p className="text-[9px] font-medium uppercase tracking-[0.04em] text-[#98A2B3]">
+            Pending Collections
+          </p>
+
+          <p className="mt-1 text-[20px] font-bold text-[#18211D]">
+            {collections.length}
+          </p>
+
+        </div>
+
+      </div>
+
+
+      {/* ==================================================
+          TABLE CARD
+      ================================================== */}
+
+      <div className="overflow-hidden rounded-2xl border border-[#E7ECE9] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
+
+        <div className="border-b border-[#EEF1EF] px-5 py-4">
+
+          <p className="text-[9px] font-medium uppercase tracking-[0.05em] text-[#98A2B3]">
+            Verification Queue
+          </p>
+
+          <h2 className="mt-1 text-[15px] font-bold text-[#18211D]">
+            Pending Collections
+          </h2>
+
+          <p className="mt-1 text-[10px] text-[#667085]">
+            These collection records require
+            administrator verification.
+          </p>
+
+        </div>
+
+
+        {/* ==================================================
+            TABLE
+        ================================================== */}
+
+        <div className="overflow-x-auto">
+
+          <table className="w-full min-w-[950px]">
+
+            <thead>
+              <tr className="border-b border-[#EEF1EF] bg-[#FAFBFA]">
+
+                <th className="px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
+                  Collection
+                </th>
+
+                <th className="px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
+                  Farmer
+                </th>
+
+                <th className="px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
+                  Collector
+                </th>
+
+                <th className="px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
+                  Date
+                </th>
+
+                <th className="px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
+                  Net Weight
+                </th>
+
+                <th className="px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
+                  Value
+                </th>
+
+                <th className="px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
+                  Status
+                </th>
+
+                <th className="px-5 py-3 text-right text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
+                  Action
+                </th>
+
+              </tr>
+            </thead>
+
+
+            <tbody>
+
+              {/* ==================================================
+                  LOADING
+              ================================================== */}
+
+              {loading && (
+                <tr>
+                  <td
+                    colSpan="8"
+                    className="px-5 py-12 text-center"
+                  >
+                    <div className="flex flex-col items-center justify-center gap-3">
+
+                      <RefreshCw
+                        size={20}
+                        className="animate-spin text-[#98A2B3]"
+                      />
+
+                      <p className="text-[11px] text-[#667085]">
+                        Loading collections...
+                      </p>
+
+                    </div>
+                  </td>
+                </tr>
+              )}
+
+
+              {/* ==================================================
+                  EMPTY
+              ================================================== */}
+
+              {!loading &&
+                collections.length ===
+                  0 && (
+                  <tr>
+                    <td
+                      colSpan="8"
+                      className="px-5 py-12 text-center"
+                    >
+
+                      <p className="text-[12px] font-semibold text-[#475467]">
+                        No pending collections
+                      </p>
+
+                      <p className="mt-1 text-[10px] text-[#98A2B3]">
+                        All submitted collections
+                        have been reviewed.
+                      </p>
+
+                    </td>
+                  </tr>
+                )}
+
+
+              {/* ==================================================
+                  COLLECTION DATA
+              ================================================== */}
+
+              {!loading &&
+                collections.map(
+                  (collection) => (
+                    <tr
+                      key={
+                        collection.id ||
+                        collection.collection_id
+                      }
+                      className="border-b border-[#EEF1EF] last:border-b-0 transition hover:bg-[#FAFBFA]"
+                    >
+
+                      {/* COLLECTION */}
+
+                      <td className="px-5 py-4">
+
+                        <p className="text-[11px] font-bold text-[#18211D]">
+                          {collection.collection_id ||
+                            "---"}
+                        </p>
+
+                        <p className="mt-1 text-[9px] text-[#98A2B3]">
+                          Route:{" "}
+                          {collection.route_name ||
+                            collection.route_id ||
+                            "---"}
+                        </p>
+
+                      </td>
+
+
+                      {/* FARMER */}
+
+                      <td className="px-5 py-4">
+
+                        <p className="text-[11px] font-semibold text-[#18211D]">
+                          {collection.farmer_name ||
+                            "---"}
+                        </p>
+
+                        <p className="mt-1 text-[9px] text-[#98A2B3]">
+                          {collection.farmer_id ||
+                            "---"}
+                        </p>
+
+                      </td>
+
+
+                      {/* COLLECTOR */}
+
+                      <td className="px-5 py-4">
+
+                        <p className="text-[11px] font-semibold text-[#18211D]">
+                          {collection.collector_name ||
+                            "---"}
+                        </p>
+
+                        <p className="mt-1 text-[9px] text-[#98A2B3]">
+                          {collection.collector_id ||
+                            "---"}
+                        </p>
+
+                      </td>
+
+
+                      {/* DATE */}
+
+                      <td className="px-5 py-4">
+
+                        <p className="text-[10px] font-medium text-[#475467]">
+                          {formatDate(
+                            collection.collection_date
+                          )}
+                        </p>
+
+                      </td>
+
+
+                      {/* NET WEIGHT */}
+
+                      <td className="px-5 py-4">
+
+                        <span className="text-[10px] font-semibold text-[#18211D]">
+                          {Number(
+                            collection.net_weight ||
+                              0
+                          ).toFixed(2)}{" "}
+                          kg
+                        </span>
+
+                      </td>
+
+
+                      {/* VALUE */}
+
+                      <td className="px-5 py-4">
+
+                        <p className="text-[10px] font-semibold text-[#18211D]">
+                          {formatMoney(
+                            collection.estimated_value
+                          )}
+                        </p>
+
+                      </td>
+
+
+                      {/* STATUS */}
+
+                      <td className="px-5 py-4">
+
+                        <span className="inline-flex items-center rounded-full bg-[#FFF7E8] px-3 py-1.5 text-[10px] font-semibold text-[#B76E00]">
+                          Pending
+                        </span>
+
+                      </td>
+
+
+                      {/* ACTION */}
+
+                      <td className="px-5 py-4 text-right">
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedCollection(
+                              collection
+                            )
+                          }
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E7ECE9] bg-white text-[#475467] transition hover:bg-[#F5F7F6]"
+                          title="View Collection Details"
+                        >
+                          <Eye size={15} />
+                        </button>
+
+                      </td>
+
+                    </tr>
+                  )
+                )}
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      </div>
+
+
+      {/* ==================================================
+          DETAILS MODAL
+      ================================================== */}
+
+      {selectedCollection && (
+        <div
+          className="fixed inset-0 z-[1000] flex items-center justify-center bg-[rgba(20,30,24,0.45)] p-5"
+          onClick={() =>
+            setSelectedCollection(null)
+          }
+        >
+
+          <div
+            className="w-full max-w-[760px] max-h-[90vh] overflow-y-auto rounded-2xl bg-white shadow-[0_20px_60px_rgba(0,0,0,0.18)]"
+            onClick={(event) =>
+              event.stopPropagation()
+            }
+          >
+
+            {/* MODAL HEADER */}
+
+            <div className="flex items-start justify-between border-b border-[#EEF1EF] px-6 py-5">
+
+              <div>
+
+                <p className="text-[9px] font-medium uppercase tracking-[0.05em] text-[#98A2B3]">
+                  Collection Details
+                </p>
+
+                <h2 className="mt-1 text-[17px] font-bold text-[#18211D]">
+                  {selectedCollection.collection_id ||
+                    "---"}
+                </h2>
+
+              </div>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setSelectedCollection(
+                    null
+                  )
+                }
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F4F6F4] text-[20px] text-[#667085]"
+              >
+                ×
+              </button>
+
+            </div>
+
+
+            {/* ==================================================
+                COLLECTION INFORMATION
+            ================================================== */}
+
+            <div className="border-b border-[#EEF1EF] px-6 py-5">
+
+              <h3 className="mb-4 text-[13px] font-bold text-[#18211D]">
+                Collection Information
+              </h3>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+
+                <Detail
+                  label="Collection ID"
+                  value={
+                    selectedCollection.collection_id
+                  }
+                />
+
+                <Detail
+                  label="Date"
+                  value={formatDate(
+                    selectedCollection.collection_date
+                  )}
+                />
+
+                <Detail
+                  label="Gross Weight"
+                  value={`${Number(
+                    selectedCollection.gross_weight ||
+                      0
+                  ).toFixed(2)} kg`}
+                />
+
+                <Detail
+                  label="Bag Count"
+                  value={
+                    selectedCollection.bag_count
+                  }
+                />
+
+                <Detail
+                  label="Bag Deduction"
+                  value={`${Number(
+                    selectedCollection.bag_deduction ||
+                      0
+                  ).toFixed(2)} kg`}
+                />
+
+                <Detail
+                  label="Other Deduction"
+                  value={`${Number(
+                    selectedCollection.other_deduction ||
+                      0
+                  ).toFixed(2)} kg`}
+                />
+
+                <Detail
+                  label="Total Deduction"
+                  value={`${Number(
+                    selectedCollection.total_deduction ||
+                      0
+                  ).toFixed(2)} kg`}
+                />
+
+                <Detail
+                  label="Net Weight"
+                  value={`${Number(
+                    selectedCollection.net_weight ||
+                      0
+                  ).toFixed(2)} kg`}
+                  highlight
+                />
+
+                <Detail
+                  label="Rate"
+                  value={formatMoney(
+                    selectedCollection.rate
+                  )}
+                />
+
+                <Detail
+                  label="Estimated Value"
+                  value={formatMoney(
+                    selectedCollection.estimated_value
+                  )}
+                  highlight
+                />
+
+              </div>
+
+            </div>
+
+
+            {/* ==================================================
+                FARMER INFORMATION
+            ================================================== */}
+
+            <div className="border-b border-[#EEF1EF] px-6 py-5">
+
+              <h3 className="mb-4 text-[13px] font-bold text-[#18211D]">
+                Farmer Information
+              </h3>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+
+                <Detail
+                  label="Farmer ID"
+                  value={
+                    selectedCollection.farmer_id
+                  }
+                />
+
+                <Detail
+                  label="Name"
+                  value={
+                    selectedCollection.farmer_name
+                  }
+                />
+
+                <Detail
+                  label="NIC"
+                  value={
+                    selectedCollection.farmer_nic ||
+                    "-"
+                  }
+                />
+
+                <Detail
+                  label="Phone"
+                  value={
+                    selectedCollection.farmer_phone ||
+                    "-"
+                  }
+                />
+
+              </div>
+
+            </div>
+
+
+            {/* ==================================================
+                COLLECTOR INFORMATION
+            ================================================== */}
+
+            <div className="border-b border-[#EEF1EF] px-6 py-5">
+
+              <h3 className="mb-4 text-[13px] font-bold text-[#18211D]">
+                Collector Information
+              </h3>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+
+                <Detail
+                  label="Collector ID"
+                  value={
+                    selectedCollection.collector_id
+                  }
+                />
+
+                <Detail
+                  label="Name"
+                  value={
+                    selectedCollection.collector_name
+                  }
+                />
+
+                <Detail
+                  label="Phone"
+                  value={
+                    selectedCollection.collector_phone ||
+                    "-"
+                  }
+                />
+
+              </div>
+
+            </div>
+
+
+            {/* ==================================================
+                ACTIONS
+            ================================================== */}
+
+            <div className="flex justify-end gap-3 px-6 py-5">
+
+              <button
+                type="button"
+                disabled={actionLoading}
+                onClick={() =>
+                  handleReject(
+                    selectedCollection.id
+                  )
+                }
+                className="rounded-xl bg-[#FFF1F0] px-5 py-2.5 text-[11px] font-bold text-[#D92D20] transition hover:bg-[#FDE5E3] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Reject
+              </button>
+
+
+              <button
+                type="button"
+                disabled={actionLoading}
+                onClick={() =>
+                  handleApprove(
+                    selectedCollection.id
+                  )
+                }
+                className="rounded-xl bg-[#0B6B2D] px-5 py-2.5 text-[11px] font-bold text-white transition hover:bg-[#095A26] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {actionLoading
+                  ? "Processing..."
+                  : "Approve Collection"}
+              </button>
+
+            </div>
+
+          </div>
+
+        </div>
+      )}
+
     </div>
+  );
+}
 
-    <p className="mt-3 text-[9px] font-medium text-[#667085]">
-      {title}
-    </p>
 
-    <p
-      className={`mt-1 text-[15px] font-bold ${
-        danger ? "text-[#D92D20]" : "text-[#18211D]"
-      }`}
-    >
-      {value}
-    </p>
-  </div>
-);
+// ==========================================================
+// DETAIL COMPONENT
+// ==========================================================
 
-const DetailRow = ({ label, value, highlight = false }) => (
-  <div className="flex items-center justify-between gap-4">
-    <span className="text-[10px] text-[#667085]">{label}</span>
+function Detail({
+  label,
+  value,
+  highlight = false,
+}) {
+  return (
+    <div className="rounded-xl bg-[#F8FAF8] p-3">
 
-    <span
-      className={`font-bold ${
-        highlight
-          ? "text-[17px] text-[#0B6B2D]"
-          : "text-[12px] text-[#18211D]"
-      }`}
-    >
-      {value}
-    </span>
-  </div>
-);
+      <span className="block text-[9px] text-[#7B8794]">
+        {label}
+      </span>
 
-export default VerificationDetails;
+      <span
+        className={`mt-1 block text-[11px] font-bold ${
+          highlight
+            ? "text-[#0B6B2D]"
+            : "text-[#18211D]"
+        }`}
+      >
+        {value || "-"}
+      </span>
+
+    </div>
+  );
+}
+
+
+export default Verifications;

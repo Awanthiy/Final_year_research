@@ -15,6 +15,7 @@ const {
   rejectCollection,
 } = require("../controllers/collectionController");
 
+
 // ==========================================================
 // FIND FARMER FOR COLLECTOR
 // GET /api/collections/farmers/:farmerId
@@ -25,6 +26,7 @@ router.get(
   authenticateUser,
   findFarmerForCollector
 );
+
 
 // ==========================================================
 // LOGGED-IN COLLECTOR COLLECTIONS
@@ -37,6 +39,7 @@ router.get(
   getMyCollections
 );
 
+
 // ==========================================================
 // CREATE COLLECTION
 // POST /api/collections
@@ -48,18 +51,17 @@ router.post(
   createCollection
 );
 
+
 // ==========================================================
 // ADMIN - GET ALL COLLECTIONS
 // GET /api/collections/admin/all
-//
-// NO authenticateUser
-// because admin authentication is not implemented.
 // ==========================================================
 
 router.get(
   "/admin/all",
   getAllCollections
 );
+
 
 // ==========================================================
 // ADMIN - GET PENDING COLLECTIONS
@@ -71,6 +73,7 @@ router.get(
   getPendingCollections
 );
 
+
 // ==========================================================
 // ADMIN - APPROVE COLLECTION
 // PATCH /api/collections/admin/:id/approve
@@ -81,6 +84,7 @@ router.patch(
   approveCollection
 );
 
+
 // ==========================================================
 // ADMIN - REJECT COLLECTION
 // PATCH /api/collections/admin/:id/reject
@@ -90,5 +94,6 @@ router.patch(
   "/admin/:id/reject",
   rejectCollection
 );
+
 
 module.exports = router;
