@@ -1,9 +1,9 @@
-const express = require("express");
+const express = require('express');
 
 const router = express.Router();
 
 const authenticateUser =
-  require("../middleware/authMiddleware");
+  require('../middleware/authMiddleware');
 
 const {
   findFarmerForCollector,
@@ -13,87 +13,73 @@ const {
   getPendingCollections,
   approveCollection,
   rejectCollection,
-} = require("../controllers/collectionController");
-
+} =
+  require('../controllers/collectionController');
 
 // ==========================================================
-// FIND FARMER FOR COLLECTOR
-// GET /api/collections/farmers/:farmerId
+// FIND FARMER
 // ==========================================================
 
 router.get(
-  "/farmers/:farmerId",
+  '/farmers/:farmerId',
   authenticateUser,
   findFarmerForCollector
 );
 
-
 // ==========================================================
-// LOGGED-IN COLLECTOR COLLECTIONS
-// GET /api/collections/my
+// COLLECTOR - MY COLLECTIONS
 // ==========================================================
 
 router.get(
-  "/my",
+  '/my',
   authenticateUser,
   getMyCollections
 );
 
-
 // ==========================================================
 // CREATE COLLECTION
-// POST /api/collections
 // ==========================================================
 
 router.post(
-  "/",
+  '/',
   authenticateUser,
   createCollection
 );
 
-
 // ==========================================================
-// ADMIN - GET ALL COLLECTIONS
-// GET /api/collections/admin/all
+// ADMIN - ALL COLLECTIONS
 // ==========================================================
 
 router.get(
-  "/admin/all",
+  '/admin/all',
   getAllCollections
 );
 
-
 // ==========================================================
-// ADMIN - GET PENDING COLLECTIONS
-// GET /api/collections/admin/pending
+// ADMIN - PENDING COLLECTIONS
 // ==========================================================
 
 router.get(
-  "/admin/pending",
+  '/admin/pending',
   getPendingCollections
 );
 
-
 // ==========================================================
-// ADMIN - APPROVE COLLECTION
-// PATCH /api/collections/admin/:id/approve
+// ADMIN - APPROVE
 // ==========================================================
 
 router.patch(
-  "/admin/:id/approve",
+  '/admin/:id/approve',
   approveCollection
 );
 
-
 // ==========================================================
-// ADMIN - REJECT COLLECTION
-// PATCH /api/collections/admin/:id/reject
+// ADMIN - REJECT
 // ==========================================================
 
 router.patch(
-  "/admin/:id/reject",
+  '/admin/:id/reject',
   rejectCollection
 );
-
 
 module.exports = router;

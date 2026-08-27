@@ -54,7 +54,10 @@ exports.findFarmerForCollector = async (req, res) => {
       farmer,
     });
   } catch (error) {
-    console.error("Find farmer error:", error);
+    console.error(
+      "Find farmer error:",
+      error
+    );
 
     return res.status(500).json({
       success: false,
@@ -62,7 +65,6 @@ exports.findFarmerForCollector = async (req, res) => {
     });
   }
 };
-
 
 // ==========================================================
 // CREATE COLLECTION
@@ -96,13 +98,17 @@ exports.createCollection = async (req, res) => {
 
   try {
     // ------------------------------------------------------
-    // COLLECTOR CHECK
+    // CHECK COLLECTOR
     // ------------------------------------------------------
 
-    if (!req.user || req.user.role !== "collector") {
+    if (
+      !req.user ||
+      req.user.role !== "collector"
+    ) {
       return res.status(403).json({
         success: false,
-        message: "Only collectors can create collections",
+        message:
+          "Only collectors can create collections",
       });
     }
 
@@ -139,16 +145,22 @@ exports.createCollection = async (req, res) => {
     if (farmer.status !== "active") {
       return res.status(400).json({
         success: false,
-        message: "Farmer account is not active",
+        message:
+          "Farmer account is not active",
       });
     }
 
     // ------------------------------------------------------
-    // NUMERIC VALUES
+    // NUMBERS
     // ------------------------------------------------------
 
-    const grossWeight = Number(gross_weight);
-    const bagCount = Number(bag_count);
+    const grossWeight = Number(
+      gross_weight
+    );
+
+    const bagCount = Number(
+      bag_count
+    );
 
     const bagDeductionPerBag =
       bag_deduction === undefined
@@ -173,7 +185,8 @@ exports.createCollection = async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Gross weight must be greater than zero",
+        message:
+          "Gross weight must be greater than zero",
       });
     }
 
@@ -183,17 +196,21 @@ exports.createCollection = async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Invalid bag count",
+        message:
+          "Invalid bag count",
       });
     }
 
     if (
-      Number.isNaN(bagDeductionPerBag) ||
+      Number.isNaN(
+        bagDeductionPerBag
+      ) ||
       bagDeductionPerBag < 0
     ) {
       return res.status(400).json({
         success: false,
-        message: "Invalid bag deduction",
+        message:
+          "Invalid bag deduction",
       });
     }
 
@@ -203,7 +220,8 @@ exports.createCollection = async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Invalid other deduction",
+        message:
+          "Invalid other deduction",
       });
     }
 
@@ -213,7 +231,8 @@ exports.createCollection = async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Invalid rate",
+        message:
+          "Invalid rate",
       });
     }
 
@@ -222,7 +241,8 @@ exports.createCollection = async (req, res) => {
     // ------------------------------------------------------
 
     const calculatedBagDeduction =
-      bagCount * bagDeductionPerBag;
+      bagCount *
+      bagDeductionPerBag;
 
     const totalDeduction =
       calculatedBagDeduction +
@@ -230,68 +250,75 @@ exports.createCollection = async (req, res) => {
 
     const netWeight = Math.max(
       0,
-      grossWeight - totalDeduction
+      grossWeight -
+        totalDeduction
     );
 
     const estimatedValue =
-      netWeight * rateValue;
+      netWeight *
+      rateValue;
 
     // ------------------------------------------------------
     // ROUTE
     // ------------------------------------------------------
 
     const finalRouteId =
-      route_id || farmer.route_id || null;
+      route_id ||
+      farmer.route_id ||
+      null;
 
     // ------------------------------------------------------
     // CREATE COLLECTION
-    // INITIAL STATUS = PENDING
     // ------------------------------------------------------
 
-    const [result] = await pool.query(
-      `
-      INSERT INTO collections
-      (
-        farmer_id,
-        collector_id,
-        route_id,
-        collection_date,
-        gross_weight,
-        bag_count,
-        bag_deduction,
-        other_deduction,
-        total_deduction,
-        net_weight,
-        rate,
-        estimated_value,
-        status
-      )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `,
-      [
-        farmer.id,
-        collectorId,
-        finalRouteId,
-        collection_date,
-        grossWeight,
-        bagCount,
-        calculatedBagDeduction,
-        otherDeduction,
-        totalDeduction,
-        netWeight,
-        rateValue,
-        estimatedValue,
-        "pending",
-      ]
+    const [result] =
+      await pool.query(
+        `
+        INSERT INTO collections
+        (
+          farmer_id,
+          collector_id,
+          route_id,
+          collection_date,
+          gross_weight,
+          bag_count,
+          bag_deduction,
+          other_deduction,
+          total_deduction,
+          net_weight,
+          rate,
+          estimated_value,
+          status
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `,
+        [
+          farmer.id,
+          collectorId,
+          finalRouteId,
+          collection_date,
+          grossWeight,
+          bagCount,
+          calculatedBagDeduction,
+          otherDeduction,
+          totalDeduction,
+          netWeight,
+          rateValue,
+          estimatedValue,
+          "pending",
+        ]
+      );
+
+    // ------------------------------------------------------
+    // COLLECTION ID
+    // ------------------------------------------------------
+
+    const date = new Date(
+      collection_date
     );
 
-    // ------------------------------------------------------
-    // GENERATE COLLECTION ID
-    // ------------------------------------------------------
-
-    const date = new Date(collection_date);
-
-    const year = date.getFullYear();
+    const year =
+      date.getFullYear();
 
     const month = String(
       date.getMonth() + 1
@@ -325,20 +352,28 @@ exports.createCollection = async (req, res) => {
 
       collection: {
         id: result.insertId,
-        collection_id: collectionId,
+        collection_id:
+          collectionId,
 
-        farmer_id: farmer.farmer_id,
-        farmer_name: farmer.full_name,
+        farmer_id:
+          farmer.farmer_id,
 
-        collector_id: collectorId,
+        farmer_name:
+          farmer.full_name,
 
-        route_id: finalRouteId,
+        collector_id:
+          collectorId,
+
+        route_id:
+          finalRouteId,
 
         collection_date,
 
-        gross_weight: grossWeight,
+        gross_weight:
+          grossWeight,
 
-        bag_count: bagCount,
+        bag_count:
+          bagCount,
 
         bag_deduction:
           calculatedBagDeduction,
@@ -358,7 +393,8 @@ exports.createCollection = async (req, res) => {
         estimated_value:
           estimatedValue,
 
-        status: "pending",
+        status:
+          "pending",
       },
     });
   } catch (error) {
@@ -369,42 +405,51 @@ exports.createCollection = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: error.message || "Server error",
+      message:
+        error.message ||
+        "Server error",
     });
   }
 };
-
 
 // ==========================================================
 // GET MY COLLECTIONS
 // GET /api/collections/my
 // ==========================================================
 
-exports.getMyCollections = async (req, res) => {
+exports.getMyCollections = async (
+  req,
+  res
+) => {
   try {
-    if (!req.user || req.user.role !== "collector") {
+    if (
+      !req.user ||
+      req.user.role !== "collector"
+    ) {
       return res.status(403).json({
         success: false,
-        message: "Collector access required",
+        message:
+          "Collector access required",
       });
     }
 
-    const [rows] = await pool.query(
-      `
-      SELECT
-        c.*,
-        f.farmer_id,
-        f.full_name AS farmer_name
-      FROM collections c
-      INNER JOIN farmers f
-        ON c.farmer_id = f.id
-      WHERE c.collector_id = ?
-      ORDER BY
-        c.collection_date DESC,
-        c.id DESC
-      `,
-      [req.user.id]
-    );
+    const [rows] =
+      await pool.query(
+        `
+        SELECT
+          c.*,
+          f.farmer_id,
+          f.full_name AS farmer_name
+        FROM collections c
+        INNER JOIN farmers f
+          ON c.farmer_id = f.id
+        WHERE c.collector_id = ?
+        ORDER BY
+          c.collection_date DESC,
+          c.id DESC
+        `,
+        [req.user.id]
+      );
 
     return res.status(200).json({
       success: true,
@@ -419,53 +464,58 @@ exports.getMyCollections = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: error.message || "Server error",
+      message:
+        error.message ||
+        "Server error",
     });
   }
 };
-
 
 // ==========================================================
 // ADMIN - GET ALL COLLECTIONS
 // GET /api/collections/admin/all
 // ==========================================================
 
-exports.getAllCollections = async (req, res) => {
+exports.getAllCollections = async (
+  req,
+  res
+) => {
   try {
-    const [rows] = await pool.query(
-      `
-      SELECT
-        c.*,
+    const [rows] =
+      await pool.query(
+        `
+        SELECT
+          c.*,
 
-        f.farmer_id,
-        f.full_name AS farmer_name,
-        f.nic_number AS farmer_nic,
-        f.phone_number AS farmer_phone,
+          f.farmer_id,
+          f.full_name AS farmer_name,
+          f.nic_number AS farmer_nic,
+          f.phone_number AS farmer_phone,
 
-        col.collector_id,
-        col.full_name AS collector_name,
-        col.phone_number AS collector_phone,
+          col.collector_id,
+          col.full_name AS collector_name,
+          col.phone_number AS collector_phone,
 
-        r.route_name,
-        r.collection_center,
-        r.district AS route_district
+          r.route_name,
+          r.collection_center,
+          r.district AS route_district
 
-      FROM collections c
+        FROM collections c
 
-      INNER JOIN farmers f
-        ON c.farmer_id = f.id
+        INNER JOIN farmers f
+          ON c.farmer_id = f.id
 
-      INNER JOIN collectors col
-        ON c.collector_id = col.id
+        INNER JOIN collectors col
+          ON c.collector_id = col.id
 
-      LEFT JOIN routes r
-        ON c.route_id = r.id
+        LEFT JOIN routes r
+          ON c.route_id = r.id
 
-      ORDER BY
-        c.collection_date DESC,
-        c.id DESC
-      `
-    );
+        ORDER BY
+          c.collection_date DESC,
+          c.id DESC
+        `
+      );
 
     return res.status(200).json({
       success: true,
@@ -480,365 +530,482 @@ exports.getAllCollections = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: error.message || "Server error",
+      message:
+        error.message ||
+        "Server error",
     });
   }
 };
-
 
 // ==========================================================
 // ADMIN - GET PENDING COLLECTIONS
 // GET /api/collections/admin/pending
 // ==========================================================
 
-exports.getPendingCollections = async (req, res) => {
-  try {
-    const [rows] = await pool.query(
-      `
-      SELECT
-        c.*,
+exports.getPendingCollections =
+  async (req, res) => {
+    try {
+      const [rows] =
+        await pool.query(
+          `
+          SELECT
+            c.*,
 
-        f.farmer_id,
-        f.full_name AS farmer_name,
-        f.nic_number AS farmer_nic,
-        f.phone_number AS farmer_phone,
+            f.farmer_id,
+            f.full_name AS farmer_name,
+            f.nic_number AS farmer_nic,
+            f.phone_number AS farmer_phone,
 
-        col.collector_id,
-        col.full_name AS collector_name,
-        col.phone_number AS collector_phone,
+            col.collector_id,
+            col.full_name AS collector_name,
+            col.phone_number AS collector_phone,
 
-        r.route_name,
-        r.collection_center,
-        r.district AS route_district
+            r.route_name,
+            r.collection_center,
+            r.district AS route_district
 
-      FROM collections c
+          FROM collections c
 
-      INNER JOIN farmers f
-        ON c.farmer_id = f.id
+          INNER JOIN farmers f
+            ON c.farmer_id = f.id
 
-      INNER JOIN collectors col
-        ON c.collector_id = col.id
+          INNER JOIN collectors col
+            ON c.collector_id = col.id
 
-      LEFT JOIN routes r
-        ON c.route_id = r.id
+          LEFT JOIN routes r
+            ON c.route_id = r.id
 
-      WHERE c.status = 'pending'
+          WHERE c.status = 'pending'
 
-      ORDER BY
-        c.id DESC
-      `
-    );
+          ORDER BY
+            c.id DESC
+          `
+        );
 
-    return res.status(200).json({
-      success: true,
-      count: rows.length,
-      collections: rows,
-    });
-  } catch (error) {
-    console.error(
-      "Get pending collections error:",
-      error
-    );
+      return res.status(200).json({
+        success: true,
+        count: rows.length,
+        collections: rows,
+      });
+    } catch (error) {
+      console.error(
+        "Get pending collections error:",
+        error
+      );
 
-    return res.status(500).json({
-      success: false,
-      message: error.message || "Server error",
-    });
-  }
-};
-
+      return res.status(500).json({
+        success: false,
+        message:
+          error.message ||
+          "Server error",
+      });
+    }
+  };
 
 // ==========================================================
 // ADMIN - APPROVE COLLECTION
+//
 // PATCH /api/collections/admin/:id/approve
 //
 // pending → verified
+// + collector notification
 // ==========================================================
 
-exports.approveCollection = async (req, res) => {
-  const { id } = req.params;
+exports.approveCollection =
+  async (req, res) => {
+    const { id } =
+      req.params;
 
-  try {
-    // ------------------------------------------------------
-    // VALIDATE ID
-    // ------------------------------------------------------
+    try {
+      // ------------------------------------------------------
+      // VALIDATE ID
+      // ------------------------------------------------------
 
-    if (!id) {
-      return res.status(400).json({
-        success: false,
-        message: "Collection ID is required",
-      });
-    }
+      if (!id) {
+        return res.status(400).json({
+          success: false,
+          message:
+            "Collection ID is required",
+        });
+      }
 
-    // ------------------------------------------------------
-    // CHECK COLLECTION
-    // ------------------------------------------------------
+      // ------------------------------------------------------
+      // GET COLLECTION
+      // ------------------------------------------------------
 
-    const [rows] = await pool.query(
-      `
-      SELECT
-        id,
-        collection_id,
-        status
-      FROM collections
-      WHERE id = ?
-      LIMIT 1
-      `,
-      [id]
-    );
+      const [rows] =
+        await pool.query(
+          `
+          SELECT
+            c.id,
+            c.collection_id,
+            c.collector_id,
+            c.status,
+            f.full_name AS farmer_name
+          FROM collections c
+          INNER JOIN farmers f
+            ON c.farmer_id = f.id
+          WHERE c.id = ?
+          LIMIT 1
+          `,
+          [id]
+        );
 
-    if (rows.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: "Collection not found",
-      });
-    }
+      if (rows.length === 0) {
+        return res.status(404).json({
+          success: false,
+          message:
+            "Collection not found",
+        });
+      }
 
-    const collection = rows[0];
+      const collection =
+        rows[0];
 
-    // ------------------------------------------------------
-    // ONLY PENDING CAN BE APPROVED
-    // ------------------------------------------------------
+      // ------------------------------------------------------
+      // CHECK STATUS
+      // ------------------------------------------------------
 
-    if (collection.status !== "pending") {
-      return res.status(400).json({
-        success: false,
+      if (
+        collection.status !==
+        "pending"
+      ) {
+        return res.status(400).json({
+          success: false,
+          message:
+            `Collection is already ${collection.status}`,
+        });
+      }
+
+      // ------------------------------------------------------
+      // UPDATE COLLECTION
+      // ------------------------------------------------------
+
+      const [result] =
+        await pool.query(
+          `
+          UPDATE collections
+          SET status = 'verified'
+          WHERE id = ?
+          AND status = 'pending'
+          `,
+          [id]
+        );
+
+      if (
+        result.affectedRows !== 1
+      ) {
+        return res.status(409).json({
+          success: false,
+          message:
+            "Collection could not be approved",
+        });
+      }
+
+      // ------------------------------------------------------
+      // CREATE NOTIFICATION
+      // ------------------------------------------------------
+
+      const notificationTitle =
+        "Collection Approved";
+
+      const notificationMessage =
+        `Your collection ${collection.collection_id} for ${collection.farmer_name} has been approved by the admin.`;
+
+      const notificationType =
+        "collection_approved";
+
+      const [notificationResult] =
+        await pool.query(
+          `
+          INSERT INTO notifications
+          (
+            collector_id,
+            title,
+            message,
+            type,
+            reference_id,
+            is_read
+          )
+          VALUES (?, ?, ?, ?, ?, 0)
+          `,
+          [
+            collection.collector_id,
+            notificationTitle,
+            notificationMessage,
+            notificationType,
+            collection.id,
+          ]
+        );
+
+      console.log(
+        "=============================================="
+      );
+
+      console.log(
+        `Collection ${id} approved successfully`
+      );
+
+      console.log(
+        "Notification created for collector:",
+        collection.collector_id
+      );
+
+      console.log(
+        "Notification ID:",
+        notificationResult.insertId
+      );
+
+      console.log(
+        "=============================================="
+      );
+
+      // ------------------------------------------------------
+      // GET UPDATED COLLECTION
+      // ------------------------------------------------------
+
+      const [updatedRows] =
+        await pool.query(
+          `
+          SELECT
+            id,
+            collection_id,
+            collector_id,
+            status
+          FROM collections
+          WHERE id = ?
+          LIMIT 1
+          `,
+          [id]
+        );
+
+      return res.status(200).json({
+        success: true,
+
         message:
-          `Collection is already ${collection.status}`,
+          "Collection approved successfully and collector notified",
+
+        collection:
+          updatedRows[0],
+
+        notification_created:
+          true,
       });
-    }
+    } catch (error) {
+      console.error(
+        "APPROVE COLLECTION ERROR:",
+        error
+      );
 
-    // ------------------------------------------------------
-    // REAL DATABASE UPDATE
-    // ------------------------------------------------------
-
-    const [result] = await pool.query(
-      `
-      UPDATE collections
-      SET status = 'verified'
-      WHERE id = ?
-      AND status = 'pending'
-      `,
-      [id]
-    );
-
-    // ------------------------------------------------------
-    // CHECK UPDATE
-    // ------------------------------------------------------
-
-    if (result.affectedRows !== 1) {
-      return res.status(409).json({
-        success: false,
-        message:
-          "Collection could not be approved",
-      });
-    }
-
-    // ------------------------------------------------------
-    // READ UPDATED RECORD
-    // ------------------------------------------------------
-
-    const [updatedRows] = await pool.query(
-      `
-      SELECT
-        id,
-        collection_id,
-        status
-      FROM collections
-      WHERE id = ?
-      LIMIT 1
-      `,
-      [id]
-    );
-
-    // ------------------------------------------------------
-    // VERIFY UPDATE
-    // ------------------------------------------------------
-
-    if (
-      updatedRows.length === 0 ||
-      updatedRows[0].status !== "verified"
-    ) {
       return res.status(500).json({
         success: false,
         message:
-          "Database update could not be verified",
+          error.message ||
+          "Server error while approving collection",
       });
     }
-
-    // ------------------------------------------------------
-    // SUCCESS
-    // ------------------------------------------------------
-
-    console.log(
-      `Collection ${id} approved successfully`
-    );
-
-    return res.status(200).json({
-      success: true,
-      message:
-        "Collection approved successfully",
-      collection: updatedRows[0],
-    });
-  } catch (error) {
-    console.error(
-      "APPROVE COLLECTION ERROR:",
-      error
-    );
-
-    return res.status(500).json({
-      success: false,
-      message:
-        error.message ||
-        "Server error while approving collection",
-    });
-  }
-};
-
+  };
 
 // ==========================================================
 // ADMIN - REJECT COLLECTION
+//
 // PATCH /api/collections/admin/:id/reject
 //
 // pending → rejected
+// + collector notification
 // ==========================================================
 
-exports.rejectCollection = async (req, res) => {
-  const { id } = req.params;
+exports.rejectCollection =
+  async (req, res) => {
+    const { id } =
+      req.params;
 
-  try {
-    // ------------------------------------------------------
-    // VALIDATE ID
-    // ------------------------------------------------------
+    try {
+      // ------------------------------------------------------
+      // VALIDATE ID
+      // ------------------------------------------------------
 
-    if (!id) {
-      return res.status(400).json({
-        success: false,
-        message: "Collection ID is required",
-      });
-    }
+      if (!id) {
+        return res.status(400).json({
+          success: false,
+          message:
+            "Collection ID is required",
+        });
+      }
 
-    // ------------------------------------------------------
-    // CHECK COLLECTION
-    // ------------------------------------------------------
+      // ------------------------------------------------------
+      // GET COLLECTION
+      // ------------------------------------------------------
 
-    const [rows] = await pool.query(
-      `
-      SELECT
-        id,
-        collection_id,
-        status
-      FROM collections
-      WHERE id = ?
-      LIMIT 1
-      `,
-      [id]
-    );
+      const [rows] =
+        await pool.query(
+          `
+          SELECT
+            c.id,
+            c.collection_id,
+            c.collector_id,
+            c.status,
+            f.full_name AS farmer_name
+          FROM collections c
+          INNER JOIN farmers f
+            ON c.farmer_id = f.id
+          WHERE c.id = ?
+          LIMIT 1
+          `,
+          [id]
+        );
 
-    if (rows.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: "Collection not found",
-      });
-    }
+      if (rows.length === 0) {
+        return res.status(404).json({
+          success: false,
+          message:
+            "Collection not found",
+        });
+      }
 
-    const collection = rows[0];
+      const collection =
+        rows[0];
 
-    // ------------------------------------------------------
-    // ONLY PENDING CAN BE REJECTED
-    // ------------------------------------------------------
+      // ------------------------------------------------------
+      // CHECK STATUS
+      // ------------------------------------------------------
 
-    if (collection.status !== "pending") {
-      return res.status(400).json({
-        success: false,
+      if (
+        collection.status !==
+        "pending"
+      ) {
+        return res.status(400).json({
+          success: false,
+          message:
+            `Collection is already ${collection.status}`,
+        });
+      }
+
+      // ------------------------------------------------------
+      // UPDATE COLLECTION
+      // ------------------------------------------------------
+
+      const [result] =
+        await pool.query(
+          `
+          UPDATE collections
+          SET status = 'rejected'
+          WHERE id = ?
+          AND status = 'pending'
+          `,
+          [id]
+        );
+
+      if (
+        result.affectedRows !== 1
+      ) {
+        return res.status(409).json({
+          success: false,
+          message:
+            "Collection could not be rejected",
+        });
+      }
+
+      // ------------------------------------------------------
+      // CREATE NOTIFICATION
+      // ------------------------------------------------------
+
+      const notificationTitle =
+        "Collection Rejected";
+
+      const notificationMessage =
+        `Your collection ${collection.collection_id} for ${collection.farmer_name} has been rejected by the admin.`;
+
+      const notificationType =
+        "collection_rejected";
+
+      const [notificationResult] =
+        await pool.query(
+          `
+          INSERT INTO notifications
+          (
+            collector_id,
+            title,
+            message,
+            type,
+            reference_id,
+            is_read
+          )
+          VALUES (?, ?, ?, ?, ?, 0)
+          `,
+          [
+            collection.collector_id,
+            notificationTitle,
+            notificationMessage,
+            notificationType,
+            collection.id,
+          ]
+        );
+
+      console.log(
+        "=============================================="
+      );
+
+      console.log(
+        `Collection ${id} rejected successfully`
+      );
+
+      console.log(
+        "Notification created for collector:",
+        collection.collector_id
+      );
+
+      console.log(
+        "Notification ID:",
+        notificationResult.insertId
+      );
+
+      console.log(
+        "=============================================="
+      );
+
+      // ------------------------------------------------------
+      // GET UPDATED COLLECTION
+      // ------------------------------------------------------
+
+      const [updatedRows] =
+        await pool.query(
+          `
+          SELECT
+            id,
+            collection_id,
+            collector_id,
+            status
+          FROM collections
+          WHERE id = ?
+          LIMIT 1
+          `,
+          [id]
+        );
+
+      return res.status(200).json({
+        success: true,
+
         message:
-          `Collection is already ${collection.status}`,
+          "Collection rejected successfully and collector notified",
+
+        collection:
+          updatedRows[0],
+
+        notification_created:
+          true,
       });
-    }
+    } catch (error) {
+      console.error(
+        "REJECT COLLECTION ERROR:",
+        error
+      );
 
-    // ------------------------------------------------------
-    // REAL DATABASE UPDATE
-    // ------------------------------------------------------
-
-    const [result] = await pool.query(
-      `
-      UPDATE collections
-      SET status = 'rejected'
-      WHERE id = ?
-      AND status = 'pending'
-      `,
-      [id]
-    );
-
-    // ------------------------------------------------------
-    // CHECK UPDATE
-    // ------------------------------------------------------
-
-    if (result.affectedRows !== 1) {
-      return res.status(409).json({
-        success: false,
-        message:
-          "Collection could not be rejected",
-      });
-    }
-
-    // ------------------------------------------------------
-    // READ UPDATED RECORD
-    // ------------------------------------------------------
-
-    const [updatedRows] = await pool.query(
-      `
-      SELECT
-        id,
-        collection_id,
-        status
-      FROM collections
-      WHERE id = ?
-      LIMIT 1
-      `,
-      [id]
-    );
-
-    // ------------------------------------------------------
-    // VERIFY UPDATE
-    // ------------------------------------------------------
-
-    if (
-      updatedRows.length === 0 ||
-      updatedRows[0].status !== "rejected"
-    ) {
       return res.status(500).json({
         success: false,
         message:
-          "Database update could not be verified",
+          error.message ||
+          "Server error while rejecting collection",
       });
     }
-
-    // ------------------------------------------------------
-    // SUCCESS
-    // ------------------------------------------------------
-
-    console.log(
-      `Collection ${id} rejected successfully`
-    );
-
-    return res.status(200).json({
-      success: true,
-      message:
-        "Collection rejected successfully",
-      collection: updatedRows[0],
-    });
-  } catch (error) {
-    console.error(
-      "REJECT COLLECTION ERROR:",
-      error
-    );
-
-    return res.status(500).json({
-      success: false,
-      message:
-        error.message ||
-        "Server error while rejecting collection",
-    });
-  }
-};
+  };

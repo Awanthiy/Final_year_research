@@ -1,4 +1,4 @@
-const pool = require("../config/db");
+const pool = require('../config/db');
 
 // ==========================================================
 // GET MY NOTIFICATIONS
@@ -7,22 +7,22 @@ const pool = require("../config/db");
 
 exports.getMyNotifications = async (req, res) => {
   try {
-    // ======================================================
+    // ------------------------------------------------------
     // COLLECTOR ONLY
-    // ======================================================
+    // ------------------------------------------------------
 
-    if (!req.user || req.user.role !== "collector") {
+    if (!req.user || req.user.role !== 'collector') {
       return res.status(403).json({
         success: false,
-        message: "Collector access required",
+        message: 'Collector access required',
       });
     }
 
     const collectorId = req.user.id;
 
-    // ======================================================
+    // ------------------------------------------------------
     // GET NOTIFICATIONS
-    // ======================================================
+    // ------------------------------------------------------
 
     const [rows] = await pool.query(
       `
@@ -42,9 +42,9 @@ exports.getMyNotifications = async (req, res) => {
       [collectorId]
     );
 
-    // ======================================================
+    // ------------------------------------------------------
     // UNREAD COUNT
-    // ======================================================
+    // ------------------------------------------------------
 
     const [countRows] = await pool.query(
       `
@@ -59,18 +59,21 @@ exports.getMyNotifications = async (req, res) => {
     return res.status(200).json({
       success: true,
       count: rows.length,
-      unread_count: countRows[0].unread_count,
+      unread_count:
+        Number(countRows[0]?.unread_count || 0),
       notifications: rows,
     });
   } catch (error) {
     console.error(
-      "Get notifications error:",
+      'Get notifications error:',
       error
     );
 
     return res.status(500).json({
       success: false,
-      message: "Server error",
+      message:
+        error.message ||
+        'Server error while loading notifications',
     });
   }
 };
@@ -87,14 +90,22 @@ exports.markNotificationAsRead = async (
   const { id } = req.params;
 
   try {
-    if (!req.user || req.user.role !== "collector") {
+    // ------------------------------------------------------
+    // COLLECTOR ONLY
+    // ------------------------------------------------------
+
+    if (!req.user || req.user.role !== 'collector') {
       return res.status(403).json({
         success: false,
-        message: "Collector access required",
+        message: 'Collector access required',
       });
     }
 
     const collectorId = req.user.id;
+
+    // ------------------------------------------------------
+    // UPDATE
+    // ------------------------------------------------------
 
     const [result] = await pool.query(
       `
@@ -109,23 +120,26 @@ exports.markNotificationAsRead = async (
     if (result.affectedRows === 0) {
       return res.status(404).json({
         success: false,
-        message: "Notification not found",
+        message: 'Notification not found',
       });
     }
 
     return res.status(200).json({
       success: true,
-      message: "Notification marked as read",
+      message:
+        'Notification marked as read',
     });
   } catch (error) {
     console.error(
-      "Mark notification as read error:",
+      'Mark notification as read error:',
       error
     );
 
     return res.status(500).json({
       success: false,
-      message: "Server error",
+      message:
+        error.message ||
+        'Server error',
     });
   }
 };
@@ -140,14 +154,22 @@ exports.markAllNotificationsAsRead = async (
   res
 ) => {
   try {
-    if (!req.user || req.user.role !== "collector") {
+    // ------------------------------------------------------
+    // COLLECTOR ONLY
+    // ------------------------------------------------------
+
+    if (!req.user || req.user.role !== 'collector') {
       return res.status(403).json({
         success: false,
-        message: "Collector access required",
+        message: 'Collector access required',
       });
     }
 
     const collectorId = req.user.id;
+
+    // ------------------------------------------------------
+    // UPDATE ALL
+    // ------------------------------------------------------
 
     await pool.query(
       `
@@ -162,17 +184,19 @@ exports.markAllNotificationsAsRead = async (
     return res.status(200).json({
       success: true,
       message:
-        "All notifications marked as read",
+        'All notifications marked as read',
     });
   } catch (error) {
     console.error(
-      "Mark all notifications as read error:",
+      'Mark all notifications as read error:',
       error
     );
 
     return res.status(500).json({
       success: false,
-      message: "Server error",
+      message:
+        error.message ||
+        'Server error',
     });
   }
 };

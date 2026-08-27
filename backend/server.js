@@ -21,6 +21,9 @@ const collectorAuthRoutes =
 const collectionRoutes =
   require('./routes/collectionRoutes');
 
+const notificationRoutes =
+  require('./routes/notificationRoutes');
+
 const app = express();
 
 // ==========================================================
@@ -83,6 +86,29 @@ app.use(
 app.use(
   '/api/collections',
   collectionRoutes
+);
+
+// ==========================================================
+// NOTIFICATIONS
+// ==========================================================
+
+app.use(
+  '/api/notifications',
+  notificationRoutes
+);
+
+// ==========================================================
+// TEST ROUTE
+// ==========================================================
+
+app.get(
+  '/',
+  (req, res) => {
+    res.json({
+      success: true,
+      message: 'Tea Collection API is running',
+    });
+  }
 );
 
 // ==========================================================

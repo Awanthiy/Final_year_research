@@ -10,34 +10,35 @@ class CollectorAuthService {
   // BASE URL
   // =========================================================
 
-  static String get _baseUrl {
+  static String get baseUrl {
     if (kIsWeb) {
       return 'http://localhost:5000';
     }
 
-    if (defaultTargetPlatform ==
-        TargetPlatform.android) {
+    if (defaultTargetPlatform == TargetPlatform.android) {
       return 'http://10.0.2.2:5000';
     }
 
-    // Windows / Linux / macOS desktop
     return 'http://localhost:5000';
   }
 
   // =========================================================
-  // LOGIN
+  // COLLECTOR LOGIN
   // =========================================================
 
-  static Future<Map<String, dynamic>>
-      loginWithPassword({
+  static Future<Map<String, dynamic>> loginWithPassword({
     required String phoneNumber,
     required String password,
   }) async {
     try {
+      final url = Uri.parse(
+        '$baseUrl/api/collector-auth/login',
+      );
+
+      debugPrint('COLLECTOR LOGIN URL: $url');
+
       final response = await http.post(
-        Uri.parse(
-          '$_baseUrl/api/collector-auth/login',
-        ),
+        url,
         headers: {
           'Content-Type': 'application/json',
         },
@@ -55,37 +56,21 @@ class CollectorAuthService {
         'COLLECTOR LOGIN BODY: ${response.body}',
       );
 
-      try {
-        final decoded =
-            jsonDecode(response.body);
+      final decoded = jsonDecode(response.body);
 
-        if (decoded is Map<String, dynamic>) {
-          return decoded;
-        }
-
-        return Map<String, dynamic>.from(
-          decoded as Map,
-        );
-      } catch (error) {
-        debugPrint(
-          'Collector login JSON parse error: $error',
-        );
-
-        return {
-          'success': false,
-          'message':
-              'Invalid server response. Status: ${response.statusCode}',
-        };
+      if (decoded is Map<String, dynamic>) {
+        return decoded;
       }
+
+      return Map<String, dynamic>.from(decoded as Map);
     } catch (error) {
       debugPrint(
-        'Collector login API error: $error',
+        'COLLECTOR LOGIN ERROR: $error',
       );
 
       return {
         'success': false,
-        'message':
-            'Unable to connect to the server.',
+        'message': 'Unable to connect to the server.',
       };
     }
   }
@@ -94,26 +79,15 @@ class CollectorAuthService {
   // CHANGE PASSWORD
   // =========================================================
 
-  static Future<Map<String, dynamic>>
-      changePassword({
+  static Future<Map<String, dynamic>> changePassword({
     required String currentPassword,
     required String newPassword,
   }) async {
     try {
-      // =====================================================
-      // GET COLLECTOR TOKEN
-      // =====================================================
-
       final token =
-          await CollectorStorageService
-              .getToken();
+          await CollectorStorageService.getToken();
 
-      if (token == null ||
-          token.trim().isEmpty) {
-        debugPrint(
-          'CHANGE PASSWORD: Collector token not found',
-        );
-
+      if (token == null || token.isEmpty) {
         return {
           'success': false,
           'message':
@@ -121,37 +95,19 @@ class CollectorAuthService {
         };
       }
 
-      // =====================================================
-      // API REQUEST
-      // =====================================================
-
-      final url =
-          '$_baseUrl/api/collector-auth/change-password';
-
-      debugPrint(
-        'CHANGE PASSWORD URL: $url',
-      );
-
-      final response =
-          await http.put(
-        Uri.parse(url),
+      final response = await http.put(
+        Uri.parse(
+          '$baseUrl/api/collector-auth/change-password',
+        ),
         headers: {
-          'Content-Type':
-              'application/json',
-          'Authorization':
-              'Bearer $token',
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
         },
         body: jsonEncode({
-          'current_password':
-              currentPassword,
-          'new_password':
-              newPassword,
+          'current_password': currentPassword,
+          'new_password': newPassword,
         }),
       );
-
-      // =====================================================
-      // DEBUG RESPONSE
-      // =====================================================
 
       debugPrint(
         'CHANGE PASSWORD STATUS: ${response.statusCode}',
@@ -161,42 +117,21 @@ class CollectorAuthService {
         'CHANGE PASSWORD BODY: ${response.body}',
       );
 
-      // =====================================================
-      // PARSE JSON
-      // =====================================================
+      final decoded = jsonDecode(response.body);
 
-      try {
-        final decoded =
-            jsonDecode(response.body);
-
-        if (decoded
-            is Map<String, dynamic>) {
-          return decoded;
-        }
-
-        return Map<String, dynamic>.from(
-          decoded as Map,
-        );
-      } catch (error) {
-        debugPrint(
-          'CHANGE PASSWORD JSON PARSE ERROR: $error',
-        );
-
-        return {
-          'success': false,
-          'message':
-              'Invalid server response. Status: ${response.statusCode}',
-        };
+      if (decoded is Map<String, dynamic>) {
+        return decoded;
       }
+
+      return Map<String, dynamic>.from(decoded as Map);
     } catch (error) {
       debugPrint(
-        'Collector change password API error: $error',
+        'CHANGE PASSWORD ERROR: $error',
       );
 
       return {
         'success': false,
-        'message':
-            'Unable to connect to the server.',
+        'message': 'Unable to connect to the server.',
       };
     }
   }
