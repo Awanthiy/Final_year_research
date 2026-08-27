@@ -2,7 +2,6 @@ const pool = require('../config/db');
 
 // ==========================================================
 // GET FARMER PROFILE
-// Includes route + assigned collector
 // ==========================================================
 
 exports.getFarmerProfile = async (req, res) => {
@@ -54,10 +53,7 @@ exports.getFarmerProfile = async (req, res) => {
       profile: rows[0],
     });
   } catch (err) {
-    console.error(
-      'Get farmer profile error:',
-      err
-    );
+    console.error('Get farmer profile error:', err);
 
     return res.status(500).json({
       success: false,
@@ -67,7 +63,7 @@ exports.getFarmerProfile = async (req, res) => {
 };
 
 // ==========================================================
-// UPDATE PROFILE
+// UPDATE FARMER PROFILE
 // ==========================================================
 
 exports.updateFarmerProfile = async (req, res) => {
@@ -80,8 +76,7 @@ exports.updateFarmerProfile = async (req, res) => {
   if (!full_name || !phone_number) {
     return res.status(400).json({
       success: false,
-      message:
-        'Full name and phone number are required',
+      message: 'Full name and phone number are required',
     });
   }
 
@@ -91,7 +86,7 @@ exports.updateFarmerProfile = async (req, res) => {
       SELECT id
       FROM farmers
       WHERE phone_number = ?
-        AND id != ?
+      AND id != ?
       `,
       [
         phone_number,
@@ -102,8 +97,7 @@ exports.updateFarmerProfile = async (req, res) => {
     if (duplicate.length > 0) {
       return res.status(409).json({
         success: false,
-        message:
-          'Phone number already in use',
+        message: 'Phone number already in use',
       });
     }
 
@@ -127,19 +121,118 @@ exports.updateFarmerProfile = async (req, res) => {
     if (result.affectedRows === 0) {
       return res.status(404).json({
         success: false,
-        message:
-          'Farmer profile not found',
+        message: 'Farmer profile not found',
       });
     }
 
     return res.status(200).json({
       success: true,
-      message:
-        'Profile updated successfully',
+      message: 'Profile updated successfully',
+    });
+  } catch (err) {
+    console.error('Update farmer profile error:', err);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Server error',
+    });
+  }
+};
+
+// ==========================================================
+// GET FARMER PASSBOOK
+// ==========================================================
+
+exports.getFarmerPassbook = async (req, res) => {
+  try {
+    // req.user.id = farmers.id
+    const farmerDbId = req.user.id;
+
+    if (!farmerDbId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Farmer ID not found',
+      });
+    }
+
+    // ======================================================
+    // GET COLLECTION RECORDS
+    // collections.farmer_id -> farmers.id
+    // ======================================================
+
+    const [collections] = await pool.query(
+      `
+      SELECT
+        c.id,
+        c.collection_id,
+        c.farmer_id,
+        c.collector_id,
+        c.route_id,
+        c.collection_date,
+
+        c.gross_weight,
+        c.bag_count,
+        c.bag_deduction,
+        c.other_deduction,
+        c.total_deduction,
+
+        c.net_weight,
+        c.rate,
+        c.estimated_value,
+
+        c.status,
+        c.created_at,
+        c.updated_at
+
+      FROM collections c
+
+      WHERE c.farmer_id = ?
+
+      ORDER BY
+        c.collection_date DESC,
+        c.id DESC
+      `,
+      [farmerDbId]
+    );
+
+    // ======================================================
+    // CALCULATE SUMMARY
+    // ======================================================
+
+    let totalWeight = 0;
+    let totalEarnings = 0;
+    let totalDeductions = 0;
+
+    collections.forEach((item) => {
+      totalWeight += Number(item.net_weight || 0);
+
+      totalEarnings += Number(
+        item.estimated_value || 0
+      );
+
+      totalDeductions += Number(
+        item.total_deduction || 0
+      );
+    });
+
+    const netAmount =
+      totalEarnings - totalDeductions;
+
+    return res.status(200).json({
+      success: true,
+
+      summary: {
+        total_weight: Number(totalWeight.toFixed(2)),
+        total_earnings: Number(totalEarnings.toFixed(2)),
+        total_deductions: Number(totalDeductions.toFixed(2)),
+        net_amount: Number(netAmount.toFixed(2)),
+      },
+
+      collections,
     });
   } catch (err) {
     console.error(
-      'Update farmer profile error:',
+      'Get farmer passbook error:',
       err
     );
 
