@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 
 import 'collector_collection_screen.dart';
 import 'collection_history_screen.dart';
+import 'collector_notifications_screen.dart';
 import 'sync_screen.dart';
 import 'collector_profile_screen.dart';
 
 class CollectorMainNavScreen extends StatefulWidget {
-  const CollectorMainNavScreen({super.key});
+  const CollectorMainNavScreen({
+    super.key,
+  });
 
   @override
   State<CollectorMainNavScreen> createState() =>
@@ -17,26 +20,32 @@ class _CollectorMainNavScreenState
     extends State<CollectorMainNavScreen> {
   int _currentIndex = 0;
 
-  static const Color primaryGreen = Color(0xff0B6B2D);
-  static const Color inactiveColor = Color(0xff8B9490);
-  static const Color navBorder = Color(0xffE8ECE9);
-  static const Color backgroundColor = Color(0xffF7F9F7);
+  static const Color primaryGreen =
+      Color(0xff0B6B2D);
+
+  static const Color inactiveColor =
+      Color(0xff8B9490);
+
+  static const Color navBorder =
+      Color(0xffE8ECE9);
+
+  static const Color backgroundColor =
+      Color(0xffF7F9F7);
 
   /* =========================================================
      COLLECTOR MAIN PAGES
 
-     0 - Add Collection Entry Screen
-         -> Add Collection
-         -> Search Farmer
-
+     0 - Add Collection
      1 - My Collections
-     2 - Sync
-     3 - Profile
+     2 - Notifications
+     3 - Sync
+     4 - Profile
   ========================================================= */
 
   final List<Widget> _pages = const [
     CollectorCollectionScreen(),
     CollectionHistoryScreen(),
+    CollectorNotificationsScreen(),
     SyncScreen(),
     CollectorProfileScreen(),
   ];
@@ -47,49 +56,63 @@ class _CollectorMainNavScreenState
 
   final List<_CollectorNavItem> _navItems = const [
     _CollectorNavItem(
-      icon: Icons.add_circle_outline_rounded,
-      activeIcon: Icons.add_circle_rounded,
+      icon:
+          Icons.add_circle_outline_rounded,
+      activeIcon:
+          Icons.add_circle_rounded,
       label: 'Add Collection',
     ),
 
     _CollectorNavItem(
-      icon: Icons.inventory_2_outlined,
-      activeIcon: Icons.inventory_2_rounded,
-      label: 'My Collections',
+      icon:
+          Icons.inventory_2_outlined,
+      activeIcon:
+          Icons.inventory_2_rounded,
+      label: 'Collections',
     ),
 
     _CollectorNavItem(
-      icon: Icons.sync_outlined,
-      activeIcon: Icons.sync_rounded,
+      icon:
+          Icons.notifications_none_rounded,
+      activeIcon:
+          Icons.notifications_rounded,
+      label: 'Notifications',
+    ),
+
+    _CollectorNavItem(
+      icon:
+          Icons.sync_outlined,
+      activeIcon:
+          Icons.sync_rounded,
       label: 'Sync',
     ),
 
     _CollectorNavItem(
-      icon: Icons.person_outline_rounded,
-      activeIcon: Icons.person_rounded,
+      icon:
+          Icons.person_outline_rounded,
+      activeIcon:
+          Icons.person_rounded,
       label: 'Profile',
     ),
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(
+    BuildContext context,
+  ) {
     return Scaffold(
-      backgroundColor: backgroundColor,
-
-      /* =====================================================
-         CURRENT PAGE
-      ===================================================== */
+      backgroundColor:
+          backgroundColor,
 
       body: IndexedStack(
-        index: _currentIndex,
-        children: _pages,
+        index:
+            _currentIndex,
+        children:
+            _pages,
       ),
 
-      /* =====================================================
-         BOTTOM NAVIGATION
-      ===================================================== */
-
-      bottomNavigationBar: _buildBottomNav(),
+      bottomNavigationBar:
+          _buildBottomNav(),
     );
   }
 
@@ -99,21 +122,35 @@ class _CollectorMainNavScreenState
 
   Widget _buildBottomNav() {
     return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
+      decoration:
+          BoxDecoration(
+        color:
+            Colors.white,
 
-        border: const Border(
+        border:
+            const Border(
           top: BorderSide(
-            color: navBorder,
-            width: 0.8,
+            color:
+                navBorder,
+            width:
+                0.8,
           ),
         ),
 
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 10,
-            offset: const Offset(0, -2),
+            color:
+                Colors.black
+                    .withOpacity(
+              0.04,
+            ),
+            blurRadius:
+                10,
+            offset:
+                const Offset(
+              0,
+              -2,
+            ),
           ),
         ],
       ),
@@ -125,37 +162,52 @@ class _CollectorMainNavScreenState
           height: 66,
 
           child: Row(
-            children: List.generate(
+            children:
+                List.generate(
               _navItems.length,
               (index) {
-                final item = _navItems[index];
-                final bool isSelected =
-                    _currentIndex == index;
+                final item =
+                    _navItems[
+                        index];
+
+                final bool
+                    isSelected =
+                    _currentIndex ==
+                        index;
 
                 return Expanded(
                   child: InkWell(
                     onTap: () {
                       setState(() {
-                        _currentIndex = index;
+                        _currentIndex =
+                            index;
                       });
                     },
 
-                    splashColor: Colors.transparent,
-                    highlightColor: Colors.transparent,
+                    splashColor:
+                        Colors
+                            .transparent,
+
+                    highlightColor:
+                        Colors
+                            .transparent,
 
                     child: Column(
                       mainAxisAlignment:
-                          MainAxisAlignment.center,
+                          MainAxisAlignment
+                              .center,
+
                       mainAxisSize:
-                          MainAxisSize.min,
+                          MainAxisSize
+                              .min,
 
                       children: [
-                        /* ICON */
-
                         Icon(
                           isSelected
-                              ? item.activeIcon
-                              : item.icon,
+                              ? item
+                                  .activeIcon
+                              : item
+                                  .icon,
 
                           size: 20,
 
@@ -164,31 +216,42 @@ class _CollectorMainNavScreenState
                               : inactiveColor,
                         ),
 
-                        const SizedBox(height: 4),
-
-                        /* LABEL */
+                        const SizedBox(
+                          height: 4,
+                        ),
 
                         Text(
                           item.label,
 
                           maxLines: 1,
-                          overflow:
-                              TextOverflow.ellipsis,
-                          textAlign:
-                              TextAlign.center,
 
-                          style: TextStyle(
-                            fontSize: 8.5,
-                            height: 1.1,
+                          overflow:
+                              TextOverflow
+                                  .ellipsis,
+
+                          textAlign:
+                              TextAlign
+                                  .center,
+
+                          style:
+                              TextStyle(
+                            fontSize:
+                                8,
+
+                            height:
+                                1.1,
 
                             fontWeight:
                                 isSelected
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
+                                    ? FontWeight
+                                        .w700
+                                    : FontWeight
+                                        .w500,
 
-                            color: isSelected
-                                ? primaryGreen
-                                : inactiveColor,
+                            color:
+                                isSelected
+                                    ? primaryGreen
+                                    : inactiveColor,
                           ),
                         ),
                       ],
