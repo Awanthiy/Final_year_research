@@ -9,15 +9,28 @@ import {
   BadgeCheck,
   Clock3,
   RefreshCw,
+  XCircle,
 } from "lucide-react";
+
 import { useEffect, useMemo, useState } from "react";
-import CollectionDetails from "./CollectionDetails";
+import { useNavigate } from "react-router-dom";
+
+// ==========================================================
+// API
+// ==========================================================
 
 const API_BASE_URL = "http://localhost:5000";
 
+// ==========================================================
+// HELPERS
+// ==========================================================
+
 const formatNumber = (value, decimals = 2) => {
   const number = Number(value);
-  if (!Number.isFinite(number)) return Number(0).toFixed(decimals);
+
+  if (!Number.isFinite(number)) {
+    return Number(0).toFixed(decimals);
+  }
 
   return number.toLocaleString("en-LK", {
     minimumFractionDigits: decimals,
@@ -25,14 +38,20 @@ const formatNumber = (value, decimals = 2) => {
   });
 };
 
-const formatWeight = (value) => `${formatNumber(value, 2)} kg`;
-const formatCurrency = (value) => `LKR ${formatNumber(value, 2)}`;
+const formatWeight = (value) =>
+  `${formatNumber(value, 2)} kg`;
+
+const formatCurrency = (value) =>
+  `LKR ${formatNumber(value, 2)}`;
 
 const formatDate = (value) => {
   if (!value) return "---";
 
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "---";
+
+  if (Number.isNaN(date.getTime())) {
+    return "---";
+  }
 
   return new Intl.DateTimeFormat("en-GB", {
     day: "2-digit",
@@ -41,21 +60,10 @@ const formatDate = (value) => {
   }).format(date);
 };
 
-const formatTime = (value) => {
-  if (!value) return "---";
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "---";
-
-  return new Intl.DateTimeFormat("en-US", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  }).format(date);
-};
-
 const normaliseStatus = (value) => {
-  const status = String(value || "pending").toLowerCase();
+  const status = String(
+    value || "pending"
+  ).toLowerCase();
 
   if (status === "verified") return "Verified";
   if (status === "rejected") return "Rejected";
@@ -63,234 +71,250 @@ const normaliseStatus = (value) => {
   return "Pending";
 };
 
-const isSameDay = (value, target) => {
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime()) || !target) return false;
-
-  return (
-    date.getFullYear() === target.getFullYear() &&
-    date.getMonth() === target.getMonth() &&
-    date.getDate() === target.getDate()
-  );
-};
-
-const SummaryCard = ({
-  title,
-  value,
-  icon: Icon,
-  iconBg = "bg-[#EDF6F0]",
-  iconColor = "text-[#0B6B2D]",
-}) => (
-  <div className="rounded-2xl border border-[#E7ECE9] bg-white p-5 shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
-    <div className="flex items-center justify-between">
-      <div>
-        <p className="text-[11px] font-medium text-[#667085]">{title}</p>
-
-        <p className="mt-2 text-[24px] font-bold tracking-[-0.03em] text-[#18211D]">
-          {value}
-        </p>
-      </div>
-
-      <div
-        className={`flex h-10 w-10 items-center justify-center rounded-xl ${iconBg} ${iconColor}`}
-      >
-        <Icon size={18} />
-      </div>
-    </div>
-  </div>
-);
+// ==========================================================
+// STATUS BADGE
+// ==========================================================
 
 const StatusBadge = ({ status }) => {
-  const styles = {
-    Verified: "bg-[#EDF8F0] text-[#0B6B2D]",
-    Pending: "bg-[#FFF7E8] text-[#B76E00]",
-    Rejected: "bg-[#FFF1F0] text-[#D92D20]",
+  const config = {
+    Verified: {
+      icon: BadgeCheck,
+      wrapper:
+        "bg-[#EDF8F0] text-[#0B6B2D]",
+    },
+
+    Pending: {
+      icon: Clock3,
+      wrapper:
+        "bg-[#FFF7E8] text-[#B76E00]",
+    },
+
+    Rejected: {
+      icon: XCircle,
+      wrapper:
+        "bg-[#FFF1F0] text-[#D92D20]",
+    },
   };
+
+  const current =
+    config[status] || config.Pending;
+
+  const Icon = current.icon;
 
   return (
     <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ${
-        styles[status] || "bg-[#F2F4F7] text-[#667085]"
-      }`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-semibold ${current.wrapper}`}
     >
+      <Icon size={13} />
       {status}
     </span>
   );
 };
 
+// ==========================================================
+// STAT CARD
+// ==========================================================
+
+const StatCard = ({
+  icon: Icon,
+  label,
+  value,
+}) => {
+  return (
+    <div className="rounded-2xl border border-[#E7ECE9] bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-[9px] font-medium uppercase tracking-[0.04em] text-[#98A2B3]">
+            {label}
+          </p>
+
+          <p className="mt-1 text-[20px] font-bold text-[#18211D]">
+            {value}
+          </p>
+        </div>
+
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EDF8F0]">
+          <Icon
+            size={17}
+            className="text-[#0B6B2D]"
+          />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ==========================================================
+// COLLECTIONS PAGE
+// ==========================================================
+
 const Collections = () => {
-  const [collections, setCollections] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState("");
+  const navigate = useNavigate();
 
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All Status");
-  const [dateFilter, setDateFilter] = useState("Today");
-  const [currentPage, setCurrentPage] = useState(1);
+  const [collections, setCollections] =
+    useState([]);
 
-  // Selected collection for the View screen.
-  const [selectedCollection, setSelectedCollection] = useState(null);
+  const [loading, setLoading] =
+    useState(true);
+
+  const [error, setError] =
+    useState("");
+
+  const [search, setSearch] =
+    useState("");
+
+  const [statusFilter, setStatusFilter] =
+    useState("all");
+
+  const [currentPage, setCurrentPage] =
+    useState(1);
 
   const itemsPerPage = 8;
 
-  const loadCollections = async () => {
-    setIsLoading(true);
-    setError("");
+  // ========================================================
+  // LOAD COLLECTIONS
+  // ========================================================
 
+  const loadCollections = async () => {
     try {
-      const response = await fetch(
-        `${API_BASE_URL}/api/collections/admin/all`
+      setLoading(true);
+      setError("");
+
+      const token =
+        localStorage.getItem("token") ||
+        localStorage.getItem("adminToken") ||
+        sessionStorage.getItem("token") ||
+        sessionStorage.getItem("adminToken");
+
+      const headers = {
+        "Content-Type":
+          "application/json",
+      };
+
+      if (token) {
+        headers.Authorization =
+          `Bearer ${token}`;
+      }
+
+      console.log(
+        "ADMIN COLLECTION TOKEN:",
+        token ? "FOUND" : "NOT FOUND"
       );
 
-      const data = await response.json();
+      const response = await fetch(
+        `${API_BASE_URL}/api/collections/admin/all`,
+        {
+          method: "GET",
+          headers,
+        }
+      );
 
-      if (!response.ok || data.success !== true) {
-        throw new Error(data.message || "Unable to load collections");
+      const data =
+        await response.json();
+
+      console.log(
+        "ADMIN COLLECTION STATUS:",
+        response.status
+      );
+
+      console.log(
+        "ADMIN COLLECTION RESPONSE:",
+        data
+      );
+
+      if (!response.ok) {
+        throw new Error(
+          data.message ||
+            "Failed to load collections"
+        );
       }
 
       setCollections(
-        Array.isArray(data.collections) ? data.collections : []
+        Array.isArray(data.collections)
+          ? data.collections
+          : []
       );
     } catch (err) {
-      console.error("Load collections error:", err);
+      console.error(
+        "Load collections error:",
+        err
+      );
+
+      setError(
+        err.message ||
+          "Unable to load collections"
+      );
 
       setCollections([]);
-      setError(
-        err.message || "Unable to load collection records."
-      );
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
   };
+
+  // ========================================================
+  // INITIAL LOAD
+  // ========================================================
 
   useEffect(() => {
     loadCollections();
   }, []);
 
-  const summary = useMemo(() => {
-    const today = new Date();
+  // ========================================================
+  // FILTER
+  // ========================================================
 
-    const todaysRecords = collections.filter((item) =>
-      isSameDay(
-        item.collection_date || item.created_at,
-        today
-      )
-    );
+  const filteredCollections =
+    useMemo(() => {
+      const searchValue =
+        search.trim().toLowerCase();
 
-    const todayNetWeight = todaysRecords.reduce(
-      (total, item) =>
-        total + Number(item.net_weight || 0),
-      0
-    );
+      return collections.filter(
+        (collection) => {
+          const status =
+            normaliseStatus(
+              collection.status
+            );
 
-    return {
-      todayCount: todaysRecords.length,
-      todayNetWeight,
+          const matchesStatus =
+            statusFilter === "all" ||
+            status.toLowerCase() ===
+              statusFilter.toLowerCase();
 
-      verified: collections.filter(
-        (item) =>
-          String(item.status).toLowerCase() ===
-          "verified"
-      ).length,
+          const searchableText = [
+            collection.collection_id,
+            collection.farmer_id,
+            collection.farmer_name,
+            collection.collector_id,
+            collection.collector_name,
+            collection.route_name,
+            collection.route_id,
+            collection.collection_date,
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase();
 
-      pending: collections.filter(
-        (item) =>
-          String(item.status).toLowerCase() ===
-          "pending"
-      ).length,
-    };
-  }, [collections]);
+          const matchesSearch =
+            !searchValue ||
+            searchableText.includes(
+              searchValue
+            );
 
-  const filteredCollections = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    const now = new Date();
-
-    return collections.filter((item) => {
-      const status = normaliseStatus(item.status);
-
-      if (
-        statusFilter !== "All Status" &&
-        status !== statusFilter
-      ) {
-        return false;
-      }
-
-      const rawDate =
-        item.collection_date || item.created_at;
-
-      const itemDate = new Date(rawDate);
-
-      if (
-        dateFilter === "Today" &&
-        !isSameDay(rawDate, now)
-      ) {
-        return false;
-      }
-
-      if (
-        dateFilter === "Last 7 Days" &&
-        !Number.isNaN(itemDate.getTime())
-      ) {
-        const sevenDaysAgo = new Date();
-
-        sevenDaysAgo.setDate(
-          now.getDate() - 6
-        );
-
-        sevenDaysAgo.setHours(0, 0, 0, 0);
-
-        if (
-          itemDate < sevenDaysAgo ||
-          itemDate > now
-        ) {
-          return false;
+          return (
+            matchesStatus &&
+            matchesSearch
+          );
         }
-      }
-
-      if (
-        dateFilter === "This Month" &&
-        !Number.isNaN(itemDate.getTime())
-      ) {
-        if (
-          itemDate.getMonth() !==
-            now.getMonth() ||
-          itemDate.getFullYear() !==
-            now.getFullYear()
-        ) {
-          return false;
-        }
-      }
-
-      if (!query) return true;
-
-      return [
-        item.collection_id,
-        item.farmer_id,
-        item.farmer_name,
-        item.collector_id,
-        item.collector_name,
-        item.route_name,
-      ].some((value) =>
-        String(value || "")
-          .toLowerCase()
-          .includes(query)
       );
-    });
-  }, [
-    collections,
-    search,
-    statusFilter,
-    dateFilter,
-  ]);
+    }, [
+      collections,
+      search,
+      statusFilter,
+    ]);
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [
-    search,
-    statusFilter,
-    dateFilter,
-  ]);
+  // ========================================================
+  // PAGINATION
+  // ========================================================
 
   const totalPages = Math.max(
     1,
@@ -300,421 +324,618 @@ const Collections = () => {
     )
   );
 
-  const startIndex =
-    (currentPage - 1) * itemsPerPage;
-
-  const pageItems =
-    filteredCollections.slice(
-      startIndex,
-      startIndex + itemsPerPage
-    );
-
-  const visiblePages = Array.from(
-    { length: Math.min(3, totalPages) },
-    (_, index) => {
-      if (totalPages <= 3) {
-        return index + 1;
-      }
-
-      if (currentPage <= 2) {
-        return index + 1;
-      }
-
-      if (currentPage >= totalPages - 1) {
-        return totalPages - 2 + index;
-      }
-
-      return currentPage - 1 + index;
-    }
+  const safeCurrentPage = Math.min(
+    currentPage,
+    totalPages
   );
 
-  // =========================================================
-  // COLLECTION DETAILS SCREEN
-  // =========================================================
-
-  if (selectedCollection) {
-    return (
-      <CollectionDetails
-        collection={selectedCollection}
-        onBack={() => setSelectedCollection(null)}
-        onRefresh={loadCollections}
-      />
+  const paginatedCollections =
+    filteredCollections.slice(
+      (safeCurrentPage - 1) *
+        itemsPerPage,
+      safeCurrentPage *
+        itemsPerPage
     );
-  }
+
+  // ========================================================
+  // COUNTS
+  // ========================================================
+
+  const totalCount =
+    collections.length;
+
+  const pendingCount =
+    collections.filter(
+      (item) =>
+        String(item.status)
+          .toLowerCase() ===
+        "pending"
+    ).length;
+
+  const verifiedCount =
+    collections.filter(
+      (item) =>
+        String(item.status)
+          .toLowerCase() ===
+        "verified"
+    ).length;
+
+  const rejectedCount =
+    collections.filter(
+      (item) =>
+        String(item.status)
+          .toLowerCase() ===
+        "rejected"
+    ).length;
+
+  // ========================================================
+  // VIEW COLLECTION
+  // ========================================================
+
+  const handleViewCollection = (
+    collection
+  ) => {
+    if (!collection?.id) {
+      console.error(
+        "Collection ID missing:",
+        collection
+      );
+
+      return;
+    }
+
+    console.log(
+      "Opening collection:",
+      collection.id
+    );
+
+    navigate(
+      `/collections/${collection.id}`,
+      {
+        state: {
+          collection,
+        },
+      }
+    );
+  };
+
+  // ========================================================
+  // PAGE CHANGE
+  // ========================================================
+
+  const goToPage = (page) => {
+    if (
+      page < 1 ||
+      page > totalPages
+    ) {
+      return;
+    }
+
+    setCurrentPage(page);
+  };
+
+  // ========================================================
+  // SEARCH CHANGE
+  // ========================================================
+
+  const handleSearchChange = (e) => {
+    setSearch(e.target.value);
+    setCurrentPage(1);
+  };
+
+  // ========================================================
+  // STATUS CHANGE
+  // ========================================================
+
+  const handleStatusChange = (e) => {
+    setStatusFilter(
+      e.target.value
+    );
+    setCurrentPage(1);
+  };
+
+  // ========================================================
+  // RENDER
+  // ========================================================
 
   return (
     <div className="w-full">
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <SummaryCard
-          title="Today's Collections"
-          value={summary.todayCount}
+
+      {/* ==================================================
+          HEADER
+      ================================================== */}
+
+      <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+
+        <div>
+          <p className="text-[9px] font-medium uppercase tracking-[0.05em] text-[#98A2B3]">
+            Collection Management
+          </p>
+
+          <h1 className="mt-1 text-[24px] font-bold text-[#18211D]">
+            Collections
+          </h1>
+
+          <p className="mt-1 text-[11px] text-[#667085]">
+            View and manage tea collection
+            records submitted by collectors.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={loadCollections}
+          disabled={loading}
+          className="flex h-10 items-center justify-center gap-2 rounded-xl border border-[#E7ECE9] bg-white px-4 text-[10px] font-semibold text-[#475467] transition hover:bg-[#F5F7F6] disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <RefreshCw
+            size={14}
+            className={
+              loading
+                ? "animate-spin"
+                : ""
+            }
+          />
+
+          Refresh
+        </button>
+      </div>
+
+      {/* ==================================================
+          STATS
+      ================================================== */}
+
+      <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
+        <StatCard
           icon={ClipboardList}
+          label="Total Collections"
+          value={totalCount}
         />
 
-        <SummaryCard
-          title="Today's Net Weight"
-          value={`${formatNumber(
-            summary.todayNetWeight,
-            2
-          )} kg`}
-          icon={Scale}
-        />
-
-        <SummaryCard
-          title="Verified"
-          value={summary.verified}
-          icon={BadgeCheck}
-        />
-
-        <SummaryCard
-          title="Pending"
-          value={summary.pending}
+        <StatCard
           icon={Clock3}
-          iconBg="bg-[#FFF7E8]"
-          iconColor="text-[#D97706]"
+          label="Pending"
+          value={pendingCount}
         />
-      </section>
 
-      <section className="mt-5 rounded-2xl border border-[#E7ECE9] bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
-          <div className="flex h-10 flex-1 items-center gap-2 rounded-xl border border-[#E7ECE9] bg-[#FAFBFA] px-3">
+        <StatCard
+          icon={BadgeCheck}
+          label="Verified"
+          value={verifiedCount}
+        />
+
+        <StatCard
+          icon={XCircle}
+          label="Rejected"
+          value={rejectedCount}
+        />
+
+      </div>
+
+      {/* ==================================================
+          FILTERS
+      ================================================== */}
+
+      <div className="mb-5 rounded-2xl border border-[#E7ECE9] bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
+
+        <div className="flex flex-col gap-3 lg:flex-row">
+
+          {/* SEARCH */}
+
+          <div className="relative flex-1">
+
             <Search
-              size={16}
-              className="text-[#98A2B3]"
+              size={15}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-[#98A2B3]"
             />
 
             <input
               type="text"
               value={search}
-              onChange={(event) =>
-                setSearch(event.target.value)
+              onChange={
+                handleSearchChange
               }
-              placeholder="Search collection ID, farmer or collector..."
-              className="w-full border-none bg-transparent text-[11px] text-[#18211D] outline-none placeholder:text-[#98A2B3]"
-            />
-          </div>
-
-          <select
-            value={statusFilter}
-            onChange={(event) =>
-              setStatusFilter(event.target.value)
-            }
-            className="h-10 rounded-xl border border-[#E7ECE9] bg-white px-3 text-[11px] text-[#475467] outline-none"
-          >
-            <option>All Status</option>
-            <option>Verified</option>
-            <option>Pending</option>
-            <option>Rejected</option>
-          </select>
-
-          <select
-            value={dateFilter}
-            onChange={(event) =>
-              setDateFilter(event.target.value)
-            }
-            className="h-10 rounded-xl border border-[#E7ECE9] bg-white px-3 text-[11px] text-[#475467] outline-none"
-          >
-            <option>Today</option>
-            <option>Last 7 Days</option>
-            <option>This Month</option>
-            <option>All Time</option>
-          </select>
-
-          <button
-            type="button"
-            onClick={loadCollections}
-            className="flex h-10 items-center justify-center gap-2 rounded-xl border border-[#E7ECE9] bg-white px-3 text-[11px] font-medium text-[#475467] transition hover:bg-[#F8FAF9]"
-          >
-            <RefreshCw
-              size={15}
-              className={
-                isLoading ? "animate-spin" : ""
-              }
+              placeholder="Search collection ID, farmer, collector..."
+              className="h-10 w-full rounded-xl border border-[#E7ECE9] bg-[#FAFBFA] pl-9 pr-3 text-[11px] text-[#18211D] outline-none transition focus:border-[#0B6B2D] focus:bg-white"
             />
 
-            Refresh
-          </button>
-
-          <button
-            type="button"
-            className="flex h-10 items-center justify-center gap-2 rounded-xl border border-[#E7ECE9] bg-white px-3 text-[11px] font-medium text-[#475467] transition hover:bg-[#F8FAF9]"
-          >
-            <SlidersHorizontal size={15} />
-            Filters
-          </button>
-        </div>
-      </section>
-
-      <section className="mt-5 overflow-hidden rounded-2xl border border-[#E7ECE9] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
-        <div className="flex items-center justify-between border-b border-[#EEF1EF] px-5 py-4">
-          <div>
-            <h2 className="text-[14px] font-bold text-[#18211D]">
-              Collection Records
-            </h2>
-
-            <p className="mt-1 text-[9px] text-[#667085]">
-              Tea collection records submitted through
-              the collector application.
-            </p>
           </div>
 
-          <span className="text-[10px] font-medium text-[#667085]">
-            {filteredCollections.length} record
-            {filteredCollections.length === 1
-              ? ""
-              : "s"}
-          </span>
+          {/* STATUS */}
+
+          <div className="relative">
+
+            <SlidersHorizontal
+              size={14}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-[#98A2B3]"
+            />
+
+            <select
+              value={statusFilter}
+              onChange={
+                handleStatusChange
+              }
+              className="h-10 min-w-[150px] appearance-none rounded-xl border border-[#E7ECE9] bg-[#FAFBFA] pl-9 pr-8 text-[11px] text-[#18211D] outline-none focus:border-[#0B6B2D]"
+            >
+              <option value="all">
+                All Status
+              </option>
+
+              <option value="pending">
+                Pending
+              </option>
+
+              <option value="verified">
+                Verified
+              </option>
+
+              <option value="rejected">
+                Rejected
+              </option>
+            </select>
+
+          </div>
+
         </div>
 
-        {error && (
-          <div className="border-b border-[#FEE4E2] bg-[#FFF6F5] px-5 py-3 text-[10px] font-medium text-[#D92D20]">
-            {error}
-          </div>
-        )}
+      </div>
+
+      {/* ==================================================
+          ERROR
+      ================================================== */}
+
+      {error && (
+        <div className="mb-5 rounded-xl border border-[#F5C2C0] bg-[#FFF5F4] px-4 py-3 text-[11px] text-[#D92D20]">
+          {error}
+        </div>
+      )}
+
+      {/* ==================================================
+          TABLE
+      ================================================== */}
+
+      <div className="overflow-hidden rounded-2xl border border-[#E7ECE9] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1450px] border-collapse">
+
+          <table className="w-full min-w-[900px]">
+
             <thead>
-              <tr className="bg-[#FAFBFA]">
-                {[
-                  "Collection ID",
-                  "Farmer",
-                  "Collector",
-                  "Gross Weight",
-                  "Bags",
-                  "Deductions",
-                  "Net Weight",
-                  "Rate",
-                  "Estimated Value",
-                  "Date & Time",
-                  "Status",
-                  "Action",
-                ].map((heading) => (
-                  <th
-                    key={heading}
-                    className="border-b border-[#EEF1EF] px-4 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]"
-                  >
-                    {heading}
-                  </th>
-                ))}
+              <tr className="border-b border-[#EEF1EF] bg-[#FAFBFA]">
+
+                <th className="px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
+                  Collection
+                </th>
+
+                <th className="px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
+                  Farmer
+                </th>
+
+                <th className="px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
+                  Collector
+                </th>
+
+                <th className="px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
+                  Date
+                </th>
+
+                <th className="px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
+                  Net Weight
+                </th>
+
+                <th className="px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
+                  Value
+                </th>
+
+                <th className="px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
+                  Status
+                </th>
+
+                <th className="px-5 py-3 text-right text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
+                  Action
+                </th>
+
               </tr>
             </thead>
 
             <tbody>
-              {isLoading ? (
+
+              {/* LOADING */}
+
+              {loading && (
                 <tr>
                   <td
-                    colSpan={12}
-                    className="px-4 py-10 text-center text-[11px] text-[#667085]"
+                    colSpan="8"
+                    className="px-5 py-12 text-center"
                   >
-                    Loading collection records...
+                    <div className="flex flex-col items-center justify-center gap-3">
+
+                      <RefreshCw
+                        size={20}
+                        className="animate-spin text-[#0B6B2D]"
+                      />
+
+                      <p className="text-[11px] text-[#667085]">
+                        Loading collections...
+                      </p>
+
+                    </div>
                   </td>
                 </tr>
-              ) : pageItems.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={12}
-                    className="px-4 py-10 text-center"
-                  >
-                    <p className="text-[11px] font-semibold text-[#475467]">
-                      No collection records found.
-                    </p>
-
-                    <p className="mt-1 text-[9px] text-[#98A2B3]">
-                      New collections submitted by
-                      collectors will appear here.
-                    </p>
-                  </td>
-                </tr>
-              ) : (
-                pageItems.map((item) => {
-                  const status =
-                    normaliseStatus(
-                      item.status
-                    );
-
-                  const totalDeductions =
-                    Number(
-                      item.total_deduction || 0
-                    );
-
-                  return (
-                    <tr
-                      key={item.id}
-                      className="transition hover:bg-[#FBFCFB]"
-                    >
-                      <td className="whitespace-nowrap border-b border-[#F0F2F1] px-4 py-3.5 text-[10px] font-semibold text-[#0B6B2D]">
-                        {item.collection_id ||
-                          "---"}
-                      </td>
-
-                      <td className="border-b border-[#F0F2F1] px-4 py-3.5">
-                        <p className="whitespace-nowrap text-[11px] font-semibold text-[#18211D]">
-                          {item.farmer_name ||
-                            "---"}
-                        </p>
-
-                        <p className="mt-0.5 text-[9px] text-[#98A2B3]">
-                          {item.farmer_id ||
-                            "---"}
-                        </p>
-                      </td>
-
-                      <td className="border-b border-[#F0F2F1] px-4 py-3.5">
-                        <p className="whitespace-nowrap text-[10px] font-medium text-[#475467]">
-                          {item.collector_name ||
-                            "---"}
-                        </p>
-
-                        <p className="mt-0.5 text-[9px] text-[#98A2B3]">
-                          {item.collector_id ||
-                            "---"}
-                        </p>
-                      </td>
-
-                      <td className="border-b border-[#F0F2F1] px-4 py-3.5 text-[10px] font-medium text-[#475467]">
-                        {formatWeight(
-                          item.gross_weight
-                        )}
-                      </td>
-
-                      <td className="border-b border-[#F0F2F1] px-4 py-3.5 text-[10px] text-[#667085]">
-                        {item.bag_count ?? 0}
-                      </td>
-
-                      <td className="border-b border-[#F0F2F1] px-4 py-3.5 text-[10px] text-[#D92D20]">
-                        -{" "}
-                        {formatWeight(
-                          totalDeductions
-                        )}
-                      </td>
-
-                      <td className="border-b border-[#F0F2F1] px-4 py-3.5 text-[11px] font-bold text-[#0B6B2D]">
-                        {formatWeight(
-                          item.net_weight
-                        )}
-                      </td>
-
-                      <td className="whitespace-nowrap border-b border-[#F0F2F1] px-4 py-3.5 text-[10px] text-[#667085]">
-                        {formatCurrency(
-                          item.rate
-                        )}
-                      </td>
-
-                      <td className="whitespace-nowrap border-b border-[#F0F2F1] px-4 py-3.5 text-[10px] font-semibold text-[#18211D]">
-                        {formatCurrency(
-                          item.estimated_value
-                        )}
-                      </td>
-
-                      <td className="whitespace-nowrap border-b border-[#F0F2F1] px-4 py-3.5">
-                        <p className="text-[10px] font-medium text-[#475467]">
-                          {formatDate(
-                            item.collection_date
-                          )}
-                        </p>
-
-                        <p className="mt-0.5 text-[9px] text-[#98A2B3]">
-                          {formatTime(
-                            item.created_at
-                          )}
-                        </p>
-                      </td>
-
-                      <td className="border-b border-[#F0F2F1] px-4 py-3.5">
-                        <StatusBadge
-                          status={status}
-                        />
-                      </td>
-
-                      <td className="border-b border-[#F0F2F1] px-4 py-3.5">
-                        <button
-                          type="button"
-                          title="View Collection"
-                          onClick={() =>
-                            setSelectedCollection(
-                              item
-                            )
-                          }
-                          className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[10px] font-semibold text-[#0B6B2D] transition hover:bg-[#EDF6F0]"
-                        >
-                          <Eye size={14} />
-                          View
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
               )}
+
+              {/* EMPTY */}
+
+              {!loading &&
+                paginatedCollections.length ===
+                  0 && (
+                  <tr>
+                    <td
+                      colSpan="8"
+                      className="px-5 py-12 text-center"
+                    >
+                      <div className="flex flex-col items-center">
+
+                        <ClipboardList
+                          size={28}
+                          className="text-[#98A2B3]"
+                        />
+
+                        <p className="mt-3 text-[12px] font-semibold text-[#475467]">
+                          No collections found
+                        </p>
+
+                        <p className="mt-1 text-[10px] text-[#98A2B3]">
+                          Try changing your
+                          search or filter.
+                        </p>
+
+                      </div>
+                    </td>
+                  </tr>
+                )}
+
+              {/* DATA */}
+
+              {!loading &&
+                paginatedCollections.map(
+                  (collection) => {
+                    const status =
+                      normaliseStatus(
+                        collection.status
+                      );
+
+                    return (
+                      <tr
+                        key={
+                          collection.id ||
+                          collection.collection_id
+                        }
+                        className="border-b border-[#EEF1EF] last:border-b-0 transition hover:bg-[#FAFBFA]"
+                      >
+
+                        {/* COLLECTION */}
+
+                        <td className="px-5 py-4">
+
+                          <div>
+                            <p className="text-[11px] font-bold text-[#18211D]">
+                              {collection.collection_id ||
+                                "---"}
+                            </p>
+
+                            <p className="mt-1 text-[9px] text-[#98A2B3]">
+                              Route:{" "}
+                              {collection.route_name ||
+                                collection.route_id ||
+                                "---"}
+                            </p>
+                          </div>
+
+                        </td>
+
+                        {/* FARMER */}
+
+                        <td className="px-5 py-4">
+
+                          <p className="text-[11px] font-semibold text-[#18211D]">
+                            {collection.farmer_name ||
+                              "---"}
+                          </p>
+
+                          <p className="mt-1 text-[9px] text-[#98A2B3]">
+                            {collection.farmer_id ||
+                              "---"}
+                          </p>
+
+                        </td>
+
+                        {/* COLLECTOR */}
+
+                        <td className="px-5 py-4">
+
+                          <p className="text-[11px] font-semibold text-[#18211D]">
+                            {collection.collector_name ||
+                              "---"}
+                          </p>
+
+                          <p className="mt-1 text-[9px] text-[#98A2B3]">
+                            {collection.collector_id ||
+                              "---"}
+                          </p>
+
+                        </td>
+
+                        {/* DATE */}
+
+                        <td className="px-5 py-4">
+
+                          <p className="text-[10px] font-medium text-[#475467]">
+                            {formatDate(
+                              collection.collection_date
+                            )}
+                          </p>
+
+                        </td>
+
+                        {/* NET WEIGHT */}
+
+                        <td className="px-5 py-4">
+
+                          <div className="flex items-center gap-1.5">
+
+                            <Scale
+                              size={13}
+                              className="text-[#0B6B2D]"
+                            />
+
+                            <span className="text-[10px] font-semibold text-[#18211D]">
+                              {formatWeight(
+                                collection.net_weight
+                              )}
+                            </span>
+
+                          </div>
+
+                        </td>
+
+                        {/* VALUE */}
+
+                        <td className="px-5 py-4">
+
+                          <p className="text-[10px] font-semibold text-[#18211D]">
+                            {formatCurrency(
+                              collection.estimated_value
+                            )}
+                          </p>
+
+                        </td>
+
+                        {/* STATUS */}
+
+                        <td className="px-5 py-4">
+
+                          <StatusBadge
+                            status={status}
+                          />
+
+                        </td>
+
+                        {/* ACTION */}
+
+                        <td className="px-5 py-4 text-right">
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleViewCollection(
+                                collection
+                              )
+                            }
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E7ECE9] bg-white text-[#475467] transition hover:border-[#0B6B2D] hover:bg-[#EDF8F0] hover:text-[#0B6B2D]"
+                            title="View Collection Details"
+                          >
+                            <Eye
+                              size={15}
+                            />
+                          </button>
+
+                        </td>
+
+                      </tr>
+                    );
+                  }
+                )}
+
             </tbody>
+
           </table>
+
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-          <p className="text-[9px] text-[#98A2B3]">
-            {filteredCollections.length === 0
-              ? "Showing 0 collections"
-              : `Showing ${
-                  startIndex + 1
-                } to ${Math.min(
-                  startIndex + itemsPerPage,
-                  filteredCollections.length
-                )} of ${
-                  filteredCollections.length
-                } collections`}
-          </p>
+        {/* ==================================================
+            PAGINATION
+        ================================================== */}
 
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              disabled={currentPage === 1}
-              onClick={() =>
-                setCurrentPage((page) =>
-                  Math.max(1, page - 1)
-                )
-              }
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E7ECE9] text-[#667085] hover:bg-[#F8FAF9] disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <ChevronLeft size={14} />
-            </button>
+        {!loading &&
+          filteredCollections.length >
+            0 && (
+            <div className="flex flex-col gap-3 border-t border-[#EEF1EF] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
 
-            {visiblePages.map((page) => (
-              <button
-                key={page}
-                type="button"
-                onClick={() =>
-                  setCurrentPage(page)
-                }
-                className={`flex h-8 w-8 items-center justify-center rounded-lg text-[10px] font-semibold ${
-                  currentPage === page
-                    ? "bg-[#0B6B2D] text-white"
-                    : "text-[#667085] hover:bg-[#F5F7F6]"
-                }`}
-              >
-                {page}
-              </button>
-            ))}
+              <p className="text-[10px] text-[#667085]">
+                Showing{" "}
+                <span className="font-semibold text-[#18211D]">
+                  {(
+                    (safeCurrentPage - 1) *
+                      itemsPerPage
+                  ) + 1}
+                </span>{" "}
+                to{" "}
+                <span className="font-semibold text-[#18211D]">
+                  {Math.min(
+                    safeCurrentPage *
+                      itemsPerPage,
+                    filteredCollections.length
+                  )}
+                </span>{" "}
+                of{" "}
+                <span className="font-semibold text-[#18211D]">
+                  {filteredCollections.length}
+                </span>{" "}
+                collections
+              </p>
 
-            <button
-              type="button"
-              disabled={
-                currentPage === totalPages
-              }
-              onClick={() =>
-                setCurrentPage((page) =>
-                  Math.min(
-                    totalPages,
-                    page + 1
-                  )
-                )
-              }
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E7ECE9] text-[#667085] hover:bg-[#F8FAF9] disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <ChevronRight size={14} />
-            </button>
-          </div>
-        </div>
-      </section>
+              <div className="flex items-center gap-2">
+
+                <button
+                  type="button"
+                  disabled={
+                    safeCurrentPage === 1
+                  }
+                  onClick={() =>
+                    goToPage(
+                      safeCurrentPage - 1
+                    )
+                  }
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E7ECE9] bg-white text-[#475467] transition hover:bg-[#F5F7F6] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ChevronLeft
+                    size={14}
+                  />
+                </button>
+
+                <span className="min-w-[70px] text-center text-[10px] font-medium text-[#667085]">
+                  Page{" "}
+                  {safeCurrentPage} of{" "}
+                  {totalPages}
+                </span>
+
+                <button
+                  type="button"
+                  disabled={
+                    safeCurrentPage ===
+                    totalPages
+                  }
+                  onClick={() =>
+                    goToPage(
+                      safeCurrentPage + 1
+                    )
+                  }
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E7ECE9] bg-white text-[#475467] transition hover:bg-[#F5F7F6] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ChevronRight
+                    size={14}
+                  />
+                </button>
+
+              </div>
+
+            </div>
+          )}
+
+      </div>
+
     </div>
   );
 };
