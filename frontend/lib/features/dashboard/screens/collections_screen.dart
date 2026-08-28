@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+
 import 'collection_details_screen.dart';
+import '../../../core/services/farmer_service.dart';
 
 class CollectionsScreen extends StatefulWidget {
   const CollectionsScreen({super.key});
@@ -9,8 +11,11 @@ class CollectionsScreen extends StatefulWidget {
       _CollectionsScreenState();
 }
 
-class _CollectionsScreenState
-    extends State<CollectionsScreen> {
+class _CollectionsScreenState extends State<CollectionsScreen> {
+  // =========================================================
+  // COLORS
+  // =========================================================
+
   static const Color primaryGreen =
       Color(0xFF1B6237);
 
@@ -20,92 +25,166 @@ class _CollectionsScreenState
   static const Color textDark =
       Color(0xFF252B28);
 
+  static const Color textGrey =
+      Color(0xFF7C857F);
+
+  static const Color borderColor =
+      Color(0xFFE7ECE8);
+
+  // =========================================================
+  // STATE
+  // =========================================================
+
   int _selectedTab = 0;
 
-  final List<_CollectionItem> _allCollections =
-      const [
-    _CollectionItem(
-      day: '20',
-      month: 'May',
-      year: '2024',
-      dayName: 'Monday',
-      collectionCenter:
-          'Green Valley Collection Center',
-      collector: 'S. Perera',
-      weight: '58.50 kg',
-      rate: 'LKR 45.00/kg',
-      grossAmount: 'LKR 2,632.50',
-      deductions: 'LKR 0.00',
-      earnings: 'LKR 2,632.50',
-      status: 'Verified',
-    ),
-    _CollectionItem(
-      day: '19',
-      month: 'May',
-      year: '2024',
-      dayName: 'Sunday',
-      collectionCenter:
-          'Green Valley Collection Center',
-      collector: 'S. Perera',
-      weight: '62.00 kg',
-      rate: 'LKR 45.00/kg',
-      grossAmount: 'LKR 2,790.00',
-      deductions: 'LKR 0.00',
-      earnings: 'LKR 2,790.00',
-      status: 'Verified',
-    ),
-    _CollectionItem(
-      day: '18',
-      month: 'May',
-      year: '2024',
-      dayName: 'Saturday',
-      collectionCenter:
-          'Green Valley Collection Center',
-      collector: 'S. Perera',
-      weight: '55.00 kg',
-      rate: 'LKR 45.00/kg',
-      grossAmount: 'LKR 2,475.00',
-      deductions: 'LKR 0.00',
-      earnings: 'LKR 2,475.00',
-      status: 'Verified',
-    ),
-    _CollectionItem(
-      day: '17',
-      month: 'May',
-      year: '2024',
-      dayName: 'Friday',
-      collectionCenter:
-          'Green Valley Collection Center',
-      collector: 'S. Perera',
-      weight: '60.00 kg',
-      rate: 'LKR 45.00/kg',
-      grossAmount: 'LKR 2,700.00',
-      deductions: 'LKR 0.00',
-      earnings: 'LKR 2,700.00',
-      status: 'Verified',
-    ),
-    _CollectionItem(
-      day: '16',
-      month: 'May',
-      year: '2024',
-      dayName: 'Thursday',
-      collectionCenter:
-          'Green Valley Collection Center',
-      collector: 'S. Perera',
-      weight: '57.50 kg',
-      rate: 'LKR 45.00/kg',
-      grossAmount: 'LKR 2,587.50',
-      deductions: 'LKR 0.00',
-      earnings: 'LKR 2,587.50',
-      status: 'Verified',
-    ),
-  ];
+  List<_CollectionItem> _collections = [];
 
-  List<_CollectionItem> get _visibleCollections {
-    // Backend connect karama actual date filtering
-    // mekata add karanna.
-    return _allCollections;
+  bool _isLoading = true;
+
+  String? _errorMessage;
+
+  // =========================================================
+  // INIT
+  // =========================================================
+
+  @override
+  void initState() {
+    super.initState();
+
+    _loadCollections();
   }
+
+  // =========================================================
+  // LOAD COLLECTIONS FROM BACKEND
+  // =========================================================
+
+  Future<void> _loadCollections() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final result =
+          await FarmerService.getPassbook();
+
+      if (!mounted) return;
+
+      if (result['success'] != true) {
+        setState(() {
+          _isLoading = false;
+          _errorMessage =
+              result['message']?.toString() ??
+                  'Failed to load collections.';
+        });
+
+        return;
+      }
+
+      final dynamic rawCollections =
+          result['collections'];
+
+      final List<dynamic> collectionData =
+          rawCollections is List
+              ? rawCollections
+              : [];
+
+      final List<_CollectionItem> records =
+          collectionData.map((item) {
+        return _CollectionItem.fromJson(
+          Map<String, dynamic>.from(item),
+        );
+      }).toList();
+
+      if (!mounted) return;
+
+      setState(() {
+        _collections = records;
+        _isLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        _isLoading = false;
+        _errorMessage =
+            'Could not connect to server.';
+      });
+
+      debugPrint(
+        'Load farmer collections error: $error',
+      );
+    }
+  }
+
+  // =========================================================
+  // FILTER COLLECTIONS
+  // =========================================================
+
+  List<_CollectionItem>
+      get _visibleCollections {
+    final now = DateTime.now();
+
+    // -------------------------------------------------------
+    // ALL
+    // -------------------------------------------------------
+
+    if (_selectedTab == 0) {
+      return _collections;
+    }
+
+    // -------------------------------------------------------
+    // THIS WEEK
+    // -------------------------------------------------------
+
+    if (_selectedTab == 1) {
+      final DateTime startOfWeek =
+          now.subtract(
+        Duration(
+          days: now.weekday - 1,
+        ),
+      );
+
+      final DateTime weekStart = DateTime(
+        startOfWeek.year,
+        startOfWeek.month,
+        startOfWeek.day,
+      );
+
+      final DateTime weekEnd =
+          weekStart.add(
+        const Duration(days: 7),
+      );
+
+      return _collections.where((item) {
+        final date = item.collectionDate;
+
+        return !date.isBefore(weekStart) &&
+            date.isBefore(weekEnd);
+      }).toList();
+    }
+
+    // -------------------------------------------------------
+    // THIS MONTH
+    // -------------------------------------------------------
+
+    if (_selectedTab == 2) {
+      return _collections.where((item) {
+        final date = item.collectionDate;
+
+        return date.year == now.year &&
+            date.month == now.month;
+      }).toList();
+    }
+
+    return _collections;
+  }
+
+  // =========================================================
+  // BUILD
+  // =========================================================
 
   @override
   Widget build(BuildContext context) {
@@ -120,68 +199,155 @@ class _CollectionsScreenState
             _buildTabs(),
 
             Expanded(
-              child: ListView.separated(
-                physics:
-                    const BouncingScrollPhysics(),
+              child: _buildBody(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
-                padding:
-                    const EdgeInsets.fromLTRB(
-                  12,
-                  10,
-                  12,
-                  18,
+  // =========================================================
+  // BODY
+  // =========================================================
+
+  Widget _buildBody() {
+    if (_isLoading) {
+      return const Center(
+        child: CircularProgressIndicator(
+          color: primaryGreen,
+        ),
+      );
+    }
+
+    if (_errorMessage != null) {
+      return _buildErrorState();
+    }
+
+    if (_visibleCollections.isEmpty) {
+      return _buildEmptyState();
+    }
+
+    return RefreshIndicator(
+      color: primaryGreen,
+
+      onRefresh: _loadCollections,
+
+      child: ListView.separated(
+        physics:
+            const AlwaysScrollableScrollPhysics(
+          parent:
+              BouncingScrollPhysics(),
+        ),
+
+        padding:
+            const EdgeInsets.fromLTRB(
+          12,
+          10,
+          12,
+          18,
+        ),
+
+        itemCount:
+            _visibleCollections.length,
+
+        separatorBuilder: (_, __) =>
+            const SizedBox(height: 8),
+
+        itemBuilder:
+            (context, index) {
+          final item =
+              _visibleCollections[index];
+
+          return _CollectionCard(
+            item: item,
+
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) =>
+                      CollectionDetailsScreen(
+                    day: item.day,
+                    month: item.month,
+                    year: item.year,
+                    dayName:
+                        item.dayName,
+                    collectionCenter:
+                        item.collectionCenter,
+                    collector:
+                        item.collector,
+                    weight:
+                        item.weight,
+                    rate:
+                        item.rate,
+                    grossAmount:
+                        item.grossAmount,
+                    deductions:
+                        item.deductions,
+                    earnings:
+                        item.earnings,
+                    status:
+                        item.status,
+                  ),
                 ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
 
-                itemCount:
-                    _visibleCollections.length,
+  // =========================================================
+  // ERROR STATE
+  // =========================================================
 
-                separatorBuilder: (_, __) =>
-                    const SizedBox(
-                  height: 8,
-                ),
+  Widget _buildErrorState() {
+    return Center(
+      child: Padding(
+        padding:
+            const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize:
+              MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.error_outline_rounded,
+              size: 40,
+              color: Color(0xFFD92D20),
+            ),
 
-                itemBuilder:
-                    (context, index) {
-                  final item =
-                      _visibleCollections[index];
+            const SizedBox(height: 10),
 
-                  return _CollectionCard(
-                    item: item,
+            Text(
+              _errorMessage ??
+                  'Unable to load collections.',
+              textAlign:
+                  TextAlign.center,
+              style: const TextStyle(
+                fontSize: 11,
+                color: textGrey,
+              ),
+            ),
 
-                    onTap: () {
-                      Navigator.push(
-                        context,
+            const SizedBox(height: 12),
 
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              CollectionDetailsScreen(
-                            day: item.day,
-                            month: item.month,
-                            year: item.year,
-                            dayName:
-                                item.dayName,
-                            collectionCenter:
-                                item.collectionCenter,
-                            collector:
-                                item.collector,
-                            weight:
-                                item.weight,
-                            rate:
-                                item.rate,
-                            grossAmount:
-                                item.grossAmount,
-                            deductions:
-                                item.deductions,
-                            earnings:
-                                item.earnings,
-                            status:
-                                item.status,
-                          ),
-                        ),
-                      );
-                    },
-                  );
-                },
+            ElevatedButton(
+              onPressed:
+                  _loadCollections,
+
+              style:
+                  ElevatedButton.styleFrom(
+                backgroundColor:
+                    primaryGreen,
+                foregroundColor:
+                    Colors.white,
+                elevation: 0,
+              ),
+
+              child: const Text(
+                'Retry',
               ),
             ),
           ],
@@ -191,8 +357,49 @@ class _CollectionsScreenState
   }
 
   // =========================================================
+  // EMPTY STATE
+  // =========================================================
+
+  Widget _buildEmptyState() {
+    return RefreshIndicator(
+      color: primaryGreen,
+
+      onRefresh:
+          _loadCollections,
+
+      child: ListView(
+        physics:
+            const AlwaysScrollableScrollPhysics(),
+
+        children: const [
+          SizedBox(height: 180),
+
+          Icon(
+            Icons.inbox_outlined,
+            size: 38,
+            color: Color(0xFF98A2B3),
+          ),
+
+          SizedBox(height: 8),
+
+          Center(
+            child: Text(
+              'No collections found',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight:
+                    FontWeight.w600,
+                color: textGrey,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // =========================================================
   // HEADER
-  // NO BACK ARROW
   // =========================================================
 
   Widget _buildHeader() {
@@ -243,6 +450,10 @@ class _CollectionsScreenState
     );
   }
 
+  // =========================================================
+  // TAB
+  // =========================================================
+
   Widget _buildTab({
     required String title,
     required int index,
@@ -280,9 +491,7 @@ class _CollectionsScreenState
                   color:
                       isSelected
                           ? primaryGreen
-                          : const Color(
-                              0xFF7C857F,
-                            ),
+                          : textGrey,
                 ),
               ),
             ),
@@ -320,6 +529,7 @@ class _CollectionCard
       Color(0xFFE7ECE8);
 
   final _CollectionItem item;
+
   final VoidCallback onTap;
 
   const _CollectionCard({
@@ -345,7 +555,8 @@ class _CollectionCard
             vertical: 11,
           ),
 
-          decoration: BoxDecoration(
+          decoration:
+              BoxDecoration(
             color: Colors.white,
 
             borderRadius:
@@ -363,10 +574,7 @@ class _CollectionCard
                 blurRadius: 5,
 
                 offset:
-                    const Offset(
-                  0,
-                  2,
-                ),
+                    const Offset(0, 2),
               ),
             ],
           ),
@@ -376,9 +584,9 @@ class _CollectionCard
                 CrossAxisAlignment.center,
 
             children: [
-              // =========================
+              // =================================================
               // DATE
-              // =========================
+              // =================================================
 
               SizedBox(
                 width: 42,
@@ -394,10 +602,8 @@ class _CollectionCard
                       style:
                           const TextStyle(
                         fontSize: 16,
-
                         fontWeight:
                             FontWeight.w800,
-
                         color:
                             Color(
                           0xFF252B28,
@@ -411,10 +617,8 @@ class _CollectionCard
                       style:
                           const TextStyle(
                         fontSize: 8.5,
-
                         fontWeight:
                             FontWeight.w600,
-
                         color:
                             Color(
                           0xFF555E58,
@@ -428,7 +632,6 @@ class _CollectionCard
                       style:
                           const TextStyle(
                         fontSize: 7.5,
-
                         color:
                             Color(
                           0xFF89918C,
@@ -443,9 +646,9 @@ class _CollectionCard
                 width: 9,
               ),
 
-              // =========================
+              // =================================================
               // DIVIDER
-              // =========================
+              // =================================================
 
               Container(
                 width: 1,
@@ -461,15 +664,14 @@ class _CollectionCard
                 width: 10,
               ),
 
-              // =========================
+              // =================================================
               // WEIGHT + RATE + STATUS
-              // =========================
+              // =================================================
 
               Expanded(
                 child: Column(
                   crossAxisAlignment:
-                      CrossAxisAlignment
-                          .start,
+                      CrossAxisAlignment.start,
 
                   children: [
                     Row(
@@ -479,7 +681,6 @@ class _CollectionCard
                               _SmallDataBlock(
                             label:
                                 'Weight',
-
                             value:
                                 item.weight,
                           ),
@@ -494,7 +695,6 @@ class _CollectionCard
                               _SmallDataBlock(
                             label:
                                 'Rate',
-
                             value:
                                 item.rate,
                           ),
@@ -508,14 +708,17 @@ class _CollectionCard
 
                     Row(
                       children: [
-                        const Icon(
-                          Icons
-                              .check_circle_outline_rounded,
+                        Icon(
+                          _statusIcon(
+                            item.status,
+                          ),
 
                           size: 12,
 
                           color:
-                              primaryGreen,
+                              _statusColor(
+                            item.status,
+                          ),
                         ),
 
                         const SizedBox(
@@ -526,15 +729,16 @@ class _CollectionCard
                           item.status,
 
                           style:
-                              const TextStyle(
+                              TextStyle(
                             fontSize: 8.5,
 
                             fontWeight:
-                                FontWeight
-                                    .w600,
+                                FontWeight.w600,
 
                             color:
-                                primaryGreen,
+                                _statusColor(
+                              item.status,
+                            ),
                           ),
                         ),
                       ],
@@ -547,9 +751,9 @@ class _CollectionCard
                 width: 8,
               ),
 
-              // =========================
+              // =================================================
               // EARNINGS
-              // =========================
+              // =================================================
 
               Column(
                 crossAxisAlignment:
@@ -564,7 +768,6 @@ class _CollectionCard
 
                     style: TextStyle(
                       fontSize: 7.5,
-
                       color:
                           Color(
                         0xFF98A2B3,
@@ -582,10 +785,8 @@ class _CollectionCard
                     style:
                         const TextStyle(
                       fontSize: 9.5,
-
                       fontWeight:
                           FontWeight.w800,
-
                       color:
                           primaryGreen,
                     ),
@@ -597,25 +798,71 @@ class _CollectionCard
                 width: 4,
               ),
 
-              // =========================
-              // CLICK INDICATOR
-              // =========================
+              // =================================================
+              // ARROW
+              // =================================================
 
               const Icon(
-                Icons.chevron_right_rounded,
+                Icons
+                    .chevron_right_rounded,
 
                 size: 18,
 
                 color:
-                    Color(
-                  0xFF9AA29D,
-                ),
+                    Color(0xFF9AA29D),
               ),
             ],
           ),
         ),
       ),
     );
+  }
+
+  // =========================================================
+  // STATUS COLOR
+  // =========================================================
+
+  static Color _statusColor(
+    String status,
+  ) {
+    switch (
+        status.toLowerCase()) {
+      case 'verified':
+        return primaryGreen;
+
+      case 'rejected':
+        return const Color(
+          0xFFD92D20,
+        );
+
+      default:
+        return const Color(
+          0xFFD97706,
+        );
+    }
+  }
+
+  // =========================================================
+  // STATUS ICON
+  // =========================================================
+
+  static IconData _statusIcon(
+    String status,
+  ) {
+    switch (
+        status.toLowerCase()) {
+      case 'verified':
+        return Icons
+            .check_circle_outline_rounded;
+
+      case 'rejected':
+        return Icons
+            .cancel_outlined;
+
+      default:
+        return Icons
+            .schedule_rounded;
+    }
   }
 }
 
@@ -646,11 +893,8 @@ class _SmallDataBlock
           style:
               const TextStyle(
             fontSize: 7.5,
-
             color:
-                Color(
-              0xFF98A2B3,
-            ),
+                Color(0xFF98A2B3),
           ),
         ),
 
@@ -671,14 +915,10 @@ class _SmallDataBlock
             style:
                 const TextStyle(
               fontSize: 9.5,
-
               fontWeight:
                   FontWeight.w700,
-
               color:
-                  Color(
-                0xFF303834,
-              ),
+                  Color(0xFF303834),
             ),
           ),
         ),
@@ -692,6 +932,8 @@ class _SmallDataBlock
 // =========================================================
 
 class _CollectionItem {
+  final DateTime collectionDate;
+
   final String day;
   final String month;
   final String year;
@@ -710,6 +952,7 @@ class _CollectionItem {
   final String status;
 
   const _CollectionItem({
+    required this.collectionDate,
     required this.day,
     required this.month,
     required this.year,
@@ -723,4 +966,210 @@ class _CollectionItem {
     required this.earnings,
     required this.status,
   });
+
+  // =========================================================
+  // JSON → MODEL
+  // =========================================================
+
+  factory _CollectionItem.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final DateTime parsedDate =
+        _parseDate(
+      json['collection_date'],
+    );
+
+    final double netWeight =
+        _toDouble(
+      json['net_weight'],
+    );
+
+    final double rate =
+        _toDouble(
+      json['rate'],
+    );
+
+    final double estimatedValue =
+        _toDouble(
+      json['estimated_value'],
+    );
+
+    final double grossWeight =
+        _toDouble(
+      json['gross_weight'],
+    );
+
+    final double totalDeduction =
+        _toDouble(
+      json['total_deduction'],
+    );
+
+    return _CollectionItem(
+      collectionDate: parsedDate,
+
+      day:
+          parsedDate.day.toString(),
+
+      month:
+          _monthName(
+        parsedDate.month,
+      ),
+
+      year:
+          parsedDate.year.toString(),
+
+      dayName:
+          _dayName(
+        parsedDate.weekday,
+      ),
+
+      // -------------------------------------------------------
+      // Backend currently returns no collection_center
+      // or collector_name in passbook query.
+      // -------------------------------------------------------
+
+      collectionCenter:
+          json['collection_center']
+                  ?.toString() ??
+              'Collection Center',
+
+      collector:
+          json['collector_name']
+                  ?.toString() ??
+              'Collector',
+
+      weight:
+          '${netWeight.toStringAsFixed(2)} kg',
+
+      rate:
+          'LKR ${rate.toStringAsFixed(2)}/kg',
+
+      grossAmount:
+          'LKR ${grossWeight.toStringAsFixed(2)}',
+
+      deductions:
+          'LKR ${totalDeduction.toStringAsFixed(2)}',
+
+      earnings:
+          'LKR ${estimatedValue.toStringAsFixed(2)}',
+
+      status:
+          _formatStatus(
+        json['status'],
+      ),
+    );
+  }
+
+  // =========================================================
+  // DATE PARSER
+  // =========================================================
+
+  static DateTime _parseDate(
+    dynamic value,
+  ) {
+    if (value == null) {
+      return DateTime.now();
+    }
+
+    try {
+      return DateTime.parse(
+        value.toString(),
+      );
+    } catch (_) {
+      return DateTime.now();
+    }
+  }
+
+  // =========================================================
+  // DOUBLE
+  // =========================================================
+
+  static double _toDouble(
+    dynamic value,
+  ) {
+    if (value == null) {
+      return 0.0;
+    }
+
+    if (value is num) {
+      return value.toDouble();
+    }
+
+    return double.tryParse(
+          value.toString(),
+        ) ??
+        0.0;
+  }
+
+  // =========================================================
+  // STATUS
+  // =========================================================
+
+  static String _formatStatus(
+    dynamic value,
+  ) {
+    final String status =
+        value?.toString() ??
+            'pending';
+
+    switch (
+        status.toLowerCase()) {
+      case 'verified':
+        return 'Verified';
+
+      case 'rejected':
+        return 'Rejected';
+
+      case 'pending':
+        return 'Pending';
+
+      default:
+        return status;
+    }
+  }
+
+  // =========================================================
+  // MONTH
+  // =========================================================
+
+  static String _monthName(
+    int month,
+  ) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+
+    return months[month - 1];
+  }
+
+  // =========================================================
+  // DAY NAME
+  // =========================================================
+
+  static String _dayName(
+    int weekday,
+  ) {
+    const days = [
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+    ];
+
+    return days[weekday - 1];
+  }
 }

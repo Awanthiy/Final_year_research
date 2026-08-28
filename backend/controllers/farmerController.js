@@ -145,7 +145,6 @@ exports.updateFarmerProfile = async (req, res) => {
 
 exports.getFarmerPassbook = async (req, res) => {
   try {
-    // req.user.id = farmers.id
     const farmerDbId = req.user.id;
 
     if (!farmerDbId) {
@@ -154,11 +153,6 @@ exports.getFarmerPassbook = async (req, res) => {
         message: 'Farmer ID not found',
       });
     }
-
-    // ======================================================
-    // GET COLLECTION RECORDS
-    // collections.farmer_id -> farmers.id
-    // ======================================================
 
     const [collections] = await pool.query(
       `
@@ -195,10 +189,6 @@ exports.getFarmerPassbook = async (req, res) => {
       [farmerDbId]
     );
 
-    // ======================================================
-    // CALCULATE SUMMARY
-    // ======================================================
-
     let totalWeight = 0;
     let totalEarnings = 0;
     let totalDeductions = 0;
@@ -222,10 +212,17 @@ exports.getFarmerPassbook = async (req, res) => {
       success: true,
 
       summary: {
-        total_weight: Number(totalWeight.toFixed(2)),
-        total_earnings: Number(totalEarnings.toFixed(2)),
-        total_deductions: Number(totalDeductions.toFixed(2)),
-        net_amount: Number(netAmount.toFixed(2)),
+        total_weight:
+            Number(totalWeight.toFixed(2)),
+
+        total_earnings:
+            Number(totalEarnings.toFixed(2)),
+
+        total_deductions:
+            Number(totalDeductions.toFixed(2)),
+
+        net_amount:
+            Number(netAmount.toFixed(2)),
       },
 
       collections,
@@ -233,6 +230,91 @@ exports.getFarmerPassbook = async (req, res) => {
   } catch (err) {
     console.error(
       'Get farmer passbook error:',
+      err
+    );
+
+    return res.status(500).json({
+      success: false,
+      message: 'Server error',
+    });
+  }
+};
+
+// ==========================================================
+// GET FARMER COLLECTIONS
+// ==========================================================
+
+exports.getFarmerCollections = async (req, res) => {
+  try {
+    // req.user.id = farmers.id
+    const farmerDbId = req.user.id;
+
+    if (!farmerDbId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Farmer ID not found',
+      });
+    }
+
+    // ======================================================
+    // GET FARMER COLLECTIONS
+    // ======================================================
+
+    const [collections] = await pool.query(
+      `
+      SELECT
+        c.id,
+        c.collection_id,
+        c.farmer_id,
+        c.collector_id,
+        c.route_id,
+
+        c.collection_date,
+
+        c.gross_weight,
+        c.bag_count,
+        c.bag_deduction,
+        c.other_deduction,
+        c.total_deduction,
+
+        c.net_weight,
+        c.rate,
+        c.estimated_value,
+
+        c.status,
+
+        c.created_at,
+        c.updated_at,
+
+        col.full_name AS collector_name,
+
+        r.route_name,
+        r.collection_center
+
+      FROM collections c
+
+      LEFT JOIN collectors col
+        ON c.collector_id = col.id
+
+      LEFT JOIN routes r
+        ON c.route_id = r.id
+
+      WHERE c.farmer_id = ?
+
+      ORDER BY
+        c.collection_date DESC,
+        c.id DESC
+      `,
+      [farmerDbId]
+    );
+
+    return res.status(200).json({
+      success: true,
+      collections,
+    });
+  } catch (err) {
+    console.error(
+      'Get farmer collections error:',
       err
     );
 

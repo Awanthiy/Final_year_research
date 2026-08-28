@@ -8,6 +8,7 @@ const {
   getFarmerProfile,
   updateFarmerProfile,
   getFarmerPassbook,
+  getFarmerCollections,
 } = require('../controllers/farmerController');
 
 // ==========================================================
@@ -34,6 +35,16 @@ router.get(
   '/passbook',
   authenticateUser,
   getFarmerPassbook
+);
+
+// ==========================================================
+// FARMER COLLECTIONS
+// ==========================================================
+
+router.get(
+  '/collections',
+  authenticateUser,
+  getFarmerCollections
 );
 
 module.exports = router;

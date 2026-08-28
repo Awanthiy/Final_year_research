@@ -161,4 +161,53 @@ class FarmerService {
       };
     }
   }
+
+  // ==========================================================
+  // GET FARMER COLLECTIONS
+  // ==========================================================
+
+  static Future<Map<String, dynamic>>
+      getCollections() async {
+    final token = await StorageService.getToken();
+
+    if (token == null || token.isEmpty) {
+      return {
+        'success': false,
+        'message': 'Not logged in',
+      };
+    }
+
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/collections'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200 &&
+          data['success'] == true) {
+        return {
+          'success': true,
+          'collections':
+              data['collections'] ?? [],
+        };
+      }
+
+      return {
+        'success': false,
+        'message':
+            data['message'] ??
+            'Failed to load collections',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Could not connect to server',
+      };
+    }
+  }
 }
