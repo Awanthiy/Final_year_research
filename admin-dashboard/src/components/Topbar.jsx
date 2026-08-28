@@ -13,12 +13,20 @@ import {
   UserRound,
 } from "lucide-react";
 
+import AdminNotifications from "./AdminNotifications";
+
 const Topbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [profileOpen, setProfileOpen] = useState(false);
+  const [profileOpen, setProfileOpen] =
+    useState(false);
+
+  const [notificationOpen, setNotificationOpen] =
+    useState(false);
+
   const dropdownRef = useRef(null);
+  const notificationRef = useRef(null);
 
   /* =========================================================
      CURRENT PAGE TITLE
@@ -68,16 +76,27 @@ const Topbar = () => {
     };
 
   /* =========================================================
-     CLOSE DROPDOWN WHEN CLICKING OUTSIDE
+     CLOSE DROPDOWNS WHEN CLICKING OUTSIDE
   ========================================================= */
 
   useEffect(() => {
     const handleOutsideClick = (event) => {
       if (
         dropdownRef.current &&
-        !dropdownRef.current.contains(event.target)
+        !dropdownRef.current.contains(
+          event.target
+        )
       ) {
         setProfileOpen(false);
+      }
+
+      if (
+        notificationRef.current &&
+        !notificationRef.current.contains(
+          event.target
+        )
+      ) {
+        setNotificationOpen(false);
       }
     };
 
@@ -111,11 +130,27 @@ const Topbar = () => {
   const handleLogout = () => {
     setProfileOpen(false);
 
-    // Backend authentication connect karama:
-    // localStorage.removeItem("token");
-    // localStorage.removeItem("admin");
+    // ======================================================
+    // REMOVE ADMIN AUTHENTICATION
+    // ======================================================
+
+    localStorage.removeItem("adminToken");
+    localStorage.removeItem("admin");
+    localStorage.removeItem("token");
 
     navigate("/login");
+  };
+
+  /* =========================================================
+     NOTIFICATION TOGGLE
+  ========================================================= */
+
+  const handleNotificationToggle = () => {
+    setNotificationOpen(
+      (prev) => !prev
+    );
+
+    setProfileOpen(false);
   };
 
   return (
@@ -172,6 +207,7 @@ const Topbar = () => {
       ===================================================== */}
 
       <div className="flex items-center gap-3">
+
         {/* ===================================================
             SEARCH
         =================================================== */}
@@ -224,61 +260,96 @@ const Topbar = () => {
             NOTIFICATIONS
         =================================================== */}
 
-        <button
-          type="button"
-          className="
-            relative
-
-            flex
-            h-[42px]
-            w-[42px]
-            items-center
-            justify-center
-
-            rounded-xl
-            border
-            border-[#E1E7E3]
-
-            bg-white
-            text-[#667085]
-
-            transition-all
-            duration-200
-
-            hover:border-[#BFD8C6]
-            hover:bg-[#F4F9F5]
-            hover:text-[#0B6B2D]
-          "
+        <div
+          ref={notificationRef}
+          className="relative"
         >
-          <Bell size={17} strokeWidth={1.9} />
+          <button
+            type="button"
+            onClick={
+              handleNotificationToggle
+            }
+            className={`
+              relative
 
-          <span
-            className="
-              absolute
-              right-[9px]
-              top-[8px]
+              flex
+              h-[42px]
+              w-[42px]
 
-              h-[6px]
-              w-[6px]
+              items-center
+              justify-center
 
-              rounded-full
-
+              rounded-xl
               border
-              border-white
 
-              bg-[#E05252]
-            "
-          />
-        </button>
+              transition-all
+              duration-200
+
+              ${
+                notificationOpen
+                  ? "border-[#BFD8C6] bg-[#F2F8F4] text-[#0B6B2D]"
+                  : "border-[#E1E7E3] bg-white text-[#667085]"
+              }
+
+              hover:border-[#BFD8C6]
+              hover:bg-[#F4F9F5]
+              hover:text-[#0B6B2D]
+            `}
+          >
+            <Bell
+              size={17}
+              strokeWidth={1.9}
+            />
+
+            {/* UNREAD INDICATOR */}
+
+            <span
+              className="
+                absolute
+                right-[9px]
+                top-[8px]
+
+                h-[6px]
+                w-[6px]
+
+                rounded-full
+
+                border
+                border-white
+
+                bg-[#E05252]
+              "
+            />
+          </button>
+
+          {/* =================================================
+              NOTIFICATION DROPDOWN
+          ================================================= */}
+
+          {notificationOpen && (
+            <AdminNotifications
+              onClose={() =>
+                setNotificationOpen(false)
+              }
+            />
+          )}
+        </div>
 
         {/* ===================================================
             DIVIDER
         =================================================== */}
 
-        <div className="mx-1 h-8 w-px bg-[#E5EAE7]" />
+        <div
+          className="
+            mx-1
+            h-8
+            w-px
+            bg-[#E5EAE7]
+          "
+        />
 
         {/* =====================================================
-            ADMIN PROFILE + DROPDOWN
+            ADMIN PROFILE
         ===================================================== */}
 
         <div
@@ -287,9 +358,13 @@ const Topbar = () => {
         >
           <button
             type="button"
-            onClick={() =>
-              setProfileOpen((prev) => !prev)
-            }
+            onClick={() => {
+              setProfileOpen(
+                (prev) => !prev
+              );
+
+              setNotificationOpen(false);
+            }}
             className={`
               flex
               items-center
@@ -336,7 +411,13 @@ const Topbar = () => {
 
             {/* ADMIN DETAILS */}
 
-            <div className="hidden text-left sm:block">
+            <div
+              className="
+                hidden
+                text-left
+                sm:block
+              "
+            >
               <p
                 className="
                   text-[11px]
@@ -380,9 +461,9 @@ const Topbar = () => {
             />
           </button>
 
-          {/* ===================================================
-              DROPDOWN
-          =================================================== */}
+          {/* =================================================
+              PROFILE DROPDOWN
+          ================================================= */}
 
           {profileOpen && (
             <div
@@ -405,12 +486,22 @@ const Topbar = () => {
                 shadow-[0_15px_40px_rgba(16,24,40,0.12)]
               "
             >
-              {/* ===============================================
-                  PROFILE HEADER
-              =============================================== */}
+              {/* PROFILE HEADER */}
 
-              <div className="border-b border-[#EDF1EE] p-4">
-                <div className="flex items-center gap-3">
+              <div
+                className="
+                  border-b
+                  border-[#EDF1EE]
+                  p-4
+                "
+              >
+                <div
+                  className="
+                    flex
+                    items-center
+                    gap-3
+                  "
+                >
                   <div
                     className="
                       flex
@@ -454,16 +545,17 @@ const Topbar = () => {
                 </div>
               </div>
 
-              {/* ===============================================
-                  OPTIONS
-              =============================================== */}
+              {/* OPTIONS */}
 
               <div className="p-2">
+
                 {/* SETTINGS */}
 
                 <button
                   type="button"
-                  onClick={handleSettings}
+                  onClick={
+                    handleSettings
+                  }
                   className="
                     flex
                     w-full
@@ -491,13 +583,13 @@ const Topbar = () => {
                   Settings
                 </button>
 
-                {/* =============================================
-                    LOGOUT
-                ============================================= */}
+                {/* LOGOUT */}
 
                 <button
                   type="button"
-                  onClick={handleLogout}
+                  onClick={
+                    handleLogout
+                  }
                   className="
                     mt-1
 
