@@ -13,6 +13,9 @@ const authRoutes =
 const farmerRoutes =
   require("./routes/farmerRoutes");
 
+const adminAuthRoutes =
+  require("./routes/adminAuthRoutes");
+
 const adminFarmerRoutes =
   require("./routes/adminFarmerRoutes");
 
@@ -61,6 +64,15 @@ app.use(
 app.use(
   "/api/farmers",
   farmerRoutes
+);
+
+// ==========================================================
+// ADMIN AUTH
+// ==========================================================
+
+app.use(
+  "/api/admin-auth",
+  adminAuthRoutes
 );
 
 // ==========================================================
