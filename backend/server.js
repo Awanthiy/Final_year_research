@@ -1,28 +1,39 @@
-const express = require('express');
-const cors = require('cors');
+const express = require("express");
+const cors = require("cors");
 
-require('dotenv').config();
+require("dotenv").config();
+
+// ==========================================================
+// ROUTES
+// ==========================================================
 
 const authRoutes =
-  require('./routes/authRoutes');
+  require("./routes/authRoutes");
 
 const farmerRoutes =
-  require('./routes/farmerRoutes');
+  require("./routes/farmerRoutes");
 
 const adminFarmerRoutes =
-  require('./routes/adminFarmerRoutes');
+  require("./routes/adminFarmerRoutes");
 
 const adminCollectorRoutes =
-  require('./routes/adminCollectorRoutes');
+  require("./routes/adminCollectorRoutes");
 
 const collectorAuthRoutes =
-  require('./routes/collectorAuthRoutes');
+  require("./routes/collectorAuthRoutes");
 
 const collectionRoutes =
-  require('./routes/collectionRoutes');
+  require("./routes/collectionRoutes");
 
 const notificationRoutes =
-  require('./routes/notificationRoutes');
+  require("./routes/notificationRoutes");
+
+const reportRoutes =
+  require("./routes/reportRoutes");
+
+// ==========================================================
+// APP
+// ==========================================================
 
 const app = express();
 
@@ -39,7 +50,7 @@ app.use(express.json());
 // ==========================================================
 
 app.use(
-  '/api/auth',
+  "/api/auth",
   authRoutes
 );
 
@@ -48,7 +59,7 @@ app.use(
 // ==========================================================
 
 app.use(
-  '/api/farmers',
+  "/api/farmers",
   farmerRoutes
 );
 
@@ -57,7 +68,7 @@ app.use(
 // ==========================================================
 
 app.use(
-  '/api/collector-auth',
+  "/api/collector-auth",
   collectorAuthRoutes
 );
 
@@ -66,7 +77,7 @@ app.use(
 // ==========================================================
 
 app.use(
-  '/api/admin/farmers',
+  "/api/admin/farmers",
   adminFarmerRoutes
 );
 
@@ -75,7 +86,7 @@ app.use(
 // ==========================================================
 
 app.use(
-  '/api/admin/collectors',
+  "/api/admin/collectors",
   adminCollectorRoutes
 );
 
@@ -84,8 +95,17 @@ app.use(
 // ==========================================================
 
 app.use(
-  '/api/collections',
+  "/api/collections",
   collectionRoutes
+);
+
+// ==========================================================
+// REPORTS
+// ==========================================================
+
+app.use(
+  "/api/reports",
+  reportRoutes
 );
 
 // ==========================================================
@@ -93,7 +113,7 @@ app.use(
 // ==========================================================
 
 app.use(
-  '/api/notifications',
+  "/api/notifications",
   notificationRoutes
 );
 
@@ -102,11 +122,12 @@ app.use(
 // ==========================================================
 
 app.get(
-  '/',
+  "/",
   (req, res) => {
     res.json({
       success: true,
-      message: 'Tea Collection API is running',
+      message:
+        "Tea Collection API is running",
     });
   }
 );
