@@ -2,13 +2,15 @@ const express = require('express');
 
 const router = express.Router();
 
-const authenticateUser = require('../middleware/authMiddleware');
+const authenticateUser =
+  require('../middleware/authMiddleware');
 
 const {
   getFarmerProfile,
   updateFarmerProfile,
   getFarmerPassbook,
   getFarmerCollections,
+  getFarmerEarnings,
 } = require('../controllers/farmerController');
 
 // ==========================================================
@@ -45,6 +47,16 @@ router.get(
   '/collections',
   authenticateUser,
   getFarmerCollections
+);
+
+// ==========================================================
+// FARMER EARNINGS
+// ==========================================================
+
+router.get(
+  '/earnings',
+  authenticateUser,
+  getFarmerEarnings
 );
 
 module.exports = router;

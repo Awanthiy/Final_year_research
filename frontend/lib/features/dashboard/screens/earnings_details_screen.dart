@@ -1,23 +1,12 @@
 import 'package:flutter/material.dart';
 
-class EarningsDetailsScreen extends StatelessWidget {
-  final String amount;
-  final String period;
-  final String paymentDate;
-  final String paidBy;
-  final String paymentMethod;
-  final String recordedBy;
-  final String status;
+class EarningsDetailsScreen
+    extends StatelessWidget {
+  final Map<String, dynamic> collection;
 
   const EarningsDetailsScreen({
     super.key,
-    required this.amount,
-    required this.period,
-    required this.paymentDate,
-    required this.paidBy,
-    required this.paymentMethod,
-    required this.recordedBy,
-    required this.status,
+    required this.collection,
   });
 
   static const Color primaryGreen =
@@ -32,21 +21,149 @@ class EarningsDetailsScreen extends StatelessWidget {
   static const Color borderColor =
       Color(0xFFE5EAE7);
 
+  double _number(dynamic value) {
+    if (value == null) return 0;
+
+    if (value is num) {
+      return value.toDouble();
+    }
+
+    return double.tryParse(
+          value.toString().replaceAll(',', ''),
+        ) ??
+        0;
+  }
+
+  String _money(dynamic value) {
+    return 'LKR ${_number(value).toStringAsFixed(2)}';
+  }
+
+  String _date(dynamic value) {
+    final raw = value?.toString() ?? '';
+
+    if (raw.isEmpty) return '-';
+
+    try {
+      final date = DateTime.parse(raw);
+
+      const months = [
+        'January',
+        'February',
+        'March',
+        'April',
+        'May',
+        'June',
+        'July',
+        'August',
+        'September',
+        'October',
+        'November',
+        'December',
+      ];
+
+      return '${date.day} '
+          '${months[date.month - 1]} '
+          '${date.year}';
+    } catch (_) {
+      return raw;
+    }
+  }
+
+  Color _statusColor(
+    String status,
+  ) {
+    switch (status.toLowerCase()) {
+      case 'verified':
+        return primaryGreen;
+
+      case 'pending':
+        return const Color(0xFF9A6A00);
+
+      case 'rejected':
+        return const Color(0xFFB42318);
+
+      default:
+        return const Color(0xFF707A74);
+    }
+  }
+
+  Color _statusBackground(
+    String status,
+  ) {
+    switch (status.toLowerCase()) {
+      case 'verified':
+        return const Color(0xFFEAF3EC);
+
+      case 'pending':
+        return const Color(0xFFFFF4D6);
+
+      case 'rejected':
+        return const Color(0xFFFDECEC);
+
+      default:
+        return const Color(0xFFF1F3F1);
+    }
+  }
+
+  String _capitalize(String value) {
+    if (value.isEmpty) return 'Pending';
+
+    return value[0].toUpperCase() +
+        value.substring(1).toLowerCase();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final collectionId =
+        collection['collection_id']
+                ?.toString() ??
+            '-';
+
+    final status =
+        collection['status']
+                ?.toString() ??
+            'pending';
+
+    final collectionDate =
+        collection['collection_date'];
+
+    final grossWeight =
+        collection['gross_weight'];
+
+    final bagCount =
+        collection['bag_count'];
+
+    final bagDeduction =
+        collection['bag_deduction'];
+
+    final otherDeduction =
+        collection['other_deduction'];
+
+    final totalDeduction =
+        collection['total_deduction'];
+
+    final netWeight =
+        collection['net_weight'];
+
+    final rate =
+        collection['rate'];
+
+    final estimatedValue =
+        collection['estimated_value'];
+
     return Scaffold(
       backgroundColor: pageBg,
-
       body: SafeArea(
         child: Column(
           children: [
-            /* =================================================
-               HEADER
-            ================================================= */
+            // =================================================
+            // HEADER
+            // =================================================
 
             Container(
               color: Colors.white,
-              padding: const EdgeInsets.symmetric(
+              padding:
+                  const EdgeInsets.symmetric(
                 horizontal: 8,
                 vertical: 6,
               ),
@@ -57,121 +174,128 @@ class EarningsDetailsScreen extends StatelessWidget {
                       Navigator.pop(context);
                     },
                     icon: const Icon(
-                      Icons.arrow_back_ios_new_rounded,
+                      Icons
+                          .arrow_back_ios_new_rounded,
                       size: 17,
-                      color: Color(0xFF252B28),
+                      color:
+                          Color(0xFF252B28),
                     ),
                   ),
-
                   const Expanded(
                     child: Text(
-                      'Earnings Details',
-                      textAlign: TextAlign.center,
+                      'Collection Earnings',
+                      textAlign:
+                          TextAlign.center,
                       style: TextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF202623),
+                        fontWeight:
+                            FontWeight.w700,
+                        color:
+                            Color(0xFF202623),
                       ),
                     ),
                   ),
-
                   const SizedBox(width: 48),
                 ],
               ),
             ),
 
-            /* =================================================
-               CONTENT
-            ================================================= */
+            // =================================================
+            // CONTENT
+            // =================================================
 
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(
+                padding:
+                    const EdgeInsets.fromLTRB(
                   14,
                   10,
                   14,
                   20,
                 ),
                 children: [
-                  /* =============================================
-                     MAIN DETAILS CARD
-                  ============================================= */
-
                   Container(
-                    decoration: BoxDecoration(
+                    decoration:
+                        BoxDecoration(
                       color: Colors.white,
                       borderRadius:
-                          BorderRadius.circular(11),
-                      border: Border.all(
-                        color: borderColor,
+                          BorderRadius.circular(
+                        11,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color:
-                              Colors.black.withOpacity(0.025),
-                          blurRadius: 5,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
+                      border: Border.all(
+                        color:
+                            borderColor,
+                      ),
                     ),
                     child: Column(
                       children: [
-                        /* =========================================
-                           GREEN HEADER
-                        ========================================= */
-
+                        // GREEN HEADER
                         Container(
-                          width: double.infinity,
+                          width:
+                              double.infinity,
                           padding:
-                              const EdgeInsets.symmetric(
+                              const EdgeInsets
+                                  .symmetric(
                             horizontal: 14,
                             vertical: 12,
                           ),
                           decoration:
                               const BoxDecoration(
-                            color: darkGreen,
+                            color:
+                                darkGreen,
                             borderRadius:
-                                BorderRadius.vertical(
-                              top: Radius.circular(11),
+                                BorderRadius
+                                    .vertical(
+                              top:
+                                  Radius.circular(
+                                11,
+                              ),
                             ),
                           ),
                           child: Row(
                             children: [
                               Expanded(
-                                child: Column(
+                                child:
+                                    Column(
                                   crossAxisAlignment:
                                       CrossAxisAlignment
                                           .start,
                                   children: [
                                     const Text(
-                                      'Net Earnings',
-                                      style: TextStyle(
-                                        fontSize: 10,
+                                      'Collection Earnings',
+                                      style:
+                                          TextStyle(
+                                        fontSize:
+                                            10,
                                         fontWeight:
-                                            FontWeight.w500,
+                                            FontWeight
+                                                .w500,
                                         color:
-                                            Colors.white70,
+                                            Colors
+                                                .white70,
                                       ),
                                     ),
-
                                     const SizedBox(
-                                      height: 3,
-                                    ),
-
+                                        height: 3),
                                     Text(
-                                      amount,
+                                      _money(
+                                        estimatedValue,
+                                      ),
                                       style:
                                           const TextStyle(
-                                        fontSize: 21,
+                                        fontSize:
+                                            21,
                                         fontWeight:
-                                            FontWeight.w800,
-                                        color: Colors.white,
+                                            FontWeight
+                                                .w800,
+                                        color:
+                                            Colors
+                                                .white,
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-
                               Container(
                                 padding:
                                     const EdgeInsets
@@ -181,20 +305,29 @@ class EarningsDetailsScreen extends StatelessWidget {
                                 ),
                                 decoration:
                                     BoxDecoration(
-                                  color: Colors.white
-                                      .withOpacity(0.18),
+                                  color: Colors
+                                      .white
+                                      .withOpacity(
+                                    0.18,
+                                  ),
                                   borderRadius:
                                       BorderRadius
-                                          .circular(5),
+                                          .circular(
+                                    5,
+                                  ),
                                 ),
                                 child: Text(
-                                  status,
+                                  _capitalize(
+                                    status,
+                                  ),
                                   style:
                                       const TextStyle(
                                     fontSize: 9,
                                     fontWeight:
-                                        FontWeight.w700,
-                                    color: Colors.white,
+                                        FontWeight
+                                            .w700,
+                                    color:
+                                        Colors.white,
                                   ),
                                 ),
                               ),
@@ -202,45 +335,79 @@ class EarningsDetailsScreen extends StatelessWidget {
                           ),
                         ),
 
-                        /* =========================================
-                           DETAILS
-                        ========================================= */
-
+                        // DETAILS
                         Padding(
                           padding:
-                              const EdgeInsets.symmetric(
+                              const EdgeInsets
+                                  .symmetric(
                             horizontal: 14,
                           ),
                           child: Column(
                             children: [
                               _DetailRow(
                                 label:
-                                    'For Collections',
-                                value: period,
-                              ),
-
-                              _DetailRow(
-                                label:
-                                    'Payment Date',
-                                value: paymentDate,
-                              ),
-
-                              _DetailRow(
-                                label: 'Paid By',
-                                value: paidBy,
-                              ),
-
-                              _DetailRow(
-                                label:
-                                    'Payment Method',
+                                    'Collection ID',
                                 value:
-                                    paymentMethod,
+                                    collectionId,
                               ),
-
                               _DetailRow(
-                                label: 'Recorded By',
-                                value: recordedBy,
-                                showDivider: false,
+                                label:
+                                    'Collection Date',
+                                value:
+                                    _date(
+                                  collectionDate,
+                                ),
+                              ),
+                              _DetailRow(
+                                label:
+                                    'Gross Weight',
+                                value:
+                                    '${_number(grossWeight).toStringAsFixed(2)} kg',
+                              ),
+                              _DetailRow(
+                                label:
+                                    'Bag Count',
+                                value:
+                                    '${bagCount ?? 0}',
+                              ),
+                              _DetailRow(
+                                label:
+                                    'Bag Deduction',
+                                value:
+                                    '${_number(bagDeduction).toStringAsFixed(2)} kg',
+                              ),
+                              _DetailRow(
+                                label:
+                                    'Other Deduction',
+                                value:
+                                    '${_number(otherDeduction).toStringAsFixed(2)} kg',
+                              ),
+                              _DetailRow(
+                                label:
+                                    'Total Deduction',
+                                value:
+                                    '${_number(totalDeduction).toStringAsFixed(2)} kg',
+                              ),
+                              _DetailRow(
+                                label:
+                                    'Net Weight',
+                                value:
+                                    '${_number(netWeight).toStringAsFixed(2)} kg',
+                              ),
+                              _DetailRow(
+                                label: 'Rate',
+                                value:
+                                    '${_money(rate)} / kg',
+                              ),
+                              _DetailRow(
+                                label:
+                                    'Estimated Value',
+                                value:
+                                    _money(
+                                  estimatedValue,
+                                ),
+                                showDivider:
+                                    false,
                               ),
                             ],
                           ),
@@ -251,48 +418,69 @@ class EarningsDetailsScreen extends StatelessWidget {
 
                   const SizedBox(height: 14),
 
-                  /* =============================================
-                     INFORMATION
-                  ============================================= */
-
+                  // STATUS
                   Container(
                     padding:
-                        const EdgeInsets.symmetric(
+                        const EdgeInsets
+                            .symmetric(
                       horizontal: 13,
                       vertical: 12,
                     ),
-                    decoration: BoxDecoration(
+                    decoration:
+                        BoxDecoration(
                       color:
-                          const Color(0xFFF1F7F2),
+                          _statusBackground(
+                        status,
+                      ),
                       borderRadius:
-                          BorderRadius.circular(10),
+                          BorderRadius.circular(
+                        10,
+                      ),
                       border: Border.all(
                         color:
-                            const Color(0xFFE2ECE5),
+                            _statusColor(
+                          status,
+                        ).withOpacity(
+                          0.15,
+                        ),
                       ),
                     ),
                     child: Row(
                       crossAxisAlignment:
-                          CrossAxisAlignment.start,
+                          CrossAxisAlignment
+                              .start,
                       children: [
-                        const Icon(
-                          Icons.info_outline_rounded,
+                        Icon(
+                          status.toLowerCase() ==
+                                  'verified'
+                              ? Icons
+                                  .check_circle_outline_rounded
+                              : status.toLowerCase() ==
+                                      'rejected'
+                                  ? Icons
+                                      .cancel_outlined
+                                  : Icons
+                                      .schedule_rounded,
                           size: 18,
-                          color: primaryGreen,
+                          color:
+                              _statusColor(
+                            status,
+                          ),
                         ),
-
                         const SizedBox(width: 10),
-
                         Expanded(
                           child: Text(
-                            status == 'Paid'
-                                ? 'Payment has been marked as Paid.\nThank you!'
-                                : 'This earning is currently marked as Pending.',
-                            style: const TextStyle(
+                            _statusMessage(
+                              status,
+                            ),
+                            style:
+                                const TextStyle(
                               fontSize: 10,
                               height: 1.45,
                               color:
-                                  Color(0xFF475467),
+                                  Color(
+                                0xFF475467,
+                              ),
                             ),
                           ),
                         ),
@@ -307,13 +495,32 @@ class EarningsDetailsScreen extends StatelessWidget {
       ),
     );
   }
+
+  String _statusMessage(
+    String status,
+  ) {
+    switch (status.toLowerCase()) {
+      case 'verified':
+        return 'This collection has been verified. The estimated value is included in your earnings summary.';
+
+      case 'rejected':
+        return 'This collection has been rejected and is not included in your earnings summary.';
+
+      case 'pending':
+        return 'This collection is currently pending verification. It will be included in your earnings after verification.';
+
+      default:
+        return 'Collection status: $status';
+    }
+  }
 }
 
-/* =========================================================
-   DETAIL ROW
-========================================================= */
+// ============================================================
+// DETAIL ROW
+// ============================================================
 
-class _DetailRow extends StatelessWidget {
+class _DetailRow
+    extends StatelessWidget {
   final String label;
   final String value;
   final bool showDivider;
@@ -325,24 +532,26 @@ class _DetailRow extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(
+    BuildContext context,
+  ) {
     return Container(
       width: double.infinity,
-
-      padding: const EdgeInsets.symmetric(
+      padding:
+          const EdgeInsets.symmetric(
         vertical: 11,
       ),
-
       decoration: BoxDecoration(
-        border: showDivider
-            ? const Border(
-                bottom: BorderSide(
-                  color: Color(0xFFEDF0ED),
-                ),
-              )
-            : null,
+        border:
+            showDivider
+                ? const Border(
+                    bottom: BorderSide(
+                      color:
+                          Color(0xFFEDF0ED),
+                    ),
+                  )
+                : null,
       ),
-
       child: Column(
         crossAxisAlignment:
             CrossAxisAlignment.start,
@@ -351,19 +560,21 @@ class _DetailRow extends StatelessWidget {
             label,
             style: const TextStyle(
               fontSize: 8.5,
-              fontWeight: FontWeight.w500,
-              color: Color(0xFF7A837E),
+              fontWeight:
+                  FontWeight.w500,
+              color:
+                  Color(0xFF7A837E),
             ),
           ),
-
           const SizedBox(height: 3),
-
           Text(
             value,
             style: const TextStyle(
               fontSize: 10.5,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF303834),
+              fontWeight:
+                  FontWeight.w700,
+              color:
+                  Color(0xFF303834),
             ),
           ),
         ],
