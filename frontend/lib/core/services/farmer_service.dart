@@ -6,61 +6,29 @@ import 'storage_service.dart';
 
 class FarmerService {
   static const String baseUrl =
-      'http://localhost:5000/api/farmers';
+      "http://localhost:5000/api/farmers";
 
   // ==========================================================
-  // COMMON HELPERS
+  // GET AUTH TOKEN
   // ==========================================================
 
   static Future<String?> _getToken() async {
     final token = await StorageService.getToken();
 
-    if (token == null || token.trim().isEmpty) {
+    if (token == null || token.isEmpty) {
       return null;
     }
 
     return token;
   }
 
-  static Map<String, dynamic> _decodeResponse(
-    http.Response response,
-  ) {
-    try {
-      final decoded = jsonDecode(response.body);
+  // ==========================================================
+  // COMMON HEADERS
+  // ==========================================================
 
-      if (decoded is Map<String, dynamic>) {
-        return decoded;
-      }
-
-      return {
-        'success': false,
-        'message': 'Invalid server response',
-      };
-    } catch (_) {
-      return {
-        'success': false,
-        'message': response.body.isNotEmpty
-            ? response.body
-            : 'Invalid server response',
-      };
-    }
-  }
-
-  static Map<String, dynamic> _failure(
-    String message,
-  ) {
-    return {
-      'success': false,
-      'message': message,
-    };
-  }
-
-  static Map<String, String> _headers(
-    String token,
-  ) {
+  static Map<String, String> _headers(String token) {
     return {
       'Content-Type': 'application/json',
-      'Accept': 'application/json',
       'Authorization': 'Bearer $token',
     };
   }
@@ -73,7 +41,10 @@ class FarmerService {
     final token = await _getToken();
 
     if (token == null) {
-      return _failure('Not logged in');
+      return {
+        'success': false,
+        'message': 'Not logged in',
+      };
     }
 
     try {
@@ -82,25 +53,27 @@ class FarmerService {
         headers: _headers(token),
       );
 
-      final data = _decodeResponse(response);
+      final data = jsonDecode(response.body);
 
-      if (response.statusCode >= 200 &&
-          response.statusCode < 300) {
+      if (response.statusCode == 200 &&
+          data['success'] == true) {
         return {
-          'success': data['success'] ?? true,
+          'success': true,
           'profile': data['profile'] ?? {},
-          'message': data['message'],
         };
       }
 
-      return _failure(
-        data['message']?.toString() ??
+      return {
+        'success': false,
+        'message':
+            data['message'] ??
             'Failed to load profile',
-      );
+      };
     } catch (e) {
-      return _failure(
-        'Could not connect to server',
-      );
+      return {
+        'success': false,
+        'message': 'Could not connect to server',
+      };
     }
   }
 
@@ -116,7 +89,10 @@ class FarmerService {
     final token = await _getToken();
 
     if (token == null) {
-      return _failure('Not logged in');
+      return {
+        'success': false,
+        'message': 'Not logged in',
+      };
     }
 
     try {
@@ -130,27 +106,29 @@ class FarmerService {
         }),
       );
 
-      final data = _decodeResponse(response);
+      final data = jsonDecode(response.body);
 
-      if (response.statusCode >= 200 &&
-          response.statusCode < 300) {
+      if (response.statusCode == 200 &&
+          data['success'] == true) {
         return {
-          'success': data['success'] ?? true,
+          'success': true,
           'message':
               data['message'] ??
               'Profile updated successfully',
-          'profile': data['profile'] ?? {},
         };
       }
 
-      return _failure(
-        data['message']?.toString() ??
-            'Profile update failed',
-      );
-    } catch (_) {
-      return _failure(
-        'Could not connect to server',
-      );
+      return {
+        'success': false,
+        'message':
+            data['message'] ??
+            'Update failed',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Could not connect to server',
+      };
     }
   }
 
@@ -162,7 +140,10 @@ class FarmerService {
     final token = await _getToken();
 
     if (token == null) {
-      return _failure('Not logged in');
+      return {
+        'success': false,
+        'message': 'Not logged in',
+      };
     }
 
     try {
@@ -171,25 +152,29 @@ class FarmerService {
         headers: _headers(token),
       );
 
-      final data = _decodeResponse(response);
+      final data = jsonDecode(response.body);
 
-      if (response.statusCode >= 200 &&
-          response.statusCode < 300) {
+      if (response.statusCode == 200 &&
+          data['success'] == true) {
         return {
-          'success': data['success'] ?? true,
+          'success': true,
           'summary': data['summary'] ?? {},
-          'collections': data['collections'] ?? [],
+          'collections':
+              data['collections'] ?? [],
         };
       }
 
-      return _failure(
-        data['message']?.toString() ??
+      return {
+        'success': false,
+        'message':
+            data['message'] ??
             'Failed to load passbook',
-      );
-    } catch (_) {
-      return _failure(
-        'Could not connect to server',
-      );
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Could not connect to server',
+      };
     }
   }
 
@@ -201,7 +186,10 @@ class FarmerService {
     final token = await _getToken();
 
     if (token == null) {
-      return _failure('Not logged in');
+      return {
+        'success': false,
+        'message': 'Not logged in',
+      };
     }
 
     try {
@@ -210,50 +198,43 @@ class FarmerService {
         headers: _headers(token),
       );
 
-      final data = _decodeResponse(response);
+      final data = jsonDecode(response.body);
 
-      if (response.statusCode >= 200 &&
-          response.statusCode < 300) {
+      if (response.statusCode == 200 &&
+          data['success'] == true) {
         return {
-          'success': data['success'] ?? true,
-          'collections': data['collections'] ?? [],
+          'success': true,
+          'collections':
+              data['collections'] ?? [],
         };
       }
 
-      return _failure(
-        data['message']?.toString() ??
+      return {
+        'success': false,
+        'message':
+            data['message'] ??
             'Failed to load collections',
-      );
-    } catch (_) {
-      return _failure(
-        'Could not connect to server',
-      );
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Could not connect to server',
+      };
     }
   }
 
   // ==========================================================
   // GET FARMER EARNINGS
-  //
-  // Expected backend:
-  //
-  // GET /api/farmers/earnings
-  //
-  // The method accepts both:
-  //
-  // {
-  //   success: true,
-  //   summary: {...},
-  //   collections: [...]
-  // }
-  //
-  // and direct arrays / alternative field names.
   // ==========================================================
 
   static Future<Map<String, dynamic>> getEarnings() async {
     final token = await _getToken();
 
     if (token == null) {
-      return _failure('Not logged in');
+      return {
+        'success': false,
+        'message': 'Not logged in',
+      };
     }
 
     try {
@@ -262,92 +243,236 @@ class FarmerService {
         headers: _headers(token),
       );
 
-      final data = _decodeResponse(response);
+      final data = jsonDecode(response.body);
 
-      // --------------------------------------------------------
-      // SUCCESS
-      // --------------------------------------------------------
-
-      if (response.statusCode >= 200 &&
-          response.statusCode < 300) {
-        dynamic collectionsData =
-            data['collections'] ??
-            data['records'] ??
-            data['earnings'] ??
-            [];
-
-        dynamic summaryData =
-            data['summary'] ??
-            data['statistics'] ??
-            data['totals'] ??
-            {};
-
-        // Sometimes backend returns:
-        // { data: { summary: ..., collections: ... } }
-
-        if (data['data'] is Map) {
-          final nested =
-              Map<String, dynamic>.from(
-            data['data'],
-          );
-
-          collectionsData =
-              nested['collections'] ??
-              nested['records'] ??
-              nested['earnings'] ??
-              collectionsData;
-
-          summaryData =
-              nested['summary'] ??
-              nested['statistics'] ??
-              nested['totals'] ??
-              summaryData;
-        }
-
-        // Sometimes data itself is a list
-        if (data['data'] is List) {
-          collectionsData = data['data'];
-        }
-
-        final List<dynamic> collections =
-            collectionsData is List
-                ? collectionsData
-                : [];
-
-        final Map<String, dynamic> summary =
-            summaryData is Map
-                ? Map<String, dynamic>.from(
-                    summaryData,
-                  )
-                : {};
-
+      if (response.statusCode == 200 &&
+          data['success'] == true) {
         return {
           'success': true,
-          'summary': summary,
-          'collections': collections,
-          'message': data['message'],
+          'summary': data['summary'] ?? {},
+          'collections':
+              data['collections'] ?? [],
         };
       }
 
-      // --------------------------------------------------------
-      // SERVER ERROR
-      // --------------------------------------------------------
-
-      String message =
-          data['message']?.toString() ??
-          data['error']?.toString() ??
-          'Failed to load earnings';
-
       return {
         'success': false,
-        'message': message,
-        'statusCode': response.statusCode,
+        'message':
+            data['message'] ??
+            'Failed to load earnings',
       };
     } catch (e) {
       return {
         'success': false,
         'message': 'Could not connect to server',
       };
+    }
+  }
+
+  // ==========================================================
+  // GET HOME DASHBOARD
+  //
+  // Uses existing collections endpoint.
+  // No new backend endpoint required.
+  // ==========================================================
+
+  static Future<Map<String, dynamic>> getHomeDashboard() async {
+    final result = await getCollections();
+
+    if (result['success'] != true) {
+      return {
+        'success': false,
+        'message':
+            result['message'] ??
+            'Failed to load dashboard',
+      };
+    }
+
+    final rawCollections =
+        result['collections'] ?? [];
+
+    final collections =
+        rawCollections is List
+            ? rawCollections
+            : [];
+
+    final now = DateTime.now();
+
+    double todayWeight = 0;
+    double todayEarnings = 0;
+
+    double monthWeight = 0;
+    double monthEarnings = 0;
+
+    double paidAmount = 0;
+    double pendingAmount = 0;
+
+    int monthCollectionDays = 0;
+
+    final Set<String> collectionDates = {};
+
+    for (final raw in collections) {
+      if (raw is! Map) {
+        continue;
+      }
+
+      final collection =
+          Map<String, dynamic>.from(raw);
+
+      final dateValue =
+          collection['collection_date'];
+
+      final date =
+          _parseDate(dateValue);
+
+      if (date == null) {
+        continue;
+      }
+
+      final weight = _number(
+        collection['net_weight'] ??
+            collection['gross_weight'],
+      );
+
+      final earnings = _number(
+        collection['estimated_value'] ??
+            collection['total_earnings'] ??
+            collection['net_amount'] ??
+            collection['amount'],
+      );
+
+      final status =
+          collection['status']
+                  ?.toString()
+                  .toLowerCase() ??
+              '';
+
+      final paymentStatus =
+          collection['payment_status']
+                  ?.toString()
+                  .toLowerCase() ??
+              '';
+
+      // ======================================================
+      // TODAY
+      // ======================================================
+
+      final isToday =
+          date.year == now.year &&
+          date.month == now.month &&
+          date.day == now.day;
+
+      if (isToday) {
+        todayWeight += weight;
+        todayEarnings += earnings;
+      }
+
+      // ======================================================
+      // CURRENT MONTH
+      // ======================================================
+
+      final isCurrentMonth =
+          date.year == now.year &&
+          date.month == now.month;
+
+      if (isCurrentMonth) {
+        monthWeight += weight;
+        monthEarnings += earnings;
+
+        collectionDates.add(
+          '${date.year}-${date.month}-${date.day}',
+        );
+
+        // ====================================================
+        // PAYMENT STATUS
+        // ====================================================
+
+        final isPaid =
+            paymentStatus == 'paid' ||
+            paymentStatus == 'completed' ||
+            paymentStatus == 'settled';
+
+        final isPending =
+            paymentStatus == 'pending' ||
+            paymentStatus == 'unpaid' ||
+            paymentStatus == 'not_paid' ||
+            paymentStatus == 'processing';
+
+        if (isPaid) {
+          paidAmount += earnings;
+        } else if (isPending) {
+          pendingAmount += earnings;
+        } else {
+          // If backend does not provide payment status,
+          // keep the amount pending instead of pretending
+          // that it has been paid.
+          pendingAmount += earnings;
+        }
+      }
+    }
+
+    monthCollectionDays =
+        collectionDates.length;
+
+    return {
+      'success': true,
+
+      'today': {
+        'weight': todayWeight,
+        'earnings': todayEarnings,
+      },
+
+      'month': {
+        'weight': monthWeight,
+        'earnings': monthEarnings,
+        'payments': paidAmount,
+        'pending': pendingAmount,
+        'collection_days':
+            monthCollectionDays,
+      },
+
+      'collections': collections,
+    };
+  }
+
+  // ==========================================================
+  // NUMBER HELPER
+  // ==========================================================
+
+  static double _number(dynamic value) {
+    if (value == null) {
+      return 0;
+    }
+
+    if (value is num) {
+      return value.toDouble();
+    }
+
+    return double.tryParse(
+          value.toString(),
+        ) ??
+        0;
+  }
+
+  // ==========================================================
+  // DATE HELPER
+  // ==========================================================
+
+  static DateTime? _parseDate(dynamic value) {
+    if (value == null) {
+      return null;
+    }
+
+    final raw = value.toString().trim();
+
+    if (raw.isEmpty) {
+      return null;
+    }
+
+    try {
+      return DateTime.parse(raw);
+    } catch (_) {
+      return null;
     }
   }
 }
