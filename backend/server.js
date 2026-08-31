@@ -31,6 +31,9 @@ const collectionRoutes =
 const notificationRoutes =
   require("./routes/notificationRoutes");
 
+const adminNotificationRoutes =
+  require("./routes/adminNotificationRoutes");
+
 const reportRoutes =
   require("./routes/reportRoutes");
 
@@ -121,12 +124,21 @@ app.use(
 );
 
 // ==========================================================
-// NOTIFICATIONS
+// COLLECTOR NOTIFICATIONS
 // ==========================================================
 
 app.use(
   "/api/notifications",
   notificationRoutes
+);
+
+// ==========================================================
+// ADMIN NOTIFICATIONS
+// ==========================================================
+
+app.use(
+  "/api/admin-notifications",
+  adminNotificationRoutes
 );
 
 // ==========================================================

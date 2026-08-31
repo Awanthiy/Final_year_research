@@ -54,10 +54,7 @@ exports.findFarmerForCollector = async (req, res) => {
       farmer,
     });
   } catch (error) {
-    console.error(
-      'Find farmer error:',
-      error
-    );
+    console.error('Find farmer error:', error);
 
     return res.status(500).json({
       success: false,
@@ -107,8 +104,7 @@ exports.createCollection = async (req, res) => {
     ) {
       return res.status(403).json({
         success: false,
-        message:
-          'Only collectors can create collections',
+        message: 'Only collectors can create collections',
       });
     }
 
@@ -145,8 +141,7 @@ exports.createCollection = async (req, res) => {
     if (farmer.status !== 'active') {
       return res.status(400).json({
         success: false,
-        message:
-          'Farmer account is not active',
+        message: 'Farmer account is not active',
       });
     }
 
@@ -154,11 +149,9 @@ exports.createCollection = async (req, res) => {
     // NUMBERS
     // ------------------------------------------------------
 
-    const grossWeight =
-      Number(gross_weight);
+    const grossWeight = Number(gross_weight);
 
-    const bagCount =
-      Number(bag_count);
+    const bagCount = Number(bag_count);
 
     const bagDeductionPerBag =
       bag_deduction === undefined
@@ -183,8 +176,7 @@ exports.createCollection = async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message:
-          'Gross weight must be greater than zero',
+        message: 'Gross weight must be greater than zero',
       });
     }
 
@@ -199,9 +191,7 @@ exports.createCollection = async (req, res) => {
     }
 
     if (
-      Number.isNaN(
-        bagDeductionPerBag
-      ) ||
+      Number.isNaN(bagDeductionPerBag) ||
       bagDeductionPerBag < 0
     ) {
       return res.status(400).json({
@@ -235,8 +225,7 @@ exports.createCollection = async (req, res) => {
     // ------------------------------------------------------
 
     const calculatedBagDeduction =
-      bagCount *
-      bagDeductionPerBag;
+      bagCount * bagDeductionPerBag;
 
     const totalDeduction =
       calculatedBagDeduction +
@@ -245,13 +234,11 @@ exports.createCollection = async (req, res) => {
     const netWeight =
       Math.max(
         0,
-        grossWeight -
-          totalDeduction
+        grossWeight - totalDeduction
       );
 
     const estimatedValue =
-      netWeight *
-      rateValue;
+      netWeight * rateValue;
 
     // ------------------------------------------------------
     // ROUTE
@@ -305,24 +292,20 @@ exports.createCollection = async (req, res) => {
       );
 
     // ------------------------------------------------------
-    // COLLECTION ID
+    // CREATE COLLECTION ID
     // ------------------------------------------------------
 
-    const date =
-      new Date(collection_date);
+    const date = new Date(collection_date);
 
-    const year =
-      date.getFullYear();
+    const year = date.getFullYear();
 
     const month =
-      String(
-        date.getMonth() + 1
-      ).padStart(2, '0');
+      String(date.getMonth() + 1)
+        .padStart(2, '0');
 
     const day =
-      String(
-        date.getDate()
-      ).padStart(2, '0');
+      String(date.getDate())
+        .padStart(2, '0');
 
     const collectionId =
       `COL-${year}-${month}${day}-${String(
@@ -341,6 +324,50 @@ exports.createCollection = async (req, res) => {
       ]
     );
 
+    // ======================================================
+    // CREATE ADMIN DASHBOARD NOTIFICATION
+    // ======================================================
+
+    try {
+      await pool.query(
+        `
+        INSERT INTO admin_notifications
+        (
+          title,
+          message,
+          type,
+          reference_id,
+          is_read
+        )
+        VALUES (?, ?, ?, ?, 0)
+        `,
+        [
+          'New Collection Added',
+
+          `Collector added a new collection for farmer ${farmer.full_name} (${farmer.farmer_id}). Collection ID: ${collectionId}.`,
+
+          'new_collection',
+
+          result.insertId,
+        ]
+      );
+
+      console.log(
+        'Admin notification created for new collection:',
+        result.insertId
+      );
+    } catch (notificationError) {
+      // Notification failure should NOT fail collection creation.
+      console.error(
+        'Create admin collection notification error:',
+        notificationError
+      );
+    }
+
+    // ------------------------------------------------------
+    // RESPONSE
+    // ------------------------------------------------------
+
     return res.status(201).json({
       success: true,
 
@@ -350,28 +377,21 @@ exports.createCollection = async (req, res) => {
       collection: {
         id: result.insertId,
 
-        collection_id:
-          collectionId,
+        collection_id: collectionId,
 
-        farmer_id:
-          farmer.farmer_id,
+        farmer_id: farmer.farmer_id,
 
-        farmer_name:
-          farmer.full_name,
+        farmer_name: farmer.full_name,
 
-        collector_id:
-          collectorId,
+        collector_id: collectorId,
 
-        route_id:
-          finalRouteId,
+        route_id: finalRouteId,
 
         collection_date,
 
-        gross_weight:
-          grossWeight,
+        gross_weight: grossWeight,
 
-        bag_count:
-          bagCount,
+        bag_count: bagCount,
 
         bag_deduction:
           calculatedBagDeduction,
@@ -382,17 +402,14 @@ exports.createCollection = async (req, res) => {
         total_deduction:
           totalDeduction,
 
-        net_weight:
-          netWeight,
+        net_weight: netWeight,
 
-        rate:
-          rateValue,
+        rate: rateValue,
 
         estimated_value:
           estimatedValue,
 
-        status:
-          'pending',
+        status: 'pending',
       },
     });
   } catch (error) {
@@ -474,6 +491,7 @@ exports.getMyCollections =
 
 exports.syncCollections =
   async (req, res) => {
+
     // ------------------------------------------------------
     // CHECK AUTHENTICATED COLLECTOR
     // ------------------------------------------------------
@@ -539,6 +557,7 @@ exports.syncCollections =
       const item of collections
     ) {
       try {
+
         const {
           local_id,
           farmer_id,
@@ -776,7 +795,7 @@ exports.syncCollections =
           null;
 
         // --------------------------------------------------
-        // INSERT
+        // INSERT COLLECTION
         // --------------------------------------------------
 
         const [
@@ -858,6 +877,48 @@ exports.syncCollections =
           ]
         );
 
+        // ==================================================
+        // CREATE ADMIN DASHBOARD NOTIFICATION
+        // FOR OFFLINE SYNCED COLLECTION
+        // ==================================================
+
+        try {
+          await pool.query(
+            `
+            INSERT INTO admin_notifications
+            (
+              title,
+              message,
+              type,
+              reference_id,
+              is_read
+            )
+            VALUES (?, ?, ?, ?, 0)
+            `,
+            [
+              'New Collection Added',
+
+              `Collector added a new collection for farmer ${farmer.full_name} (${farmer.farmer_id}). Collection ID: ${collectionId}.`,
+
+              'new_collection',
+
+              result.insertId,
+            ]
+          );
+
+          console.log(
+            'Admin notification created for synced collection:',
+            result.insertId
+          );
+        } catch (notificationError) {
+
+          // Notification failure should NOT fail sync.
+          console.error(
+            'Create admin notification for synced collection error:',
+            notificationError
+          );
+        }
+
         // --------------------------------------------------
         // ADD TO SUCCESS LIST
         // --------------------------------------------------
@@ -913,7 +974,9 @@ exports.syncCollections =
           status:
             'pending',
         });
+
       } catch (itemError) {
+
         console.error(
           'Single offline collection sync error:',
           itemError
@@ -1161,6 +1224,10 @@ exports.approveCollection =
         });
       }
 
+      // ------------------------------------------------------
+      // COLLECTOR NOTIFICATION
+      // ------------------------------------------------------
+
       const notificationTitle =
         'Collection Approved';
 
@@ -1172,28 +1239,27 @@ exports.approveCollection =
 
       const [
         notificationResult,
-      ] =
-        await pool.query(
-          `
-          INSERT INTO notifications
-          (
-            collector_id,
-            title,
-            message,
-            type,
-            reference_id,
-            is_read
-          )
-          VALUES (?, ?, ?, ?, ?, 0)
-          `,
-          [
-            collection.collector_id,
-            notificationTitle,
-            notificationMessage,
-            notificationType,
-            collection.id,
-          ]
-        );
+      ] = await pool.query(
+        `
+        INSERT INTO notifications
+        (
+          collector_id,
+          title,
+          message,
+          type,
+          reference_id,
+          is_read
+        )
+        VALUES (?, ?, ?, ?, ?, 0)
+        `,
+        [
+          collection.collector_id,
+          notificationTitle,
+          notificationMessage,
+          notificationType,
+          collection.id,
+        ]
+      );
 
       console.log(
         '=============================================='
@@ -1219,20 +1285,19 @@ exports.approveCollection =
 
       const [
         updatedRows,
-      ] =
-        await pool.query(
-          `
-          SELECT
-            id,
-            collection_id,
-            collector_id,
-            status
-          FROM collections
-          WHERE id = ?
-          LIMIT 1
-          `,
-          [id]
-        );
+      ] = await pool.query(
+        `
+        SELECT
+          id,
+          collection_id,
+          collector_id,
+          status
+        FROM collections
+        WHERE id = ?
+        LIMIT 1
+        `,
+        [id]
+      );
 
       return res.status(200).json({
         success: true,
@@ -1341,6 +1406,10 @@ exports.rejectCollection =
         });
       }
 
+      // ------------------------------------------------------
+      // COLLECTOR NOTIFICATION
+      // ------------------------------------------------------
+
       const notificationTitle =
         'Collection Rejected';
 
@@ -1352,28 +1421,27 @@ exports.rejectCollection =
 
       const [
         notificationResult,
-      ] =
-        await pool.query(
-          `
-          INSERT INTO notifications
-          (
-            collector_id,
-            title,
-            message,
-            type,
-            reference_id,
-            is_read
-          )
-          VALUES (?, ?, ?, ?, ?, 0)
-          `,
-          [
-            collection.collector_id,
-            notificationTitle,
-            notificationMessage,
-            notificationType,
-            collection.id,
-          ]
-        );
+      ] = await pool.query(
+        `
+        INSERT INTO notifications
+        (
+          collector_id,
+          title,
+          message,
+          type,
+          reference_id,
+          is_read
+        )
+        VALUES (?, ?, ?, ?, ?, 0)
+        `,
+        [
+          collection.collector_id,
+          notificationTitle,
+          notificationMessage,
+          notificationType,
+          collection.id,
+        ]
+      );
 
       console.log(
         '=============================================='
@@ -1399,20 +1467,19 @@ exports.rejectCollection =
 
       const [
         updatedRows,
-      ] =
-        await pool.query(
-          `
-          SELECT
-            id,
-            collection_id,
-            collector_id,
-            status
-          FROM collections
-          WHERE id = ?
-          LIMIT 1
-          `,
-          [id]
-        );
+      ] = await pool.query(
+        `
+        SELECT
+          id,
+          collection_id,
+          collector_id,
+          status
+        FROM collections
+        WHERE id = ?
+        LIMIT 1
+        `,
+        [id]
+      );
 
       return res.status(200).json({
         success: true,

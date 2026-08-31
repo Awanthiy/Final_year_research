@@ -15,6 +15,8 @@ import {
 
 import AdminNotifications from "./AdminNotifications";
 
+const API_BASE_URL = "http://localhost:5000";
+
 const Topbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -25,12 +27,111 @@ const Topbar = () => {
   const [notificationOpen, setNotificationOpen] =
     useState(false);
 
+  const [admin, setAdmin] = useState(null);
+
+  const [unreadCount, setUnreadCount] =
+    useState(0);
+
   const dropdownRef = useRef(null);
   const notificationRef = useRef(null);
 
-  /* =========================================================
-     CURRENT PAGE TITLE
-  ========================================================= */
+  // ==========================================================
+  // GET TOKEN
+  // ==========================================================
+
+  const getToken = () => {
+    return (
+      localStorage.getItem("adminToken") ||
+      sessionStorage.getItem("adminToken") ||
+      localStorage.getItem("token") ||
+      sessionStorage.getItem("token")
+    );
+  };
+
+  // ==========================================================
+  // LOAD ADMIN DATA
+  // ==========================================================
+
+  useEffect(() => {
+    try {
+      const storedAdmin =
+        localStorage.getItem("adminData") ||
+        sessionStorage.getItem("adminData");
+
+      if (storedAdmin) {
+        setAdmin(JSON.parse(storedAdmin));
+      }
+    } catch (error) {
+      console.error(
+        "Admin data loading error:",
+        error
+      );
+    }
+  }, []);
+
+  // ==========================================================
+  // LOAD UNREAD COUNT
+  // ==========================================================
+
+  const loadUnreadCount = async () => {
+    try {
+      const token = getToken();
+
+      if (!token) {
+        setUnreadCount(0);
+        return;
+      }
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/admin-notifications`,
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      if (!response.ok) {
+        return;
+      }
+
+      const data = await response.json();
+
+      if (data.success) {
+        setUnreadCount(
+          Number(data.unread_count || 0)
+        );
+      }
+    } catch (error) {
+      console.error(
+        "Unread count error:",
+        error
+      );
+    }
+  };
+
+  // ==========================================================
+  // LOAD COUNT
+  // ==========================================================
+
+  useEffect(() => {
+    loadUnreadCount();
+
+    const interval = setInterval(
+      loadUnreadCount,
+      30000
+    );
+
+    return () => {
+      clearInterval(interval);
+    };
+  }, []);
+
+  // ==========================================================
+  // PAGE DETAILS
+  // ==========================================================
 
   const pageDetails = {
     "/": {
@@ -75,9 +176,9 @@ const Topbar = () => {
       subtitle: "Management System",
     };
 
-  /* =========================================================
-     CLOSE DROPDOWNS WHEN CLICKING OUTSIDE
-  ========================================================= */
+  // ==========================================================
+  // CLOSE OUTSIDE
+  // ==========================================================
 
   useEffect(() => {
     const handleOutsideClick = (event) => {
@@ -113,37 +214,43 @@ const Topbar = () => {
     };
   }, []);
 
-  /* =========================================================
-     SETTINGS
-  ========================================================= */
+  // ==========================================================
+  // SETTINGS
+  // ==========================================================
 
   const handleSettings = () => {
     setProfileOpen(false);
-
     navigate("/settings");
   };
 
-  /* =========================================================
-     LOGOUT
-  ========================================================= */
+  // ==========================================================
+  // LOGOUT
+  // ==========================================================
 
   const handleLogout = () => {
     setProfileOpen(false);
 
-    // ======================================================
-    // REMOVE ADMIN AUTHENTICATION
-    // ======================================================
-
+    // Local storage
     localStorage.removeItem("adminToken");
+    localStorage.removeItem("adminData");
     localStorage.removeItem("admin");
     localStorage.removeItem("token");
+
+    // Session storage
+    sessionStorage.removeItem("adminToken");
+    sessionStorage.removeItem("adminData");
+    sessionStorage.removeItem("admin");
+    sessionStorage.removeItem("token");
+
+    setAdmin(null);
+    setUnreadCount(0);
 
     navigate("/login");
   };
 
-  /* =========================================================
-     NOTIFICATION TOGGLE
-  ========================================================= */
+  // ==========================================================
+  // NOTIFICATION TOGGLE
+  // ==========================================================
 
   const handleNotificationToggle = () => {
     setNotificationOpen(
@@ -152,6 +259,40 @@ const Topbar = () => {
 
     setProfileOpen(false);
   };
+
+  // ==========================================================
+  // NOTIFICATION CLOSE
+  // ==========================================================
+
+  const handleNotificationClose = () => {
+    setNotificationOpen(false);
+
+    // Refresh unread count after closing
+    loadUnreadCount();
+  };
+
+  // ==========================================================
+  // ADMIN NAME
+  // ==========================================================
+
+  const adminName =
+    admin?.full_name || "Administrator";
+
+  const adminRole =
+    admin?.role || "Administrator";
+
+  const adminEmail =
+    admin?.email || "";
+
+  const avatarLetter =
+    adminName
+      ?.trim()
+      ?.charAt(0)
+      ?.toUpperCase() || "A";
+
+  // ==========================================================
+  // UI
+  // ==========================================================
 
   return (
     <header
@@ -174,9 +315,7 @@ const Topbar = () => {
         px-7
       "
     >
-      {/* =====================================================
-          LEFT - CURRENT PAGE NAME
-      ===================================================== */}
+      {/* LEFT */}
 
       <div>
         <h1
@@ -202,41 +341,29 @@ const Topbar = () => {
         </p>
       </div>
 
-      {/* =====================================================
-          RIGHT
-      ===================================================== */}
+      {/* RIGHT */}
 
       <div className="flex items-center gap-3">
-
-        {/* ===================================================
-            SEARCH
-        =================================================== */}
+        {/* SEARCH */}
 
         <div
           className="
             hidden
             h-[42px]
             w-[260px]
-
             items-center
             gap-2.5
-
             rounded-xl
             border
             border-[#E1E7E3]
-
             bg-[#F9FBFA]
             px-3.5
-
             lg:flex
           "
         >
           <Search
             size={16}
-            className="
-              shrink-0
-              text-[#98A2B3]
-            "
+            className="text-[#98A2B3]"
           />
 
           <input
@@ -245,20 +372,15 @@ const Topbar = () => {
             className="
               w-full
               bg-transparent
-
               text-[10px]
               text-[#344054]
-
               outline-none
-
               placeholder:text-[#98A2B3]
             "
           />
         </div>
 
-        {/* ===================================================
-            NOTIFICATIONS
-        =================================================== */}
+        {/* NOTIFICATIONS */}
 
         <div
           ref={notificationRef}
@@ -271,19 +393,11 @@ const Topbar = () => {
             }
             className={`
               relative
-
-              flex
-              h-[42px]
-              w-[42px]
-
-              items-center
-              justify-center
-
+              flex h-[42px] w-[42px]
+              items-center justify-center
               rounded-xl
               border
-
               transition-all
-              duration-200
 
               ${
                 notificationOpen
@@ -301,43 +415,66 @@ const Topbar = () => {
               strokeWidth={1.9}
             />
 
-            {/* UNREAD INDICATOR */}
+            {/* UNREAD DOT */}
 
-            <span
-              className="
-                absolute
-                right-[9px]
-                top-[8px]
+            {unreadCount > 0 && (
+              <>
+                <span
+                  className="
+                    absolute
+                    right-[9px]
+                    top-[8px]
+                    h-[6px]
+                    w-[6px]
+                    rounded-full
+                    border
+                    border-white
+                    bg-[#E05252]
+                  "
+                />
 
-                h-[6px]
-                w-[6px]
+                {/* COUNT */}
 
-                rounded-full
-
-                border
-                border-white
-
-                bg-[#E05252]
-              "
-            />
+                {unreadCount > 9 && (
+                  <span
+                    className="
+                      absolute
+                      -right-1
+                      -top-1
+                      flex
+                      h-4
+                      min-w-4
+                      items-center
+                      justify-center
+                      rounded-full
+                      bg-[#E05252]
+                      px-1
+                      text-[7px]
+                      font-bold
+                      text-white
+                    "
+                  >
+                    {unreadCount > 99
+                      ? "99+"
+                      : unreadCount}
+                  </span>
+                )}
+              </>
+            )}
           </button>
 
-          {/* =================================================
-              NOTIFICATION DROPDOWN
-          ================================================= */}
+          {/* DROPDOWN */}
 
           {notificationOpen && (
             <AdminNotifications
-              onClose={() =>
-                setNotificationOpen(false)
+              onClose={
+                handleNotificationClose
               }
             />
           )}
         </div>
 
-        {/* ===================================================
-            DIVIDER
-        =================================================== */}
+        {/* DIVIDER */}
 
         <div
           className="
@@ -348,9 +485,7 @@ const Topbar = () => {
           "
         />
 
-        {/* =====================================================
-            ADMIN PROFILE
-        ===================================================== */}
+        {/* PROFILE */}
 
         <div
           ref={dropdownRef}
@@ -369,14 +504,9 @@ const Topbar = () => {
               flex
               items-center
               gap-3
-
               rounded-xl
-
               px-2
               py-1.5
-
-              transition-all
-              duration-200
 
               ${
                 profileOpen
@@ -392,24 +522,20 @@ const Topbar = () => {
                 flex
                 h-[38px]
                 w-[38px]
-
                 shrink-0
                 items-center
                 justify-center
-
                 rounded-full
-
                 bg-[#0B6B2D]
-
                 text-[11px]
                 font-bold
                 text-white
               "
             >
-              A
+              {avatarLetter}
             </div>
 
-            {/* ADMIN DETAILS */}
+            {/* DETAILS */}
 
             <div
               className="
@@ -420,24 +546,28 @@ const Topbar = () => {
             >
               <p
                 className="
+                  max-w-[140px]
+                  truncate
                   text-[11px]
                   font-bold
                   leading-tight
                   text-[#17211C]
                 "
               >
-                Admin
+                {adminName}
               </p>
 
               <p
                 className="
                   mt-1
+                  max-w-[140px]
+                  truncate
                   text-[8px]
                   font-medium
                   text-[#98A2B3]
                 "
               >
-                Administrator
+                {adminRole}
               </p>
             </div>
 
@@ -446,10 +576,7 @@ const Topbar = () => {
               className={`
                 hidden
                 text-[#98A2B3]
-
                 transition-transform
-                duration-200
-
                 sm:block
 
                 ${
@@ -461,9 +588,7 @@ const Topbar = () => {
             />
           </button>
 
-          {/* =================================================
-              PROFILE DROPDOWN
-          ================================================= */}
+          {/* PROFILE DROPDOWN */}
 
           {profileOpen && (
             <div
@@ -471,22 +596,16 @@ const Topbar = () => {
                 absolute
                 right-0
                 top-[54px]
-
-                w-[225px]
-
+                w-[250px]
                 overflow-hidden
-
                 rounded-2xl
-
                 border
                 border-[#E1E7E3]
-
                 bg-white
-
                 shadow-[0_15px_40px_rgba(16,24,40,0.12)]
               "
             >
-              {/* PROFILE HEADER */}
+              {/* HEADER */}
 
               <div
                 className="
@@ -507,39 +626,38 @@ const Topbar = () => {
                       flex
                       h-10
                       w-10
-
                       items-center
                       justify-center
-
                       rounded-full
-
                       bg-[#E5F2E9]
-
                       text-[#0B6B2D]
                     "
                   >
                     <UserRound size={18} />
                   </div>
 
-                  <div>
+                  <div className="min-w-0">
                     <p
                       className="
+                        truncate
                         text-[11px]
                         font-bold
                         text-[#17211C]
                       "
                     >
-                      Administrator
+                      {adminName}
                     </p>
 
                     <p
                       className="
                         mt-0.5
+                        truncate
                         text-[8px]
                         text-[#98A2B3]
                       "
                     >
-                      System Administrator
+                      {adminEmail ||
+                        "System Administrator"}
                     </p>
                   </div>
                 </div>
@@ -548,9 +666,6 @@ const Topbar = () => {
               {/* OPTIONS */}
 
               <div className="p-2">
-
-                {/* SETTINGS */}
-
                 <button
                   type="button"
                   onClick={
@@ -561,29 +676,20 @@ const Topbar = () => {
                     w-full
                     items-center
                     gap-3
-
                     rounded-xl
-
                     px-3
                     py-2.5
-
                     text-left
                     text-[10px]
                     font-medium
                     text-[#475467]
-
-                    transition
-
                     hover:bg-[#F2F8F4]
                     hover:text-[#0B6B2D]
                   "
                 >
                   <Settings size={16} />
-
                   Settings
                 </button>
-
-                {/* LOGOUT */}
 
                 <button
                   type="button"
@@ -592,29 +698,21 @@ const Topbar = () => {
                   }
                   className="
                     mt-1
-
                     flex
                     w-full
                     items-center
                     gap-3
-
                     rounded-xl
-
                     px-3
                     py-2.5
-
                     text-left
                     text-[10px]
                     font-medium
                     text-[#D92D20]
-
-                    transition
-
                     hover:bg-[#FFF3F2]
                   "
                 >
                   <LogOut size={16} />
-
                   Logout
                 </button>
               </div>

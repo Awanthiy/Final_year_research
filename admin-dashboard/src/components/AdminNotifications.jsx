@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+
 import {
   Bell,
   CheckCheck,
@@ -8,25 +9,49 @@ import {
   Info,
   Trash2,
   X,
+  UserPlus,
+  PackagePlus,
+  RefreshCw,
 } from "lucide-react";
 
 const API_BASE_URL = "http://localhost:5000";
 
 const AdminNotifications = ({ onClose }) => {
   const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const [actionLoading, setActionLoading] =
+    useState(false);
 
   const dropdownRef = useRef(null);
 
   // ==========================================================
-  // GET TOKEN
+  // GET ADMIN TOKEN
   // ==========================================================
 
   const getToken = () => {
     return (
       localStorage.getItem("adminToken") ||
-      localStorage.getItem("token")
+      sessionStorage.getItem("adminToken") ||
+      localStorage.getItem("token") ||
+      sessionStorage.getItem("token")
     );
+  };
+
+  // ==========================================================
+  // API HEADERS
+  // ==========================================================
+
+  const getHeaders = () => {
+    const token = getToken();
+
+    return {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    };
   };
 
   // ==========================================================
@@ -36,50 +61,70 @@ const AdminNotifications = ({ onClose }) => {
   const loadNotifications = async () => {
     try {
       setLoading(true);
+      setError("");
 
       const token = getToken();
 
       if (!token) {
         setNotifications([]);
+        setUnreadCount(0);
+
+        setError(
+          "Admin login token not found. Please login again."
+        );
+
         return;
       }
 
       const response = await fetch(
-        `${API_BASE_URL}/api/notifications`,
+        `${API_BASE_URL}/api/admin-notifications`,
         {
           method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
+          headers: getHeaders(),
         }
       );
 
-      if (!response.ok) {
-        throw new Error("Failed to load notifications");
-      }
-
       const data = await response.json();
 
+      if (!response.ok) {
+        throw new Error(
+          data.message ||
+            "Failed to load notifications"
+        );
+      }
+
       if (data.success) {
-        setNotifications(data.notifications || []);
+        setNotifications(
+          data.notifications || []
+        );
+
+        setUnreadCount(
+          Number(data.unread_count || 0)
+        );
       } else {
         setNotifications([]);
+        setUnreadCount(0);
       }
-    } catch (error) {
+    } catch (err) {
       console.error(
         "Notification loading error:",
-        error
+        err
       );
 
       setNotifications([]);
+      setUnreadCount(0);
+
+      setError(
+        err.message ||
+          "Could not load notifications"
+      );
     } finally {
       setLoading(false);
     }
   };
 
   // ==========================================================
-  // LOAD ON MOUNT
+  // INITIAL LOAD
   // ==========================================================
 
   useEffect(() => {
@@ -87,14 +132,16 @@ const AdminNotifications = ({ onClose }) => {
   }, []);
 
   // ==========================================================
-  // CLOSE WHEN CLICKING OUTSIDE
+  // CLOSE OUTSIDE
   // ==========================================================
 
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (
         dropdownRef.current &&
-        !dropdownRef.current.contains(event.target)
+        !dropdownRef.current.contains(
+          event.target
+        )
       ) {
         onClose();
       }
@@ -137,11 +184,27 @@ const AdminNotifications = ({ onClose }) => {
   };
 
   // ==========================================================
-  // GET NOTIFICATION ICON
+  // ICON
   // ==========================================================
 
   const getNotificationIcon = (type) => {
     switch (type) {
+      case "new_farmer":
+        return (
+          <UserPlus
+            size={17}
+            className="text-[#2563EB]"
+          />
+        );
+
+      case "new_collection":
+        return (
+          <PackagePlus
+            size={17}
+            className="text-[#0B6B2D]"
+          />
+        );
+
       case "success":
         return (
           <CheckCircle2
@@ -177,7 +240,7 @@ const AdminNotifications = ({ onClose }) => {
   };
 
   // ==========================================================
-  // MARK SINGLE NOTIFICATION AS READ
+  // MARK SINGLE AS READ
   // ==========================================================
 
   const markAsRead = async (notificationId) => {
@@ -188,16 +251,22 @@ const AdminNotifications = ({ onClose }) => {
         return;
       }
 
-      await fetch(
-        `${API_BASE_URL}/api/notifications/${notificationId}/read`,
+      const response = await fetch(
+        `${API_BASE_URL}/api/admin-notifications/${notificationId}/read`,
         {
           method: "PATCH",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
+          headers: getHeaders(),
         }
       );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message ||
+            "Failed to mark notification as read"
+        );
+      }
 
       setNotifications((prev) =>
         prev.map((notification) =>
@@ -209,10 +278,14 @@ const AdminNotifications = ({ onClose }) => {
             : notification
         )
       );
-    } catch (error) {
+
+      setUnreadCount((prev) =>
+        Math.max(0, prev - 1)
+      );
+    } catch (err) {
       console.error(
         "Mark notification read error:",
-        error
+        err
       );
     }
   };
@@ -229,16 +302,24 @@ const AdminNotifications = ({ onClose }) => {
         return;
       }
 
-      await fetch(
-        `${API_BASE_URL}/api/notifications/read-all`,
+      setActionLoading(true);
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/admin-notifications/read-all`,
         {
           method: "PATCH",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
+          headers: getHeaders(),
         }
       );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message ||
+            "Failed to mark all notifications as read"
+        );
+      }
 
       setNotifications((prev) =>
         prev.map((notification) => ({
@@ -246,19 +327,26 @@ const AdminNotifications = ({ onClose }) => {
           is_read: 1,
         }))
       );
-    } catch (error) {
+
+      setUnreadCount(0);
+    } catch (err) {
       console.error(
         "Mark all notifications read error:",
-        error
+        err
       );
+    } finally {
+      setActionLoading(false);
     }
   };
 
   // ==========================================================
-  // DELETE NOTIFICATION
+  // DELETE ONE
   // ==========================================================
 
-  const deleteNotification = async (notificationId) => {
+  const deleteNotification = async (
+    notificationId,
+    wasUnread
+  ) => {
     try {
       const token = getToken();
 
@@ -266,16 +354,22 @@ const AdminNotifications = ({ onClose }) => {
         return;
       }
 
-      await fetch(
-        `${API_BASE_URL}/api/notifications/${notificationId}`,
+      const response = await fetch(
+        `${API_BASE_URL}/api/admin-notifications/${notificationId}`,
         {
           method: "DELETE",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
+          headers: getHeaders(),
         }
       );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message ||
+            "Failed to delete notification"
+        );
+      }
 
       setNotifications((prev) =>
         prev.filter(
@@ -283,10 +377,16 @@ const AdminNotifications = ({ onClose }) => {
             notification.id !== notificationId
         )
       );
-    } catch (error) {
+
+      if (wasUnread) {
+        setUnreadCount((prev) =>
+          Math.max(0, prev - 1)
+        );
+      }
+    } catch (err) {
       console.error(
         "Delete notification error:",
-        error
+        err
       );
     }
   };
@@ -303,34 +403,48 @@ const AdminNotifications = ({ onClose }) => {
         return;
       }
 
-      await fetch(
-        `${API_BASE_URL}/api/notifications`,
+      setActionLoading(true);
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/admin-notifications`,
         {
           method: "DELETE",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
+          headers: getHeaders(),
         }
       );
 
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message ||
+            "Failed to clear notifications"
+        );
+      }
+
       setNotifications([]);
-    } catch (error) {
+      setUnreadCount(0);
+    } catch (err) {
       console.error(
         "Clear notifications error:",
-        error
+        err
       );
+    } finally {
+      setActionLoading(false);
     }
   };
 
   // ==========================================================
-  // UNREAD COUNT
+  // REFRESH
   // ==========================================================
 
-  const unreadCount = notifications.filter(
-    (notification) =>
-      !notification.is_read
-  ).length;
+  const refreshNotifications = () => {
+    loadNotifications();
+  };
+
+  // ==========================================================
+  // RENDER
+  // ==========================================================
 
   return (
     <div
@@ -340,37 +454,23 @@ const AdminNotifications = ({ onClose }) => {
         right-0
         top-[52px]
         z-50
-
         w-[380px]
         max-w-[calc(100vw-32px)]
-
         overflow-hidden
-
         rounded-2xl
-
         border
         border-[#E1E7E3]
-
         bg-white
-
         shadow-[0_18px_45px_rgba(16,24,40,0.15)]
       "
     >
-      {/* ======================================================
-          HEADER
-      ====================================================== */}
+      {/* HEADER */}
 
       <div
         className="
-          flex
-          items-center
-          justify-between
-
-          border-b
-          border-[#EDF1EE]
-
-          px-5
-          py-4
+          flex items-center justify-between
+          border-b border-[#EDF1EE]
+          px-5 py-4
         "
       >
         <div>
@@ -390,8 +490,7 @@ const AdminNotifications = ({ onClose }) => {
                 className="
                   rounded-full
                   bg-[#E8F3EB]
-                  px-2
-                  py-0.5
+                  px-2 py-0.5
                   text-[8px]
                   font-bold
                   text-[#0B6B2D]
@@ -413,114 +512,161 @@ const AdminNotifications = ({ onClose }) => {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onClose}
-          className="
-            flex
-            h-7
-            w-7
-            items-center
-            justify-center
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={refreshNotifications}
+            disabled={loading}
+            className="
+              flex h-7 w-7
+              items-center justify-center
+              rounded-lg
+              text-[#98A2B3]
+              hover:bg-[#F4F7F5]
+              hover:text-[#0B6B2D]
+            "
+            title="Refresh"
+          >
+            <RefreshCw
+              size={13}
+              className={
+                loading
+                  ? "animate-spin"
+                  : ""
+              }
+            />
+          </button>
 
-            rounded-lg
-
-            text-[#98A2B3]
-
-            transition
-
-            hover:bg-[#F4F7F5]
-            hover:text-[#344054]
-          "
-        >
-          <X size={15} />
-        </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="
+              flex h-7 w-7
+              items-center justify-center
+              rounded-lg
+              text-[#98A2B3]
+              hover:bg-[#F4F7F5]
+              hover:text-[#344054]
+            "
+          >
+            <X size={15} />
+          </button>
+        </div>
       </div>
 
-      {/* ======================================================
-          ACTION BAR
-      ====================================================== */}
+      {/* ERROR */}
+
+      {error && (
+        <div
+          className="
+            border-b
+            border-[#F1CACA]
+            bg-[#FFF7F7]
+            px-5 py-3
+          "
+        >
+          <div className="flex items-start gap-2">
+            <AlertCircle
+              size={15}
+              className="
+                mt-0.5
+                shrink-0
+                text-[#D92D20]
+              "
+            />
+
+            <div>
+              <p
+                className="
+                  text-[9px]
+                  font-semibold
+                  text-[#B42318]
+                "
+              >
+                Could not load notifications
+              </p>
+
+              <p
+                className="
+                  mt-0.5
+                  text-[8px]
+                  leading-4
+                  text-[#667085]
+                "
+              >
+                {error}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ACTION BAR */}
 
       {notifications.length > 0 && (
         <div
           className="
-            flex
-            items-center
-            justify-between
-
-            border-b
-            border-[#F0F2F1]
-
+            flex items-center justify-between
+            border-b border-[#F0F2F1]
             bg-[#FAFCFB]
-
-            px-5
-            py-2.5
+            px-5 py-2.5
           "
         >
           <button
             type="button"
             onClick={markAllAsRead}
+            disabled={
+              actionLoading ||
+              unreadCount === 0
+            }
             className="
-              flex
-              items-center
-              gap-1.5
-
+              flex items-center gap-1.5
               text-[8px]
               font-semibold
               text-[#0B6B2D]
-
               transition
-
               hover:text-[#075523]
+              disabled:cursor-not-allowed
+              disabled:opacity-40
             "
           >
             <CheckCheck size={13} />
-
             Mark all as read
           </button>
 
           <button
             type="button"
             onClick={clearAll}
+            disabled={actionLoading}
             className="
-              flex
-              items-center
-              gap-1.5
-
+              flex items-center gap-1.5
               text-[8px]
               font-semibold
               text-[#98A2B3]
-
               transition
-
               hover:text-[#D92D20]
+              disabled:opacity-40
             "
           >
             <Trash2 size={12} />
-
             Clear all
           </button>
         </div>
       )}
 
-      {/* ======================================================
-          NOTIFICATIONS
-      ====================================================== */}
+      {/* NOTIFICATIONS */}
 
       <div className="max-h-[420px] overflow-y-auto">
         {loading ? (
           <div
             className="
-              flex
-              min-h-[180px]
-              items-center
-              justify-center
+              flex min-h-[180px]
+              items-center justify-center
             "
           >
             <div
               className="
-                h-6
-                w-6
+                h-6 w-6
                 animate-spin
                 rounded-full
                 border-2
@@ -532,8 +678,7 @@ const AdminNotifications = ({ onClose }) => {
         ) : notifications.length === 0 ? (
           <div
             className="
-              flex
-              min-h-[220px]
+              flex min-h-[220px]
               flex-col
               items-center
               justify-center
@@ -543,11 +688,8 @@ const AdminNotifications = ({ onClose }) => {
           >
             <div
               className="
-                flex
-                h-14
-                w-14
-                items-center
-                justify-center
+                flex h-14 w-14
+                items-center justify-center
                 rounded-full
                 bg-[#F0F6F2]
                 text-[#0B6B2D]
@@ -586,7 +728,7 @@ const AdminNotifications = ({ onClose }) => {
         ) : (
           notifications.map((notification) => {
             const isUnread =
-              !notification.is_read;
+              Number(notification.is_read) === 0;
 
             return (
               <div
@@ -596,13 +738,10 @@ const AdminNotifications = ({ onClose }) => {
                   relative
                   flex
                   gap-3
-
                   border-b
                   border-[#F0F2F1]
-
                   px-5
                   py-4
-
                   transition
 
                   ${
@@ -618,9 +757,7 @@ const AdminNotifications = ({ onClose }) => {
 
                 <div
                   className="
-                    flex
-                    h-9
-                    w-9
+                    flex h-9 w-9
                     shrink-0
                     items-center
                     justify-center
@@ -637,23 +774,25 @@ const AdminNotifications = ({ onClose }) => {
 
                 <button
                   type="button"
-                  onClick={() =>
-                    isUnread &&
-                    markAsRead(
-                      notification.id
-                    )
-                  }
+                  onClick={() => {
+                    if (isUnread) {
+                      markAsRead(
+                        notification.id
+                      );
+                    }
+                  }}
                   className="
                     min-w-0
                     flex-1
                     text-left
                   "
                 >
-                  <div className="flex items-start gap-2">
+                  <div className="flex items-start gap-2 pr-5">
                     <p
                       className={`
                         text-[10px]
                         leading-4
+
                         ${
                           isUnread
                             ? "font-bold text-[#17211C]"
@@ -682,6 +821,7 @@ const AdminNotifications = ({ onClose }) => {
                   <p
                     className="
                       mt-1
+                      pr-4
                       text-[8px]
                       leading-4
                       text-[#667085]
@@ -696,7 +836,6 @@ const AdminNotifications = ({ onClose }) => {
                       flex
                       items-center
                       gap-1.5
-
                       text-[7px]
                       text-[#98A2B3]
                     "
@@ -715,7 +854,8 @@ const AdminNotifications = ({ onClose }) => {
                   type="button"
                   onClick={() =>
                     deleteNotification(
-                      notification.id
+                      notification.id,
+                      isUnread
                     )
                   }
                   className="
@@ -726,6 +866,7 @@ const AdminNotifications = ({ onClose }) => {
                     hidden
                     h-6
                     w-6
+
                     items-center
                     justify-center
 
@@ -740,6 +881,7 @@ const AdminNotifications = ({ onClose }) => {
                     hover:bg-[#FFF3F2]
                     hover:text-[#D92D20]
                   "
+                  title="Delete"
                 >
                   <Trash2 size={12} />
                 </button>

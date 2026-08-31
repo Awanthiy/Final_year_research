@@ -16,31 +16,14 @@ import {
 
 import adminLoginImage from "../assets/images/adminlogin.jpg";
 
-// ==========================================================
-// API
-// ==========================================================
-
 const API_BASE_URL = "http://localhost:5000";
-
-// ==========================================================
-// ADMIN LOGIN
-// ==========================================================
 
 const AdminLogin = () => {
   const navigate = useNavigate();
 
-  // ========================================================
-  // STATE
-  // ========================================================
-
-  const [showPassword, setShowPassword] =
-    useState(false);
-
-  const [loading, setLoading] =
-    useState(false);
-
-  const [error, setError] =
-    useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const [formData, setFormData] = useState({
     email: "",
@@ -48,35 +31,18 @@ const AdminLogin = () => {
     remember: false,
   });
 
-  // ========================================================
-  // HANDLE CHANGE
-  // ========================================================
-
   const handleChange = (e) => {
-    const {
-      name,
-      value,
-      type,
-      checked,
-    } = e.target;
+    const { name, value, type, checked } = e.target;
 
     setFormData((prev) => ({
       ...prev,
-      [name]:
-        type === "checkbox"
-          ? checked
-          : value,
+      [name]: type === "checkbox" ? checked : value,
     }));
 
-    // Remove error when user starts typing
     if (error) {
       setError("");
     }
   };
-
-  // ========================================================
-  // HANDLE LOGIN
-  // ========================================================
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -85,53 +51,28 @@ const AdminLogin = () => {
     setLoading(true);
 
     try {
-      // ----------------------------------------------------
-      // API REQUEST
-      // ----------------------------------------------------
-
       const response = await fetch(
         `${API_BASE_URL}/api/admin-auth/login`,
         {
           method: "POST",
-
           headers: {
-            "Content-Type":
-              "application/json",
+            "Content-Type": "application/json",
           },
-
           body: JSON.stringify({
-            email:
-              formData.email.trim(),
-
-            password:
-              formData.password,
+            email: formData.email.trim(),
+            password: formData.password,
           }),
         }
       );
 
-      // ----------------------------------------------------
-      // RESPONSE
-      // ----------------------------------------------------
-
-      const data =
-        await response.json();
-
-      // ----------------------------------------------------
-      // LOGIN FAILED
-      // ----------------------------------------------------
+      const data = await response.json();
 
       if (!response.ok) {
         setError(
-          data.message ||
-            "Invalid email or password"
+          data.message || "Invalid email or password"
         );
-
         return;
       }
-
-      // ----------------------------------------------------
-      // CHECK RESPONSE
-      // ----------------------------------------------------
 
       if (
         !data.success ||
@@ -141,14 +82,17 @@ const AdminLogin = () => {
         setError(
           "Invalid login response from server"
         );
-
         return;
       }
 
-      // ----------------------------------------------------
-      // SAVE TOKEN
-      // ----------------------------------------------------
+      // Clear old authentication first
+      localStorage.removeItem("adminToken");
+      localStorage.removeItem("adminData");
 
+      sessionStorage.removeItem("adminToken");
+      sessionStorage.removeItem("adminData");
+
+      // Save new authentication
       if (formData.remember) {
         localStorage.setItem(
           "adminToken",
@@ -157,9 +101,7 @@ const AdminLogin = () => {
 
         localStorage.setItem(
           "adminData",
-          JSON.stringify(
-            data.admin
-          )
+          JSON.stringify(data.admin)
         );
       } else {
         sessionStorage.setItem(
@@ -169,22 +111,14 @@ const AdminLogin = () => {
 
         sessionStorage.setItem(
           "adminData",
-          JSON.stringify(
-            data.admin
-          )
+          JSON.stringify(data.admin)
         );
       }
 
-      // ----------------------------------------------------
-      // LOGIN SUCCESS
-      // ----------------------------------------------------
-
+      // Go to dashboard
       navigate("/");
     } catch (err) {
-      console.error(
-        "Admin login error:",
-        err
-      );
+      console.error("Admin login error:", err);
 
       setError(
         "Unable to connect to the server. Please make sure the backend is running."
@@ -194,108 +128,65 @@ const AdminLogin = () => {
     }
   };
 
-  // ========================================================
-  // UI
-  // ========================================================
-
   return (
     <div
       className="
-        flex
-        min-h-screen
-        items-center
-        justify-center
-        bg-[#E7EEE9]
-        px-5
-        py-6
+        flex min-h-screen items-center justify-center
+        bg-[#E7EEE9] px-5 py-6
       "
     >
-      {/* ===================================================
-          MAIN LOGIN CARD
-      =================================================== */}
-
       <div
         className="
-          grid
-          h-[640px]
-          w-full
-          max-w-[1120px]
-          overflow-hidden
-          rounded-[24px]
-          border
-          border-[#D5E0D8]
+          grid h-[640px] w-full max-w-[1120px]
+          overflow-hidden rounded-[24px]
+          border border-[#D5E0D8]
           bg-white
           shadow-[0_24px_65px_rgba(18,40,28,0.14)]
           lg:grid-cols-2
         "
       >
-        {/* =================================================
-            LEFT SIDE
-        ================================================= */}
+        {/* LEFT */}
 
         <section
           className="
-            relative
-            hidden
-            overflow-hidden
-            lg:block
+            relative hidden overflow-hidden lg:block
           "
         >
           <img
             src={adminLoginImage}
             alt="Tea Collection Management Platform"
             className="
-              absolute
-              inset-0
-              h-full
-              w-full
-              object-cover
-            "
-          />
-
-          {/* IMAGE OVERLAY */}
-
-          <div
-            className="
-              absolute
-              inset-0
-              bg-[#061C11]/28
+              absolute inset-0 h-full w-full object-cover
             "
           />
 
           <div
             className="
-              absolute
-              inset-0
-              bg-gradient-to-t
+              absolute inset-0 bg-[#061C11]/28
+            "
+          />
+
+          <div
+            className="
+              absolute inset-0 bg-gradient-to-t
               from-[#03150C]/68
               via-transparent
               to-[#05170E]/10
             "
           />
 
-          {/* LEFT CONTENT */}
-
           <div
             className="
-              relative
-              z-10
-              flex
-              h-full
-              flex-col
-              items-center
-              justify-center
-              px-10
-              text-center
+              relative z-10 flex h-full
+              flex-col items-center justify-center
+              px-10 text-center
             "
           >
             <div className="-mt-14">
               <h1
                 className="
-                  text-[44px]
-                  font-bold
-                  tracking-[-0.045em]
-                  text-white
+                  text-[44px] font-bold
+                  tracking-[-0.045em] text-white
                   xl:text-[48px]
                 "
               >
@@ -304,11 +195,8 @@ const AdminLogin = () => {
 
               <p
                 className="
-                  mx-auto
-                  mt-4
-                  max-w-[360px]
-                  text-[17px]
-                  leading-[1.5]
+                  mx-auto mt-4 max-w-[360px]
+                  text-[17px] leading-[1.5]
                   text-white/90
                 "
               >
@@ -318,42 +206,25 @@ const AdminLogin = () => {
               </p>
             </div>
 
-            {/* SECURE ACCESS */}
-
             <div
               className="
-                absolute
-                bottom-8
-                left-1/2
-                w-[430px]
-                max-w-[calc(100%-60px)]
+                absolute bottom-8 left-1/2
+                w-[430px] max-w-[calc(100%-60px)]
                 -translate-x-1/2
                 rounded-[18px]
-                border
-                border-white/25
+                border border-white/25
                 bg-[#082A19]/60
-                px-6
-                py-5
+                px-6 py-5
                 text-left
                 shadow-[0_16px_38px_rgba(0,0,0,0.18)]
                 backdrop-blur-md
               "
             >
-              <div
-                className="
-                  flex
-                  items-center
-                  gap-4
-                "
-              >
+              <div className="flex items-center gap-4">
                 <div
                   className="
-                    flex
-                    h-[58px]
-                    w-[58px]
-                    shrink-0
-                    items-center
-                    justify-center
+                    flex h-[58px] w-[58px] shrink-0
+                    items-center justify-center
                     rounded-full
                     bg-[#0B6B2D]/70
                     text-white
@@ -368,9 +239,7 @@ const AdminLogin = () => {
                 <div>
                   <h3
                     className="
-                      text-[16px]
-                      font-bold
-                      text-white
+                      text-[16px] font-bold text-white
                     "
                   >
                     Secure Admin Access
@@ -378,10 +247,8 @@ const AdminLogin = () => {
 
                   <p
                     className="
-                      mt-1.5
-                      text-[12px]
-                      leading-5
-                      text-white/80
+                      mt-1.5 text-[12px]
+                      leading-5 text-white/80
                     "
                   >
                     Your data is protected with
@@ -394,73 +261,39 @@ const AdminLogin = () => {
           </div>
         </section>
 
-        {/* =================================================
-            RIGHT SIDE
-        ================================================= */}
+        {/* RIGHT */}
 
         <section
           className="
-            relative
-            flex
-            items-center
-            justify-center
-            bg-[#FCFDFC]
-            px-8
-            py-8
-            sm:px-10
-            lg:px-12
+            relative flex items-center
+            justify-center bg-[#FCFDFC]
+            px-8 py-8 sm:px-10 lg:px-12
           "
         >
-          {/* LANGUAGE */}
-
           <button
             type="button"
             className="
-              absolute
-              right-6
-              top-6
-              flex
-              items-center
-              gap-2
+              absolute right-6 top-6
+              flex items-center gap-2
               rounded-xl
-              border
-              border-[#DDE4DF]
+              border border-[#DDE4DF]
               bg-white
-              px-3.5
-              py-2
-              text-[11px]
-              font-semibold
+              px-3.5 py-2
+              text-[11px] font-semibold
               text-[#222824]
               shadow-sm
-              transition
-              hover:bg-[#F8FAF9]
             "
           >
             <Globe2 size={15} />
-
             English
-
             <ChevronDown size={14} />
           </button>
 
-          {/* LOGIN CONTENT */}
-
-          <div
-            className="
-              w-full
-              max-w-[400px]
-            "
-          >
-            {/* ADMIN ICON */}
-
+          <div className="w-full max-w-[400px]">
             <div
               className="
-                mx-auto
-                flex
-                h-[54px]
-                w-[54px]
-                items-center
-                justify-center
+                mx-auto flex h-[54px] w-[54px]
+                items-center justify-center
                 rounded-full
                 bg-[#E8F3EB]
                 text-[#0B6B2D]
@@ -472,13 +305,10 @@ const AdminLogin = () => {
               />
             </div>
 
-            {/* HEADING */}
-
             <div className="mt-4 text-center">
               <h1
                 className="
-                  text-[30px]
-                  font-bold
+                  text-[30px] font-bold
                   tracking-[-0.04em]
                   text-[#0D3320]
                 "
@@ -488,18 +318,13 @@ const AdminLogin = () => {
 
               <p
                 className="
-                  mt-2
-                  text-[11px]
+                  mt-2 text-[11px]
                   text-[#667085]
                 "
               >
                 Sign in to access the management dashboard
               </p>
             </div>
-
-            {/* =================================================
-                FORM
-            ================================================= */}
 
             <form
               onSubmit={handleSubmit}
@@ -511,10 +336,8 @@ const AdminLogin = () => {
                 <label
                   htmlFor="email"
                   className="
-                    mb-1.5
-                    block
-                    text-[10px]
-                    font-semibold
+                    mb-1.5 block
+                    text-[10px] font-semibold
                     text-[#27352D]
                   "
                 >
@@ -525,9 +348,7 @@ const AdminLogin = () => {
                   <UserRound
                     size={17}
                     className="
-                      absolute
-                      left-4
-                      top-1/2
+                      absolute left-4 top-1/2
                       -translate-y-1/2
                       text-[#0B6B2D]
                     "
@@ -543,22 +364,15 @@ const AdminLogin = () => {
                     required
                     disabled={loading}
                     className="
-                      h-[52px]
-                      w-full
+                      h-[52px] w-full
                       rounded-[12px]
-                      border
-                      border-[#D6DED8]
+                      border border-[#D6DED8]
                       bg-white
-                      pl-11
-                      pr-4
-                      text-[11px]
-                      text-[#17211C]
+                      pl-11 pr-4
+                      text-[11px] text-[#17211C]
                       outline-none
-                      transition-all
 
                       placeholder:text-[#939B96]
-
-                      hover:border-[#BCCBC1]
 
                       focus:border-[#0B6B2D]
                       focus:ring-4
@@ -577,10 +391,8 @@ const AdminLogin = () => {
                 <label
                   htmlFor="password"
                   className="
-                    mb-1.5
-                    block
-                    text-[10px]
-                    font-semibold
+                    mb-1.5 block
+                    text-[10px] font-semibold
                     text-[#27352D]
                   "
                 >
@@ -591,9 +403,7 @@ const AdminLogin = () => {
                   <LockKeyhole
                     size={17}
                     className="
-                      absolute
-                      left-4
-                      top-1/2
+                      absolute left-4 top-1/2
                       -translate-y-1/2
                       text-[#0B6B2D]
                     "
@@ -613,22 +423,16 @@ const AdminLogin = () => {
                     required
                     disabled={loading}
                     className="
-                      h-[52px]
-                      w-full
+                      h-[52px] w-full
                       rounded-[12px]
-                      border
-                      border-[#D6DED8]
+                      border border-[#D6DED8]
                       bg-white
-                      pl-11
-                      pr-11
+                      pl-11 pr-11
                       text-[11px]
                       text-[#17211C]
                       outline-none
-                      transition-all
 
                       placeholder:text-[#939B96]
-
-                      hover:border-[#BCCBC1]
 
                       focus:border-[#0B6B2D]
                       focus:ring-4
@@ -648,14 +452,10 @@ const AdminLogin = () => {
                       )
                     }
                     className="
-                      absolute
-                      right-4
-                      top-1/2
+                      absolute right-4 top-1/2
                       -translate-y-1/2
                       text-[#7B857F]
-                      transition
                       hover:text-[#0B6B2D]
-                      disabled:cursor-not-allowed
                     "
                   >
                     {showPassword ? (
@@ -667,27 +467,22 @@ const AdminLogin = () => {
                 </div>
               </div>
 
-              {/* ERROR MESSAGE */}
+              {/* ERROR */}
 
               {error && (
                 <div
                   className="
-                    flex
-                    items-start
-                    gap-2.5
+                    flex items-start gap-2.5
                     rounded-[10px]
-                    border
-                    border-[#F1CACA]
+                    border border-[#F1CACA]
                     bg-[#FFF4F4]
-                    px-3.5
-                    py-3
+                    px-3.5 py-3
                   "
                 >
                   <AlertCircle
                     size={16}
                     className="
-                      mt-0.5
-                      shrink-0
+                      mt-0.5 shrink-0
                       text-[#C0392B]
                     "
                   />
@@ -704,35 +499,23 @@ const AdminLogin = () => {
                 </div>
               )}
 
-              {/* REMEMBER / FORGOT */}
+              {/* REMEMBER */}
 
-              <div
-                className="
-                  flex
-                  items-center
-                  justify-between
-                  gap-4
-                "
-              >
+              <div className="flex items-center justify-between">
                 <label
                   className="
-                    flex
-                    cursor-pointer
-                    items-center
-                    gap-2
+                    flex cursor-pointer
+                    items-center gap-2
                   "
                 >
                   <input
                     type="checkbox"
                     name="remember"
-                    checked={
-                      formData.remember
-                    }
+                    checked={formData.remember}
                     onChange={handleChange}
                     disabled={loading}
                     className="
-                      h-3.5
-                      w-3.5
+                      h-3.5 w-3.5
                       accent-[#0B6B2D]
                     "
                   />
@@ -754,9 +537,6 @@ const AdminLogin = () => {
                     text-[10px]
                     font-semibold
                     text-[#0B6B2D]
-                    transition
-                    hover:text-[#075523]
-                    disabled:cursor-not-allowed
                     disabled:opacity-50
                   "
                 >
@@ -764,17 +544,14 @@ const AdminLogin = () => {
                 </button>
               </div>
 
-              {/* LOGIN BUTTON */}
+              {/* LOGIN */}
 
               <button
                 type="submit"
                 disabled={loading}
                 className="
-                  flex
-                  h-[52px]
-                  w-full
-                  items-center
-                  justify-center
+                  flex h-[52px] w-full
+                  items-center justify-center
                   gap-2.5
                   rounded-[12px]
                   bg-[#0B6B2D]
@@ -783,12 +560,8 @@ const AdminLogin = () => {
                   text-white
                   shadow-[0_8px_20px_rgba(11,107,45,0.18)]
                   transition-all
-                  duration-200
 
                   hover:bg-[#075523]
-                  hover:shadow-[0_11px_25px_rgba(11,107,45,0.23)]
-
-                  active:scale-[0.995]
 
                   disabled:cursor-not-allowed
                   disabled:opacity-70
@@ -800,36 +573,19 @@ const AdminLogin = () => {
                       size={17}
                       className="animate-spin"
                     />
-
                     Signing in...
                   </>
                 ) : (
                   <>
                     <LockKeyhole size={16} />
-
                     Login
                   </>
                 )}
               </button>
             </form>
 
-            {/* DIVIDER */}
-
-            <div
-              className="
-                my-4
-                flex
-                items-center
-                gap-3
-              "
-            >
-              <div
-                className="
-                  h-px
-                  flex-1
-                  bg-[#E5EAE7]
-                "
-              />
+            <div className="my-4 flex items-center gap-3">
+              <div className="h-px flex-1 bg-[#E5EAE7]" />
 
               <Leaf
                 size={13}
@@ -837,42 +593,22 @@ const AdminLogin = () => {
                 fill="#67C932"
               />
 
-              <div
-                className="
-                  h-px
-                  flex-1
-                  bg-[#E5EAE7]
-                "
-              />
+              <div className="h-px flex-1 bg-[#E5EAE7]" />
             </div>
-
-            {/* AUTHORIZED ACCESS */}
 
             <div
               className="
                 rounded-xl
-                border
-                border-[#D9E8DE]
+                border border-[#D9E8DE]
                 bg-[#F2F8F4]
-                px-3.5
-                py-2.5
+                px-3.5 py-2.5
               "
             >
-              <div
-                className="
-                  flex
-                  items-center
-                  gap-3
-                "
-              >
+              <div className="flex items-center gap-3">
                 <div
                   className="
-                    flex
-                    h-8
-                    w-8
-                    shrink-0
-                    items-center
-                    justify-center
+                    flex h-8 w-8 shrink-0
+                    items-center justify-center
                     rounded-lg
                     bg-[#E1F1E6]
                     text-[#0B6B2D]
@@ -884,8 +620,7 @@ const AdminLogin = () => {
                 <div>
                   <p
                     className="
-                      text-[9px]
-                      font-bold
+                      text-[9px] font-bold
                       text-[#23402E]
                     "
                   >
@@ -894,10 +629,8 @@ const AdminLogin = () => {
 
                   <p
                     className="
-                      mt-0.5
-                      text-[7px]
-                      leading-3
-                      text-[#667085]
+                      mt-0.5 text-[7px]
+                      leading-3 text-[#667085]
                     "
                   >
                     This system is restricted to authorized administrators.
@@ -906,14 +639,10 @@ const AdminLogin = () => {
               </div>
             </div>
 
-            {/* FOOTER */}
-
             <p
               className="
-                mt-4
-                text-center
-                text-[7px]
-                text-[#98A2B3]
+                mt-4 text-center
+                text-[7px] text-[#98A2B3]
               "
             >
               Tea Collection Management Platform
