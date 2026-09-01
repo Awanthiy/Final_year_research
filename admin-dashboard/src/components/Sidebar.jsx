@@ -1,4 +1,5 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
+
 import {
   LayoutDashboard,
   Users,
@@ -49,6 +50,43 @@ const navItems = [
 ];
 
 const Sidebar = () => {
+  const navigate = useNavigate();
+
+  // ==========================================================
+  // LOGOUT
+  // ==========================================================
+
+  const handleLogout = () => {
+    // --------------------------------------------------------
+    // CLEAR ADMIN AUTHENTICATION
+    // --------------------------------------------------------
+
+    localStorage.removeItem("adminToken");
+    localStorage.removeItem("adminData");
+
+    // Remove old/unused auth keys too
+    localStorage.removeItem("admin");
+    localStorage.removeItem("token");
+
+    // --------------------------------------------------------
+    // CLEAR SESSION AUTHENTICATION
+    // --------------------------------------------------------
+
+    sessionStorage.removeItem("adminToken");
+    sessionStorage.removeItem("adminData");
+
+    sessionStorage.removeItem("admin");
+    sessionStorage.removeItem("token");
+
+    // --------------------------------------------------------
+    // GO TO ADMIN LOGIN
+    // --------------------------------------------------------
+
+    navigate("/login", {
+      replace: true,
+    });
+  };
+
   return (
     <aside
       className="
@@ -64,11 +102,25 @@ const Sidebar = () => {
       ===================================================== */}
 
       <div className="px-3 pb-7 pt-1">
-        <h2 className="text-[16px] font-bold leading-tight text-white">
+        <h2
+          className="
+            text-[16px]
+            font-bold
+            leading-tight
+            text-white
+          "
+        >
           Tea Collection
         </h2>
 
-        <p className="mt-1 text-[10px] font-medium text-white/65">
+        <p
+          className="
+            mt-1
+            text-[10px]
+            font-medium
+            text-white/65
+          "
+        >
           Management System
         </p>
       </div>
@@ -129,7 +181,8 @@ const Sidebar = () => {
                   {isActive && (
                     <span
                       className="
-                        h-1.5 w-1.5
+                        h-1.5
+                        w-1.5
                         rounded-full
                         bg-[#A8E6B5]
                       "
@@ -146,39 +199,61 @@ const Sidebar = () => {
           BOTTOM SECTION
       ===================================================== */}
 
-      <div className="mt-auto border-t border-white/10 pt-4">
+      <div
+        className="
+          mt-auto
+          border-t
+          border-white/10
+          pt-4
+        "
+      >
         {/* ===================================================
             LOGOUT
         =================================================== */}
 
         <button
           type="button"
-          onClick={() => {
-            // TODO:
-            // Clear authentication token/session
-            // Navigate to Admin Login
-          }}
+          onClick={handleLogout}
           className="
-            flex w-full items-center gap-3
-            rounded-xl px-3 py-2.5
-            text-[11px] font-semibold
+            group
+            flex
+            w-full
+            items-center
+            gap-3
+            rounded-xl
+            px-3
+            py-2.5
+            text-[11px]
+            font-semibold
             text-[#FFD2CE]
-            transition-all duration-200
+            transition-all
+            duration-200
             hover:bg-[#7A271A]/30
             hover:text-white
           "
         >
           <div
             className="
-              flex h-8 w-8 items-center justify-center
+              flex
+              h-8
+              w-8
+              items-center
+              justify-center
               rounded-lg
               bg-[#7A271A]/30
+              transition
+              group-hover:bg-[#7A271A]/50
             "
           >
-            <LogOut size={16} />
+            <LogOut
+              size={16}
+              strokeWidth={2}
+            />
           </div>
 
-          <span>Logout</span>
+          <span>
+            Logout
+          </span>
         </button>
       </div>
     </aside>
