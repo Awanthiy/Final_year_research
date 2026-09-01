@@ -38,6 +38,13 @@ const reportRoutes =
   require("./routes/reportRoutes");
 
 // ==========================================================
+// ADMIN SETTINGS ROUTES
+// ==========================================================
+
+const adminSettingsRoutes =
+  require("./routes/adminSettingsRoutes");
+
+// ==========================================================
 // APP
 // ==========================================================
 
@@ -139,6 +146,18 @@ app.use(
 app.use(
   "/api/admin-notifications",
   adminNotificationRoutes
+);
+
+// ==========================================================
+// ADMIN SETTINGS
+// ==========================================================
+// GET    /api/admin/settings
+// PUT    /api/admin/settings
+// ==========================================================
+
+app.use(
+  "/api/admin/settings",
+  adminSettingsRoutes
 );
 
 // ==========================================================
