@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../collector/screens/collector_main_nav_screen.dart';
 import '../../../core/services/collector_auth_service.dart';
 import '../../../core/services/collector_storage_service.dart';
+import 'welcome_screen.dart';
 
 class CollectorLoginScreen extends StatefulWidget {
   const CollectorLoginScreen({super.key});
@@ -13,10 +14,8 @@ class CollectorLoginScreen extends StatefulWidget {
       _CollectorLoginScreenState();
 }
 
-class _CollectorLoginScreenState
-    extends State<CollectorLoginScreen> {
-  static const Color primaryGreen =
-      Color(0xff0B6B2D);
+class _CollectorLoginScreenState extends State<CollectorLoginScreen> {
+  static const Color primaryGreen = Color(0xff0B6B2D);
 
   final TextEditingController phoneController =
       TextEditingController();
@@ -28,9 +27,9 @@ class _CollectorLoginScreenState
   bool obscurePassword = true;
   bool isLoading = false;
 
-  /* =========================================================
-     LOGIN
-  ========================================================= */
+  // =========================================================
+  // LOGIN
+  // =========================================================
 
   Future<void> _handleLogin() async {
     final phone = phoneController.text.trim();
@@ -62,11 +61,8 @@ class _CollectorLoginScreenState
       if (!mounted) return;
 
       if (result['success'] == true) {
-        final token =
-            result['token']?.toString();
-
-        final collectorData =
-            result['collector'];
+        final token = result['token']?.toString();
+        final collectorData = result['collector'];
 
         if (token == null ||
             token.isEmpty ||
@@ -88,9 +84,7 @@ class _CollectorLoginScreenState
         }
 
         final collector =
-            Map<String, dynamic>.from(
-          collectorData,
-        );
+            Map<String, dynamic>.from(collectorData);
 
         await CollectorStorageService.saveSession(
           token: token,
@@ -102,7 +96,7 @@ class _CollectorLoginScreenState
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (context) =>
+            builder: (_) =>
                 const CollectorMainNavScreen(),
           ),
         );
@@ -121,7 +115,7 @@ class _CollectorLoginScreenState
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
             'Unable to login. Please try again.',
           ),
@@ -137,6 +131,26 @@ class _CollectorLoginScreenState
     }
   }
 
+  // =========================================================
+  // BACK TO WELCOME
+  // =========================================================
+
+  void _goBackToWelcome() {
+    if (isLoading) return;
+
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const WelcomeScreen(),
+      ),
+      (route) => false,
+    );
+  }
+
+  // =========================================================
+  // DISPOSE
+  // =========================================================
+
   @override
   void dispose() {
     phoneController.dispose();
@@ -144,21 +158,20 @@ class _CollectorLoginScreenState
     super.dispose();
   }
 
-  /* =========================================================
-     BUILD
-  ========================================================= */
+  // =========================================================
+  // BUILD
+  // =========================================================
 
   @override
   Widget build(BuildContext context) {
-    final size =
-        MediaQuery.of(context).size;
+    final size = MediaQuery.of(context).size;
 
     return Scaffold(
       body: Stack(
         children: [
-          /* ===================================================
-             BACKGROUND
-          =================================================== */
+          // ===================================================
+          // BACKGROUND
+          // ===================================================
 
           SizedBox(
             height: size.height,
@@ -169,25 +182,23 @@ class _CollectorLoginScreenState
             ),
           ),
 
-          /* ===================================================
-             DARK OVERLAY
-          =================================================== */
+          // ===================================================
+          // DARK OVERLAY
+          // ===================================================
 
           Container(
-            color: Colors.black.withOpacity(.35),
+            color: Colors.black.withOpacity(0.35),
           ),
 
-          /* ===================================================
-             SAFE AREA
-          =================================================== */
+          // ===================================================
+          // CONTENT
+          // ===================================================
 
           SafeArea(
             child: SingleChildScrollView(
-              physics:
-                  const BouncingScrollPhysics(),
+              physics: const BouncingScrollPhysics(),
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(
+                padding: const EdgeInsets.symmetric(
                   horizontal: 20,
                   vertical: 18,
                 ),
@@ -195,81 +206,94 @@ class _CollectorLoginScreenState
                   crossAxisAlignment:
                       CrossAxisAlignment.start,
                   children: [
-                    /* =========================================
-                       TOP BAR
-                    ========================================= */
+                    // =================================================
+                    // TOP BAR
+                    // =================================================
 
                     Row(
                       mainAxisAlignment:
-                          MainAxisAlignment
-                              .spaceBetween,
+                          MainAxisAlignment.spaceBetween,
                       children: [
+                        // BACK BUTTON
                         InkWell(
                           borderRadius:
-                              BorderRadius.circular(
-                            50,
-                          ),
-                          onTap: () {
-                            Navigator.pop(
-                              context,
-                            );
-                          },
+                              BorderRadius.circular(50),
+                          onTap: _goBackToWelcome,
                           child: Container(
                             padding:
-                                const EdgeInsets.all(
-                              8,
-                            ),
-                            decoration:
-                                const BoxDecoration(
-                              color: Colors.white24,
+                                const EdgeInsets.all(9),
+                            decoration: BoxDecoration(
+                              color: Colors.white
+                                  .withOpacity(0.20),
                               shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Colors.white
+                                    .withOpacity(0.25),
+                              ),
                             ),
                             child: const Icon(
-                              Icons
-                                  .arrow_back_ios_new,
+                              Icons.arrow_back_ios_new,
                               color: Colors.white,
-                              size: 20,
+                              size: 19,
                             ),
                           ),
                         ),
 
-                        const Row(
-                          children: [
-                            Icon(
-                              Icons.language,
-                              color: Colors.white,
-                              size: 18,
+                        // LANGUAGE
+                        Container(
+                          padding:
+                              const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white
+                                .withOpacity(0.15),
+                            borderRadius:
+                                BorderRadius.circular(20),
+                            border: Border.all(
+                              color: Colors.white
+                                  .withOpacity(0.20),
                             ),
-                            SizedBox(width: 6),
-                            Text(
-                              'English',
-                              style: TextStyle(
+                          ),
+                          child: const Row(
+                            mainAxisSize:
+                                MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.language,
                                 color: Colors.white,
-                                fontSize: 15,
-                                fontWeight:
-                                    FontWeight.w500,
+                                size: 17,
                               ),
-                            ),
-                          ],
+                              SizedBox(width: 6),
+                              Text(
+                                'English',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 13,
+                                  fontWeight:
+                                      FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
 
-                    /* =========================================
-                       WELCOME
-                    ========================================= */
+                    // =================================================
+                    // WELCOME
+                    // =================================================
 
-                    const SizedBox(
-                      height: 45,
-                    ),
+                    const SizedBox(height: 45),
 
                     const Text(
                       'Welcome Back!',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 34,
-                        fontWeight:
-                            FontWeight.bold,
+                        fontWeight: FontWeight.bold,
+                        height: 1.1,
                       ),
                     ),
 
@@ -283,13 +307,11 @@ class _CollectorLoginScreenState
                       ),
                     ),
 
-                    /* =========================================
-                       COLLECTOR LABEL
-                    ========================================= */
+                    // =================================================
+                    // COLLECTOR LABEL
+                    // =================================================
 
-                    const SizedBox(
-                      height: 25,
-                    ),
+                    const SizedBox(height: 25),
 
                     Container(
                       padding:
@@ -297,17 +319,14 @@ class _CollectorLoginScreenState
                         horizontal: 14,
                         vertical: 9,
                       ),
-                      decoration:
-                          BoxDecoration(
+                      decoration: BoxDecoration(
                         color: Colors.white
-                            .withOpacity(.15),
+                            .withOpacity(0.15),
                         borderRadius:
-                            BorderRadius.circular(
-                          20,
-                        ),
+                            BorderRadius.circular(20),
                         border: Border.all(
                           color: Colors.white
-                              .withOpacity(.25),
+                              .withOpacity(0.25),
                         ),
                       ),
                       child: const Row(
@@ -334,59 +353,51 @@ class _CollectorLoginScreenState
                       ),
                     ),
 
-                    const SizedBox(
-                      height: 18,
-                    ),
+                    const SizedBox(height: 18),
 
-                    /* =========================================
-                       LOGIN CARD
-                    ========================================= */
+                    // =================================================
+                    // LOGIN CARD
+                    // =================================================
 
                     ClipRRect(
                       borderRadius:
-                          BorderRadius.circular(
-                        26,
-                      ),
+                          BorderRadius.circular(26),
                       child: BackdropFilter(
-                        filter:
-                            ImageFilter.blur(
+                        filter: ImageFilter.blur(
                           sigmaX: 18,
                           sigmaY: 18,
                         ),
                         child: Container(
                           padding:
-                              const EdgeInsets
-                                  .fromLTRB(
+                              const EdgeInsets.fromLTRB(
                             24,
                             22,
                             24,
                             22,
                           ),
-                          decoration:
-                              BoxDecoration(
+                          decoration: BoxDecoration(
                             color: Colors.white
-                                .withOpacity(.82),
+                                .withOpacity(0.84),
                             borderRadius:
-                                BorderRadius.circular(
-                              26,
-                            ),
+                                BorderRadius.circular(26),
                             border: Border.all(
-                              color:
-                                  Colors.white54,
+                              color: Colors.white
+                                  .withOpacity(0.60),
                             ),
                           ),
                           child: Column(
                             children: [
-                              /* =========================
-                                 PHONE
-                              ========================= */
+                              // =====================================
+                              // PHONE
+                              // =====================================
 
                               TextFormField(
                                 controller:
                                     phoneController,
                                 keyboardType:
-                                    TextInputType
-                                        .phone,
+                                    TextInputType.phone,
+                                textInputAction:
+                                    TextInputAction.next,
                                 decoration:
                                     InputDecoration(
                                   filled: true,
@@ -420,25 +431,53 @@ class _CollectorLoginScreenState
                                       15,
                                     ),
                                     borderSide:
-                                        BorderSide
-                                            .none,
+                                        BorderSide.none,
+                                  ),
+                                  enabledBorder:
+                                      OutlineInputBorder(
+                                    borderRadius:
+                                        BorderRadius
+                                            .circular(
+                                      15,
+                                    ),
+                                    borderSide:
+                                        BorderSide.none,
+                                  ),
+                                  focusedBorder:
+                                      OutlineInputBorder(
+                                    borderRadius:
+                                        BorderRadius
+                                            .circular(
+                                      15,
+                                    ),
+                                    borderSide:
+                                        const BorderSide(
+                                      color:
+                                          primaryGreen,
+                                      width: 1.2,
+                                    ),
                                   ),
                                 ),
                               ),
 
-                              const SizedBox(
-                                height: 18,
-                              ),
+                              const SizedBox(height: 18),
 
-                              /* =========================
-                                 PASSWORD
-                              ========================= */
+                              // =====================================
+                              // PASSWORD
+                              // =====================================
 
                               TextFormField(
                                 controller:
                                     passwordController,
                                 obscureText:
                                     obscurePassword,
+                                textInputAction:
+                                    TextInputAction.done,
+                                onFieldSubmitted: (_) {
+                                  if (!isLoading) {
+                                    _handleLogin();
+                                  }
+                                },
                                 decoration:
                                     InputDecoration(
                                   filled: true,
@@ -453,8 +492,7 @@ class _CollectorLoginScreenState
                                   ),
                                   prefixIcon:
                                       const Icon(
-                                    Icons
-                                        .lock_outline,
+                                    Icons.lock_outline,
                                     color:
                                         Colors.black54,
                                   ),
@@ -484,26 +522,46 @@ class _CollectorLoginScreenState
                                       15,
                                     ),
                                     borderSide:
-                                        BorderSide
-                                            .none,
+                                        BorderSide.none,
+                                  ),
+                                  enabledBorder:
+                                      OutlineInputBorder(
+                                    borderRadius:
+                                        BorderRadius
+                                            .circular(
+                                      15,
+                                    ),
+                                    borderSide:
+                                        BorderSide.none,
+                                  ),
+                                  focusedBorder:
+                                      OutlineInputBorder(
+                                    borderRadius:
+                                        BorderRadius
+                                            .circular(
+                                      15,
+                                    ),
+                                    borderSide:
+                                        const BorderSide(
+                                      color:
+                                          primaryGreen,
+                                      width: 1.2,
+                                    ),
                                   ),
                                 ),
                               ),
 
-                              const SizedBox(
-                                height: 14,
-                              ),
+                              const SizedBox(height: 14),
 
-                              /* =========================
-                                 REMEMBER / FORGOT
-                              ========================= */
+                              // =====================================
+                              // REMEMBER / FORGOT
+                              // =====================================
 
                               Row(
                                 children: [
                                   Transform.scale(
-                                    scale: .9,
-                                    child:
-                                        Checkbox(
+                                    scale: 0.9,
+                                    child: Checkbox(
                                       value:
                                           rememberMe,
                                       activeColor:
@@ -534,8 +592,16 @@ class _CollectorLoginScreenState
 
                                   TextButton(
                                     onPressed: () {
-                                      // TODO:
-                                      // Forgot password
+                                      ScaffoldMessenger
+                                              .of(
+                                        context,
+                                      ).showSnackBar(
+                                        const SnackBar(
+                                          content: Text(
+                                            'Please contact the administrator to reset your password.',
+                                          ),
+                                        ),
+                                      );
                                     },
                                     child:
                                         const Text(
@@ -554,13 +620,11 @@ class _CollectorLoginScreenState
                                 ],
                               ),
 
-                              const SizedBox(
-                                height: 12,
-                              ),
+                              const SizedBox(height: 12),
 
-                              /* =========================
-                                 LOGIN BUTTON
-                              ========================= */
+                              // =====================================
+                              // LOGIN BUTTON
+                              // =====================================
 
                               SizedBox(
                                 width:
@@ -580,7 +644,7 @@ class _CollectorLoginScreenState
                                     disabledBackgroundColor:
                                         primaryGreen
                                             .withOpacity(
-                                      .6,
+                                      0.60,
                                     ),
                                     elevation: 0,
                                     shape:
@@ -625,31 +689,26 @@ class _CollectorLoginScreenState
                       ),
                     ),
 
-                    /* =========================================
-                       ADMIN MESSAGE
-                    ========================================= */
+                    // =================================================
+                    // ADMIN MESSAGE
+                    // =================================================
 
-                    const SizedBox(
-                      height: 20,
-                    ),
+                    const SizedBox(height: 20),
 
                     Center(
                       child: Text(
                         'Collector accounts are managed by the administrator.',
-                        textAlign:
-                            TextAlign.center,
+                        textAlign: TextAlign.center,
                         style: TextStyle(
                           color: Colors.white
-                              .withOpacity(.80),
+                              .withOpacity(0.80),
                           fontSize: 13,
                           height: 1.4,
                         ),
                       ),
                     ),
 
-                    const SizedBox(
-                      height: 22,
-                    ),
+                    const SizedBox(height: 22),
                   ],
                 ),
               ),
