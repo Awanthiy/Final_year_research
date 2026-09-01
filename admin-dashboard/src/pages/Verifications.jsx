@@ -40,7 +40,6 @@ const formatDate = (date) => {
   );
 };
 
-
 const formatMoney = (value) => {
   return `LKR ${Number(
     value || 0
@@ -49,7 +48,6 @@ const formatMoney = (value) => {
     maximumFractionDigits: 2,
   })}`;
 };
-
 
 // ==========================================================
 // VERIFICATIONS
@@ -84,7 +82,6 @@ function Verifications() {
     text: "",
   });
 
-
   // ========================================================
   // GET TOKEN
   // ========================================================
@@ -101,7 +98,6 @@ function Verifications() {
       sessionStorage.getItem("token")
     );
   };
-
 
   // ========================================================
   // COMMON HEADERS
@@ -122,7 +118,6 @@ function Verifications() {
         : {}),
     };
   };
-
 
   // ========================================================
   // LOAD PENDING COLLECTIONS
@@ -191,7 +186,6 @@ function Verifications() {
       }
     };
 
-
   // ========================================================
   // INITIAL LOAD
   // ========================================================
@@ -199,7 +193,6 @@ function Verifications() {
   useEffect(() => {
     loadPendingCollections();
   }, []);
-
 
   // ========================================================
   // APPROVE COLLECTION
@@ -273,8 +266,6 @@ function Verifications() {
           null
         );
 
-        // Reload pending list.
-        // Approved record will disappear.
         await loadPendingCollections();
       } catch (error) {
         console.error(
@@ -292,7 +283,6 @@ function Verifications() {
         setActionLoading(false);
       }
     };
-
 
   // ========================================================
   // REJECT COLLECTION
@@ -366,8 +356,6 @@ function Verifications() {
           null
         );
 
-        // Reload pending list.
-        // Rejected record will disappear.
         await loadPendingCollections();
       } catch (error) {
         console.error(
@@ -386,58 +374,12 @@ function Verifications() {
       }
     };
 
-
   // ========================================================
   // PAGE
   // ========================================================
 
   return (
     <div className="w-full">
-
-      {/* ==================================================
-          HEADER
-      ================================================== */}
-
-      <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-
-        <div>
-          <p className="text-[9px] font-medium uppercase tracking-[0.05em] text-[#98A2B3]">
-            Collection Verification
-          </p>
-
-          <h1 className="mt-1 text-[24px] font-bold text-[#18211D]">
-            Verifications
-          </h1>
-
-          <p className="mt-1 text-[11px] text-[#667085]">
-            Review and verify collection
-            records submitted by collectors.
-          </p>
-        </div>
-
-
-        <button
-          type="button"
-          onClick={
-            loadPendingCollections
-          }
-          disabled={loading}
-          className="flex h-10 items-center justify-center gap-2 rounded-xl border border-[#E7ECE9] bg-white px-4 text-[10px] font-semibold text-[#475467] transition hover:bg-[#F5F7F6] disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <RefreshCw
-            size={14}
-            className={
-              loading
-                ? "animate-spin"
-                : ""
-            }
-          />
-
-          Refresh
-        </button>
-
-      </div>
-
 
       {/* ==================================================
           MESSAGE
@@ -451,6 +393,7 @@ function Verifications() {
               : "border border-[#CFE7D5] bg-[#EDF8F0] text-[#0B6B2D]"
           }`}
         >
+
           <span>
             {message.text}
           </span>
@@ -467,9 +410,9 @@ function Verifications() {
           >
             ×
           </button>
+
         </div>
       )}
-
 
       {/* ==================================================
           SUMMARY
@@ -491,30 +434,58 @@ function Verifications() {
 
       </div>
 
-
       {/* ==================================================
           TABLE CARD
       ================================================== */}
 
       <div className="overflow-hidden rounded-2xl border border-[#E7ECE9] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
 
-        <div className="border-b border-[#EEF1EF] px-5 py-4">
+        {/* TABLE HEADER */}
 
-          <p className="text-[9px] font-medium uppercase tracking-[0.05em] text-[#98A2B3]">
-            Verification Queue
-          </p>
+        <div className="flex flex-col gap-3 border-b border-[#EEF1EF] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
 
-          <h2 className="mt-1 text-[15px] font-bold text-[#18211D]">
-            Pending Collections
-          </h2>
+          <div>
 
-          <p className="mt-1 text-[10px] text-[#667085]">
-            These collection records require
-            administrator verification.
-          </p>
+            <p className="text-[9px] font-medium uppercase tracking-[0.05em] text-[#98A2B3]">
+              Verification Queue
+            </p>
+
+            <h2 className="mt-1 text-[15px] font-bold text-[#18211D]">
+              Pending Collections
+            </h2>
+
+            <p className="mt-1 text-[10px] text-[#667085]">
+              These collection records require
+              administrator verification.
+            </p>
+
+          </div>
+
+          {/* REFRESH */}
+
+          <button
+            type="button"
+            onClick={
+              loadPendingCollections
+            }
+            disabled={loading}
+            className="flex h-10 items-center justify-center gap-2 rounded-xl border border-[#E7ECE9] bg-white px-4 text-[10px] font-semibold text-[#475467] transition hover:bg-[#F5F7F6] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+
+            <RefreshCw
+              size={14}
+              className={
+                loading
+                  ? "animate-spin"
+                  : ""
+              }
+            />
+
+            Refresh
+
+          </button>
 
         </div>
-
 
         {/* ==================================================
             TABLE
@@ -525,6 +496,7 @@ function Verifications() {
           <table className="w-full min-w-[950px]">
 
             <thead>
+
               <tr className="border-b border-[#EEF1EF] bg-[#FAFBFA]">
 
                 <th className="px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
@@ -560,8 +532,8 @@ function Verifications() {
                 </th>
 
               </tr>
-            </thead>
 
+            </thead>
 
             <tbody>
 
@@ -571,10 +543,12 @@ function Verifications() {
 
               {loading && (
                 <tr>
+
                   <td
                     colSpan="8"
                     className="px-5 py-12 text-center"
                   >
+
                     <div className="flex flex-col items-center justify-center gap-3">
 
                       <RefreshCw
@@ -587,10 +561,11 @@ function Verifications() {
                       </p>
 
                     </div>
+
                   </td>
+
                 </tr>
               )}
-
 
               {/* ==================================================
                   EMPTY
@@ -600,6 +575,7 @@ function Verifications() {
                 collections.length ===
                   0 && (
                   <tr>
+
                     <td
                       colSpan="8"
                       className="px-5 py-12 text-center"
@@ -615,9 +591,9 @@ function Verifications() {
                       </p>
 
                     </td>
+
                   </tr>
                 )}
-
 
               {/* ==================================================
                   COLLECTION DATA
@@ -652,7 +628,6 @@ function Verifications() {
 
                       </td>
 
-
                       {/* FARMER */}
 
                       <td className="px-5 py-4">
@@ -668,7 +643,6 @@ function Verifications() {
                         </p>
 
                       </td>
-
 
                       {/* COLLECTOR */}
 
@@ -686,7 +660,6 @@ function Verifications() {
 
                       </td>
 
-
                       {/* DATE */}
 
                       <td className="px-5 py-4">
@@ -698,7 +671,6 @@ function Verifications() {
                         </p>
 
                       </td>
-
 
                       {/* NET WEIGHT */}
 
@@ -714,7 +686,6 @@ function Verifications() {
 
                       </td>
 
-
                       {/* VALUE */}
 
                       <td className="px-5 py-4">
@@ -727,7 +698,6 @@ function Verifications() {
 
                       </td>
 
-
                       {/* STATUS */}
 
                       <td className="px-5 py-4">
@@ -737,7 +707,6 @@ function Verifications() {
                         </span>
 
                       </td>
-
 
                       {/* ACTION */}
 
@@ -753,7 +722,9 @@ function Verifications() {
                           className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E7ECE9] bg-white text-[#475467] transition hover:bg-[#F5F7F6]"
                           title="View Collection Details"
                         >
+
                           <Eye size={15} />
+
                         </button>
 
                       </td>
@@ -769,7 +740,6 @@ function Verifications() {
         </div>
 
       </div>
-
 
       {/* ==================================================
           DETAILS MODAL
@@ -820,7 +790,6 @@ function Verifications() {
               </button>
 
             </div>
-
 
             {/* ==================================================
                 COLLECTION INFORMATION
@@ -915,7 +884,6 @@ function Verifications() {
 
             </div>
 
-
             {/* ==================================================
                 FARMER INFORMATION
             ================================================== */}
@@ -962,7 +930,6 @@ function Verifications() {
 
             </div>
 
-
             {/* ==================================================
                 COLLECTOR INFORMATION
             ================================================== */}
@@ -1001,7 +968,6 @@ function Verifications() {
 
             </div>
 
-
             {/* ==================================================
                 ACTIONS
             ================================================== */}
@@ -1020,7 +986,6 @@ function Verifications() {
               >
                 Reject
               </button>
-
 
               <button
                 type="button"
@@ -1047,7 +1012,6 @@ function Verifications() {
     </div>
   );
 }
-
 
 // ==========================================================
 // DETAIL COMPONENT
@@ -1078,6 +1042,5 @@ function Detail({
     </div>
   );
 }
-
 
 export default Verifications;

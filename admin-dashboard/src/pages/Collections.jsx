@@ -38,8 +38,7 @@ const formatNumber = (value, decimals = 2) => {
   });
 };
 
-const formatWeight = (value) =>
-  `${formatNumber(value, 2)} kg`;
+const formatWeight = (value) => `${formatNumber(value, 2)} kg`;
 
 const formatCurrency = (value) =>
   `LKR ${formatNumber(value, 2)}`;
@@ -61,9 +60,7 @@ const formatDate = (value) => {
 };
 
 const normaliseStatus = (value) => {
-  const status = String(
-    value || "pending"
-  ).toLowerCase();
+  const status = String(value || "pending").toLowerCase();
 
   if (status === "verified") return "Verified";
   if (status === "rejected") return "Rejected";
@@ -79,25 +76,21 @@ const StatusBadge = ({ status }) => {
   const config = {
     Verified: {
       icon: BadgeCheck,
-      wrapper:
-        "bg-[#EDF8F0] text-[#0B6B2D]",
+      wrapper: "bg-[#EDF8F0] text-[#0B6B2D]",
     },
 
     Pending: {
       icon: Clock3,
-      wrapper:
-        "bg-[#FFF7E8] text-[#B76E00]",
+      wrapper: "bg-[#FFF7E8] text-[#B76E00]",
     },
 
     Rejected: {
       icon: XCircle,
-      wrapper:
-        "bg-[#FFF1F0] text-[#D92D20]",
+      wrapper: "bg-[#FFF1F0] text-[#D92D20]",
     },
   };
 
-  const current =
-    config[status] || config.Pending;
+  const current = config[status] || config.Pending;
 
   const Icon = current.icon;
 
@@ -115,11 +108,7 @@ const StatusBadge = ({ status }) => {
 // STAT CARD
 // ==========================================================
 
-const StatCard = ({
-  icon: Icon,
-  label,
-  value,
-}) => {
+const StatCard = ({ icon: Icon, label, value }) => {
   return (
     <div className="rounded-2xl border border-[#E7ECE9] bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
       <div className="flex items-center justify-between">
@@ -151,23 +140,17 @@ const StatCard = ({
 const Collections = () => {
   const navigate = useNavigate();
 
-  const [collections, setCollections] =
-    useState([]);
+  const [collections, setCollections] = useState([]);
 
-  const [loading, setLoading] =
-    useState(true);
+  const [loading, setLoading] = useState(true);
 
-  const [error, setError] =
-    useState("");
+  const [error, setError] = useState("");
 
-  const [search, setSearch] =
-    useState("");
+  const [search, setSearch] = useState("");
 
-  const [statusFilter, setStatusFilter] =
-    useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
 
-  const [currentPage, setCurrentPage] =
-    useState(1);
+  const [currentPage, setCurrentPage] = useState(1);
 
   const itemsPerPage = 8;
 
@@ -187,13 +170,11 @@ const Collections = () => {
         sessionStorage.getItem("adminToken");
 
       const headers = {
-        "Content-Type":
-          "application/json",
+        "Content-Type": "application/json",
       };
 
       if (token) {
-        headers.Authorization =
-          `Bearer ${token}`;
+        headers.Authorization = `Bearer ${token}`;
       }
 
       console.log(
@@ -209,8 +190,7 @@ const Collections = () => {
         }
       );
 
-      const data =
-        await response.json();
+      const data = await response.json();
 
       console.log(
         "ADMIN COLLECTION STATUS:",
@@ -224,8 +204,7 @@ const Collections = () => {
 
       if (!response.ok) {
         throw new Error(
-          data.message ||
-            "Failed to load collections"
+          data.message || "Failed to load collections"
         );
       }
 
@@ -241,8 +220,7 @@ const Collections = () => {
       );
 
       setError(
-        err.message ||
-          "Unable to load collections"
+        err.message || "Unable to load collections"
       );
 
       setCollections([]);
@@ -263,54 +241,40 @@ const Collections = () => {
   // FILTER
   // ========================================================
 
-  const filteredCollections =
-    useMemo(() => {
-      const searchValue =
-        search.trim().toLowerCase();
+  const filteredCollections = useMemo(() => {
+    const searchValue = search.trim().toLowerCase();
 
-      return collections.filter(
-        (collection) => {
-          const status =
-            normaliseStatus(
-              collection.status
-            );
-
-          const matchesStatus =
-            statusFilter === "all" ||
-            status.toLowerCase() ===
-              statusFilter.toLowerCase();
-
-          const searchableText = [
-            collection.collection_id,
-            collection.farmer_id,
-            collection.farmer_name,
-            collection.collector_id,
-            collection.collector_name,
-            collection.route_name,
-            collection.route_id,
-            collection.collection_date,
-          ]
-            .filter(Boolean)
-            .join(" ")
-            .toLowerCase();
-
-          const matchesSearch =
-            !searchValue ||
-            searchableText.includes(
-              searchValue
-            );
-
-          return (
-            matchesStatus &&
-            matchesSearch
-          );
-        }
+    return collections.filter((collection) => {
+      const status = normaliseStatus(
+        collection.status
       );
-    }, [
-      collections,
-      search,
-      statusFilter,
-    ]);
+
+      const matchesStatus =
+        statusFilter === "all" ||
+        status.toLowerCase() ===
+          statusFilter.toLowerCase();
+
+      const searchableText = [
+        collection.collection_id,
+        collection.farmer_id,
+        collection.farmer_name,
+        collection.collector_id,
+        collection.collector_name,
+        collection.route_name,
+        collection.route_id,
+        collection.collection_date,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+      const matchesSearch =
+        !searchValue ||
+        searchableText.includes(searchValue);
+
+      return matchesStatus && matchesSearch;
+    });
+  }, [collections, search, statusFilter]);
 
   // ========================================================
   // PAGINATION
@@ -319,8 +283,7 @@ const Collections = () => {
   const totalPages = Math.max(
     1,
     Math.ceil(
-      filteredCollections.length /
-        itemsPerPage
+      filteredCollections.length / itemsPerPage
     )
   );
 
@@ -331,50 +294,39 @@ const Collections = () => {
 
   const paginatedCollections =
     filteredCollections.slice(
-      (safeCurrentPage - 1) *
-        itemsPerPage,
-      safeCurrentPage *
-        itemsPerPage
+      (safeCurrentPage - 1) * itemsPerPage,
+      safeCurrentPage * itemsPerPage
     );
 
   // ========================================================
   // COUNTS
   // ========================================================
 
-  const totalCount =
-    collections.length;
+  const totalCount = collections.length;
 
-  const pendingCount =
-    collections.filter(
-      (item) =>
-        String(item.status)
-          .toLowerCase() ===
-        "pending"
-    ).length;
+  const pendingCount = collections.filter(
+    (item) =>
+      String(item.status).toLowerCase() ===
+      "pending"
+  ).length;
 
-  const verifiedCount =
-    collections.filter(
-      (item) =>
-        String(item.status)
-          .toLowerCase() ===
-        "verified"
-    ).length;
+  const verifiedCount = collections.filter(
+    (item) =>
+      String(item.status).toLowerCase() ===
+      "verified"
+  ).length;
 
-  const rejectedCount =
-    collections.filter(
-      (item) =>
-        String(item.status)
-          .toLowerCase() ===
-        "rejected"
-    ).length;
+  const rejectedCount = collections.filter(
+    (item) =>
+      String(item.status).toLowerCase() ===
+      "rejected"
+  ).length;
 
   // ========================================================
   // VIEW COLLECTION
   // ========================================================
 
-  const handleViewCollection = (
-    collection
-  ) => {
+  const handleViewCollection = (collection) => {
     if (!collection?.id) {
       console.error(
         "Collection ID missing:",
@@ -428,9 +380,7 @@ const Collections = () => {
   // ========================================================
 
   const handleStatusChange = (e) => {
-    setStatusFilter(
-      e.target.value
-    );
+    setStatusFilter(e.target.value);
     setCurrentPage(1);
   };
 
@@ -440,46 +390,6 @@ const Collections = () => {
 
   return (
     <div className="w-full">
-
-      {/* ==================================================
-          HEADER
-      ================================================== */}
-
-      <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-
-        <div>
-          <p className="text-[9px] font-medium uppercase tracking-[0.05em] text-[#98A2B3]">
-            Collection Management
-          </p>
-
-          <h1 className="mt-1 text-[24px] font-bold text-[#18211D]">
-            Collections
-          </h1>
-
-          <p className="mt-1 text-[11px] text-[#667085]">
-            View and manage tea collection
-            records submitted by collectors.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={loadCollections}
-          disabled={loading}
-          className="flex h-10 items-center justify-center gap-2 rounded-xl border border-[#E7ECE9] bg-white px-4 text-[10px] font-semibold text-[#475467] transition hover:bg-[#F5F7F6] disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <RefreshCw
-            size={14}
-            className={
-              loading
-                ? "animate-spin"
-                : ""
-            }
-          />
-
-          Refresh
-        </button>
-      </div>
 
       {/* ==================================================
           STATS
@@ -533,9 +443,7 @@ const Collections = () => {
             <input
               type="text"
               value={search}
-              onChange={
-                handleSearchChange
-              }
+              onChange={handleSearchChange}
               placeholder="Search collection ID, farmer, collector..."
               className="h-10 w-full rounded-xl border border-[#E7ECE9] bg-[#FAFBFA] pl-9 pr-3 text-[11px] text-[#18211D] outline-none transition focus:border-[#0B6B2D] focus:bg-white"
             />
@@ -553,11 +461,10 @@ const Collections = () => {
 
             <select
               value={statusFilter}
-              onChange={
-                handleStatusChange
-              }
+              onChange={handleStatusChange}
               className="h-10 min-w-[150px] appearance-none rounded-xl border border-[#E7ECE9] bg-[#FAFBFA] pl-9 pr-8 text-[11px] text-[#18211D] outline-none focus:border-[#0B6B2D]"
             >
+
               <option value="all">
                 All Status
               </option>
@@ -573,9 +480,32 @@ const Collections = () => {
               <option value="rejected">
                 Rejected
               </option>
+
             </select>
 
           </div>
+
+          {/* REFRESH */}
+
+          <button
+            type="button"
+            onClick={loadCollections}
+            disabled={loading}
+            className="flex h-10 items-center justify-center gap-2 rounded-xl border border-[#E7ECE9] bg-white px-4 text-[10px] font-semibold text-[#475467] transition hover:bg-[#F5F7F6] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+
+            <RefreshCw
+              size={14}
+              className={
+                loading
+                  ? "animate-spin"
+                  : ""
+              }
+            />
+
+            Refresh
+
+          </button>
 
         </div>
 
@@ -645,10 +575,12 @@ const Collections = () => {
 
               {loading && (
                 <tr>
+
                   <td
                     colSpan="8"
                     className="px-5 py-12 text-center"
                   >
+
                     <div className="flex flex-col items-center justify-center gap-3">
 
                       <RefreshCw
@@ -661,20 +593,23 @@ const Collections = () => {
                       </p>
 
                     </div>
+
                   </td>
+
                 </tr>
               )}
 
               {/* EMPTY */}
 
               {!loading &&
-                paginatedCollections.length ===
-                  0 && (
+                paginatedCollections.length === 0 && (
                   <tr>
+
                     <td
                       colSpan="8"
                       className="px-5 py-12 text-center"
                     >
+
                       <div className="flex flex-col items-center">
 
                         <ClipboardList
@@ -687,12 +622,14 @@ const Collections = () => {
                         </p>
 
                         <p className="mt-1 text-[10px] text-[#98A2B3]">
-                          Try changing your
-                          search or filter.
+                          Try changing your search
+                          or filter.
                         </p>
 
                       </div>
+
                     </td>
+
                   </tr>
                 )}
 
@@ -720,6 +657,7 @@ const Collections = () => {
                         <td className="px-5 py-4">
 
                           <div>
+
                             <p className="text-[11px] font-bold text-[#18211D]">
                               {collection.collection_id ||
                                 "---"}
@@ -731,6 +669,7 @@ const Collections = () => {
                                 collection.route_id ||
                                 "---"}
                             </p>
+
                           </div>
 
                         </td>
@@ -836,9 +775,9 @@ const Collections = () => {
                             className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E7ECE9] bg-white text-[#475467] transition hover:border-[#0B6B2D] hover:bg-[#EDF8F0] hover:text-[#0B6B2D]"
                             title="View Collection Details"
                           >
-                            <Eye
-                              size={15}
-                            />
+
+                            <Eye size={15} />
+
                           </button>
 
                         </td>
@@ -859,19 +798,21 @@ const Collections = () => {
         ================================================== */}
 
         {!loading &&
-          filteredCollections.length >
-            0 && (
+          filteredCollections.length > 0 && (
             <div className="flex flex-col gap-3 border-t border-[#EEF1EF] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
 
               <p className="text-[10px] text-[#667085]">
+
                 Showing{" "}
+
                 <span className="font-semibold text-[#18211D]">
-                  {(
-                    (safeCurrentPage - 1) *
-                      itemsPerPage
-                  ) + 1}
+                  {(safeCurrentPage - 1) *
+                    itemsPerPage +
+                    1}
                 </span>{" "}
+
                 to{" "}
+
                 <span className="font-semibold text-[#18211D]">
                   {Math.min(
                     safeCurrentPage *
@@ -879,11 +820,15 @@ const Collections = () => {
                     filteredCollections.length
                   )}
                 </span>{" "}
+
                 of{" "}
+
                 <span className="font-semibold text-[#18211D]">
                   {filteredCollections.length}
                 </span>{" "}
+
                 collections
+
               </p>
 
               <div className="flex items-center gap-2">
@@ -900,15 +845,17 @@ const Collections = () => {
                   }
                   className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E7ECE9] bg-white text-[#475467] transition hover:bg-[#F5F7F6] disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  <ChevronLeft
-                    size={14}
-                  />
+
+                  <ChevronLeft size={14} />
+
                 </button>
 
                 <span className="min-w-[70px] text-center text-[10px] font-medium text-[#667085]">
+
                   Page{" "}
                   {safeCurrentPage} of{" "}
                   {totalPages}
+
                 </span>
 
                 <button
@@ -924,9 +871,9 @@ const Collections = () => {
                   }
                   className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E7ECE9] bg-white text-[#475467] transition hover:bg-[#F5F7F6] disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  <ChevronRight
-                    size={14}
-                  />
+
+                  <ChevronRight size={14} />
+
                 </button>
 
               </div>
