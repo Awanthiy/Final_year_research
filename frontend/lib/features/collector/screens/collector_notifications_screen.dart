@@ -28,23 +28,13 @@ class _CollectorNotificationsScreenState
   // =========================================================
 
   static const Color primaryGreen = Color(0xFF0B6B2D);
-
   static const Color pageBg = Color(0xFFF7F9F7);
-
   static const Color textDark = Color(0xFF252B28);
-
   static const Color textGrey = Color(0xFF667085);
-
   static const Color borderColor = Color(0xFFE7ECE8);
 
   // =========================================================
   // BASE URL
-  // =========================================================
-  //
-  // Android Emulator  -> 10.0.2.2
-  // Flutter Web        -> localhost
-  // Windows/Desktop    -> localhost
-  //
   // =========================================================
 
   static String get _baseUrl {
@@ -74,7 +64,6 @@ class _CollectorNotificationsScreenState
   List<_NotificationItem> _notifications = [];
 
   bool _isLoading = true;
-
   bool _isRefreshing = false;
 
   String? _errorMessage;
@@ -93,20 +82,6 @@ class _CollectorNotificationsScreenState
   // =========================================================
   // GET COLLECTOR TOKEN
   // =========================================================
-  //
-  // IMPORTANT:
-  // This uses the SAME storage service used during
-  // Collector Login.
-  //
-  // CollectorLoginScreen saves:
-  //
-  // CollectorStorageService.saveSession(...)
-  //
-  // Therefore notifications must use:
-  //
-  // CollectorStorageService.getToken()
-  //
-  // =========================================================
 
   Future<String?> _getAuthToken() async {
     final token = await CollectorStorageService.getToken();
@@ -121,25 +96,6 @@ class _CollectorNotificationsScreenState
     }
 
     return token.trim();
-  }
-
-  // =========================================================
-  // HEADERS
-  // =========================================================
-
-  Future<Map<String, String>> _getHeaders() async {
-    final token = await _getAuthToken();
-
-    if (token == null) {
-      return {
-        'Content-Type': 'application/json',
-      };
-    }
-
-    return {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer $token',
-    };
   }
 
   // =========================================================
@@ -166,10 +122,6 @@ class _CollectorNotificationsScreenState
     }
 
     try {
-      // =====================================================
-      // GET TOKEN
-      // =====================================================
-
       final token = await _getAuthToken();
 
       if (token == null) {
@@ -189,18 +141,10 @@ class _CollectorNotificationsScreenState
         return;
       }
 
-      // =====================================================
-      // HEADERS
-      // =====================================================
-
       final headers = {
         'Content-Type': 'application/json',
         'Authorization': 'Bearer $token',
       };
-
-      // =====================================================
-      // API URL
-      // =====================================================
 
       final url = Uri.parse(_notificationsUrl);
 
@@ -208,22 +152,10 @@ class _CollectorNotificationsScreenState
         'GET NOTIFICATIONS URL: $url',
       );
 
-      debugPrint(
-        'GET NOTIFICATIONS TOKEN FOUND: true',
-      );
-
-      // =====================================================
-      // API REQUEST
-      // =====================================================
-
       final response = await http.get(
         url,
         headers: headers,
       );
-
-      // =====================================================
-      // DEBUG
-      // =====================================================
 
       debugPrint(
         'GET NOTIFICATIONS STATUS: '
@@ -249,10 +181,6 @@ class _CollectorNotificationsScreenState
         }
 
         final data = Map<String, dynamic>.from(decoded);
-
-        // ===================================================
-        // CHECK SUCCESS
-        // ===================================================
 
         if (data['success'] == true) {
           final rawNotifications =
@@ -282,10 +210,6 @@ class _CollectorNotificationsScreenState
 
           return;
         }
-
-        // ===================================================
-        // BACKEND SUCCESS FALSE
-        // ===================================================
 
         throw Exception(
           data['message']?.toString() ??
@@ -335,10 +259,6 @@ class _CollectorNotificationsScreenState
         return;
       }
 
-      // =====================================================
-      // SERVER ERROR
-      // =====================================================
-
       throw Exception(
         'Server returned ${response.statusCode}',
       );
@@ -375,17 +295,22 @@ class _CollectorNotificationsScreenState
 
     final notification = _notifications[index];
 
+    // Already read
     if (notification.isRead) {
       return;
     }
 
     // =======================================================
-    // OPTIMISTIC UI
+    // UI UPDATE IMMEDIATELY
     // =======================================================
 
     setState(() {
       notification.isRead = true;
     });
+
+    // =======================================================
+    // SAVE READ STATUS TO BACKEND
+    // =======================================================
 
     try {
       final token = await _getAuthToken();
@@ -412,6 +337,7 @@ class _CollectorNotificationsScreenState
         'MARK READ BODY: ${response.body}',
       );
 
+      // If backend fails, restore unread state.
       if (response.statusCode != 200) {
         if (!mounted) return;
 
@@ -442,7 +368,7 @@ class _CollectorNotificationsScreenState
     }
 
     // =======================================================
-    // OPTIMISTIC UI
+    // UI UPDATE IMMEDIATELY
     // =======================================================
 
     setState(() {
@@ -450,6 +376,10 @@ class _CollectorNotificationsScreenState
         notification.isRead = true;
       }
     });
+
+    // =======================================================
+    // SAVE TO BACKEND
+    // =======================================================
 
     try {
       final token = await _getAuthToken();
@@ -612,6 +542,7 @@ class _CollectorNotificationsScreenState
             ),
           ),
 
+          // Refresh loading indicator
           if (_isRefreshing)
             const SizedBox(
               width: 14,
@@ -622,6 +553,7 @@ class _CollectorNotificationsScreenState
               ),
             ),
 
+          // Mark all as read
           if (_unreadCount > 0 &&
               !_isRefreshing)
             TextButton(
@@ -663,14 +595,22 @@ class _CollectorNotificationsScreenState
         _markAsRead(index);
       },
       borderRadius: BorderRadius.circular(11),
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(
+          milliseconds: 180,
+        ),
         width: double.infinity,
         padding: const EdgeInsets.all(13),
         decoration: BoxDecoration(
+          // UNREAD = LIGHT GREEN
+          // READ = WHITE
           color: notification.isRead
               ? Colors.white
               : const Color(0xFFF0F8F2),
-          borderRadius: BorderRadius.circular(11),
+
+          borderRadius:
+              BorderRadius.circular(11),
+
           border: Border.all(
             color: notification.isRead
                 ? borderColor
@@ -681,10 +621,15 @@ class _CollectorNotificationsScreenState
           crossAxisAlignment:
               CrossAxisAlignment.start,
           children: [
+            // =================================================
+            // NOTIFICATION ICON
+            // =================================================
+
             Container(
               width: 38,
               height: 38,
-              decoration: const BoxDecoration(
+              decoration:
+                  const BoxDecoration(
                 color: Color(0xFFE3F1E7),
                 shape: BoxShape.circle,
               ),
@@ -699,11 +644,19 @@ class _CollectorNotificationsScreenState
               width: 11,
             ),
 
+            // =================================================
+            // CONTENT
+            // =================================================
+
             Expanded(
               child: Column(
                 crossAxisAlignment:
                     CrossAxisAlignment.start,
                 children: [
+                  // =================================================
+                  // TITLE + UNREAD DOT
+                  // =================================================
+
                   Row(
                     crossAxisAlignment:
                         CrossAxisAlignment.start,
@@ -713,14 +666,31 @@ class _CollectorNotificationsScreenState
                           notification.title,
                           style: TextStyle(
                             fontSize: 10.5,
+
+                            // UNREAD = BOLD
+                            // READ = NORMAL/SEMIBOLD
                             fontWeight:
                                 notification.isRead
                                     ? FontWeight.w600
                                     : FontWeight.w700,
+
                             color: textDark,
                           ),
                         ),
                       ),
+
+                      // =================================================
+                      // ONLY UNREAD DOT
+                      //
+                      // When notification becomes READ:
+                      // notification.isRead = true
+                      //
+                      // Therefore this dot disappears automatically.
+                      //
+                      // NO "READ" TEXT
+                      // NO DOUBLE TICK
+                      // NO READ ICON
+                      // =================================================
 
                       if (!notification.isRead)
                         Container(
@@ -744,6 +714,10 @@ class _CollectorNotificationsScreenState
                     height: 5,
                   ),
 
+                  // =================================================
+                  // MESSAGE
+                  // =================================================
+
                   Text(
                     notification.message,
                     style: const TextStyle(
@@ -756,6 +730,10 @@ class _CollectorNotificationsScreenState
                   const SizedBox(
                     height: 7,
                   ),
+
+                  // =================================================
+                  // TIME
+                  // =================================================
 
                   Text(
                     notification.time,
@@ -812,7 +790,8 @@ class _CollectorNotificationsScreenState
             Container(
               width: 64,
               height: 64,
-              decoration: const BoxDecoration(
+              decoration:
+                  const BoxDecoration(
                 color: Color(0xFFFFF0F0),
                 shape: BoxShape.circle,
               ),
@@ -862,9 +841,12 @@ class _CollectorNotificationsScreenState
                 onPressed: () {
                   _loadNotifications();
                 },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: primaryGreen,
-                  foregroundColor: Colors.white,
+                style:
+                    ElevatedButton.styleFrom(
+                  backgroundColor:
+                      primaryGreen,
+                  foregroundColor:
+                      Colors.white,
                   elevation: 0,
                   padding:
                       const EdgeInsets.symmetric(
@@ -904,7 +886,8 @@ class _CollectorNotificationsScreenState
         );
       },
       child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(
+        physics:
+            const AlwaysScrollableScrollPhysics(
           parent: BouncingScrollPhysics(),
         ),
         children: [
@@ -914,16 +897,19 @@ class _CollectorNotificationsScreenState
                     0.65,
             child: Center(
               child: Padding(
-                padding: const EdgeInsets.all(30),
+                padding:
+                    const EdgeInsets.all(30),
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
+                  mainAxisSize:
+                      MainAxisSize.min,
                   children: [
                     Container(
                       width: 64,
                       height: 64,
                       decoration:
                           const BoxDecoration(
-                        color: Color(0xFFE8F3EB),
+                        color:
+                            Color(0xFFE8F3EB),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
@@ -942,7 +928,8 @@ class _CollectorNotificationsScreenState
                       'No notifications yet',
                       style: TextStyle(
                         fontSize: 13,
-                        fontWeight: FontWeight.w700,
+                        fontWeight:
+                            FontWeight.w700,
                         color: textDark,
                       ),
                     ),
@@ -953,7 +940,8 @@ class _CollectorNotificationsScreenState
 
                     const Text(
                       'Important collection and route updates will appear here.',
-                      textAlign: TextAlign.center,
+                      textAlign:
+                          TextAlign.center,
                       style: TextStyle(
                         fontSize: 9.5,
                         height: 1.4,
@@ -1028,25 +1016,23 @@ class _NotificationItem {
       ),
 
       title:
-          (json['title'] ?? 'Notification')
+          (json['title'] ??
+                  'Notification')
               .toString(),
 
       message:
           (json['message'] ?? '')
               .toString(),
 
-      time:
-          _formatTime(
+      time: _formatTime(
         json['created_at'],
       ),
 
-      type:
-          _parseNotificationType(
+      type: _parseNotificationType(
         backendType,
       ),
 
-      isRead:
-          _parseBool(
+      isRead: _parseBool(
         json['is_read'],
       ),
     );
