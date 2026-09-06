@@ -5,28 +5,43 @@ import 'package:flutter/material.dart';
 import '../../../core/services/farmer_service.dart';
 import '../../../core/services/storage_service.dart';
 import '../../../core/services/profile_image_notifier.dart';
+import '../../../core/services/farmer_notification_service.dart';
 import 'notification_screen.dart';
 import 'advance_request_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
-  static const Color primaryGreen = Color(0xFF1E7A3F);
-  static const Color darkGreen = Color(0xFF0C5E33);
-  static const Color iconBg = Color(0xFFEBF5EE);
-  static const Color pageBg = Color(0xFFF7F9F7);
-  static const Color textDark = Color(0xFF18211D);
+  static const Color primaryGreen =
+      Color(0xFF1E7A3F);
+
+  static const Color darkGreen =
+      Color(0xFF0C5E33);
+
+  static const Color iconBg =
+      Color(0xFFEBF5EE);
+
+  static const Color pageBg =
+      Color(0xFFF7F9F7);
+
+  static const Color textDark =
+      Color(0xFF18211D);
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  State<HomeScreen> createState() =>
+      _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState
+    extends State<HomeScreen> {
+
   String _farmerName = '';
   String _farmerId = '';
 
   bool _isLoading = true;
   bool _isRefreshing = false;
+
+  bool _hasUnreadNotifications = false;
 
   String? _errorMessage;
 
@@ -45,8 +60,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
     _loadHomeData();
 
-    if (!ProfileImageNotifier.instance.hasLoaded) {
-      ProfileImageNotifier.instance.load();
+    _loadUnreadNotificationStatus();
+
+    if (!ProfileImageNotifier
+        .instance
+        .hasLoaded) {
+      ProfileImageNotifier
+          .instance
+          .load();
     }
   }
 
@@ -70,7 +91,8 @@ class _HomeScreenState extends State<HomeScreen> {
     });
 
     try {
-      final farmer = await StorageService.getFarmer();
+      final farmer =
+          await StorageService.getFarmer();
 
       final collectionResult =
           await FarmerService.getCollections();
@@ -80,39 +102,53 @@ class _HomeScreenState extends State<HomeScreen> {
 
       if (!mounted) return;
 
-      String farmerName =
-          farmer?['full_name']?.toString() ?? 'Farmer';
+      final farmerName =
+          farmer?['full_name']
+                  ?.toString() ??
+              'Farmer';
 
-      String farmerId =
-          farmer?['farmer_id']?.toString() ?? '---';
+      final farmerId =
+          farmer?['farmer_id']
+                  ?.toString() ??
+              '---';
 
       final collections =
           collectionResult['success'] == true
               ? List<dynamic>.from(
-                  collectionResult['collections'] ?? [],
+                  collectionResult[
+                          'collections'] ??
+                      [],
                 )
               : <dynamic>[];
 
       final summary =
           earningsResult['success'] == true
               ? Map<String, dynamic>.from(
-                  earningsResult['summary'] ?? {},
+                  earningsResult[
+                          'summary'] ??
+                      {},
                 )
               : <String, dynamic>{};
 
-      final calculated = _calculateHomeData(
+      final calculated =
+          _calculateHomeData(
         collections,
         summary,
       );
 
-      if (collectionResult['success'] != true &&
-          earningsResult['success'] != true) {
+      if (collectionResult['success'] !=
+              true &&
+          earningsResult['success'] !=
+              true) {
         setState(() {
           _isLoading = false;
           _isRefreshing = false;
+
           _errorMessage =
-              collectionResult['message'] ??
-                  earningsResult['message'] ??
+              collectionResult[
+                      'message'] ??
+                  earningsResult[
+                      'message'] ??
                   'Could not load dashboard data';
         });
 
@@ -124,22 +160,34 @@ class _HomeScreenState extends State<HomeScreen> {
         _farmerId = farmerId;
 
         _todayWeight =
-            calculated['todayWeight'] ?? 0;
+            calculated[
+                    'todayWeight'] ??
+                0;
 
         _todayEarnings =
-            calculated['todayEarnings'] ?? 0;
+            calculated[
+                    'todayEarnings'] ??
+                0;
 
         _monthlyWeight =
-            calculated['monthlyWeight'] ?? 0;
+            calculated[
+                    'monthlyWeight'] ??
+                0;
 
         _monthlyEarnings =
-            calculated['monthlyEarnings'] ?? 0;
+            calculated[
+                    'monthlyEarnings'] ??
+                0;
 
         _verifiedCount =
-            calculated['verifiedCount'] ?? 0;
+            calculated[
+                    'verifiedCount'] ??
+                0;
 
         _pendingCount =
-            calculated['pendingCount'] ?? 0;
+            calculated[
+                    'pendingCount'] ??
+                0;
 
         _isLoading = false;
         _isRefreshing = false;
@@ -150,6 +198,7 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() {
         _isLoading = false;
         _isRefreshing = false;
+
         _errorMessage =
             'Could not load dashboard data';
       });
@@ -157,10 +206,86 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // ==========================================================
+  // LOAD UNREAD NOTIFICATION STATUS
+  // ==========================================================
+
+  Future<void>
+      _loadUnreadNotificationStatus() async {
+    try {
+      final token =
+          await StorageService.getToken();
+
+      if (token == null ||
+          token.trim().isEmpty) {
+        if (!mounted) return;
+
+        setState(() {
+          _hasUnreadNotifications =
+              false;
+        });
+
+        return;
+      }
+
+      final service =
+          FarmerNotificationService(
+        baseUrl:
+            'http://localhost:5000/api',
+        token: token.trim(),
+      );
+
+      final notifications =
+          await service.getNotifications();
+
+      final hasUnread =
+          notifications.any(
+        (notification) {
+          final value =
+              notification['is_read'];
+
+          if (value is bool) {
+            return !value;
+          }
+
+          if (value is int) {
+            return value == 0;
+          }
+
+          if (value is String) {
+            return value == '0' ||
+                value.toLowerCase() ==
+                    'false';
+          }
+
+          return false;
+        },
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _hasUnreadNotifications =
+            hasUnread;
+      });
+
+      print(
+        'HOME UNREAD NOTIFICATIONS: '
+        '$hasUnread',
+      );
+    } catch (e) {
+      print(
+        'UNREAD NOTIFICATION CHECK ERROR: '
+        '$e',
+      );
+    }
+  }
+
+  // ==========================================================
   // CALCULATE HOME DATA
   // ==========================================================
 
-  Map<String, dynamic> _calculateHomeData(
+  Map<String, dynamic>
+      _calculateHomeData(
     List<dynamic> collections,
     Map<String, dynamic> summary,
   ) {
@@ -175,7 +300,8 @@ class _HomeScreenState extends State<HomeScreen> {
     int verifiedCount = 0;
     int pendingCount = 0;
 
-    final summaryWeight = _number(
+    final summaryWeight =
+        _number(
       _firstValue(
         summary,
         [
@@ -187,7 +313,8 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
 
-    final summaryEarnings = _number(
+    final summaryEarnings =
+        _number(
       _firstValue(
         summary,
         [
@@ -201,23 +328,32 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
 
-    for (final raw in collections) {
+    for (final raw
+        in collections) {
       if (raw is! Map) continue;
 
       final collection =
-          Map<String, dynamic>.from(raw);
-
-      final dateValue =
-          collection['collection_date'];
-
-      final date = _parseDate(dateValue);
-
-      final netWeight = _number(
-        collection['net_weight'],
+          Map<String, dynamic>.from(
+        raw,
       );
 
-      final estimatedValue = _number(
-        collection['estimated_value'],
+      final dateValue =
+          collection[
+              'collection_date'];
+
+      final date =
+          _parseDate(dateValue);
+
+      final netWeight =
+          _number(
+        collection[
+            'net_weight'],
+      );
+
+      final estimatedValue =
+          _number(
+        collection[
+            'estimated_value'],
       );
 
       final status =
@@ -235,36 +371,50 @@ class _HomeScreenState extends State<HomeScreen> {
       if (date != null &&
           date.year == now.year &&
           date.month == now.month) {
-        monthlyWeight += netWeight;
-        monthlyEarnings += estimatedValue;
+        monthlyWeight +=
+            netWeight;
+
+        monthlyEarnings +=
+            estimatedValue;
       }
 
       if (date != null &&
           date.year == now.year &&
           date.month == now.month &&
           date.day == now.day) {
-        todayWeight += netWeight;
-        todayEarnings += estimatedValue;
+        todayWeight +=
+            netWeight;
+
+        todayEarnings +=
+            estimatedValue;
       }
     }
 
     if (monthlyWeight == 0 &&
         summaryWeight > 0) {
-      monthlyWeight = summaryWeight;
+      monthlyWeight =
+          summaryWeight;
     }
 
     if (monthlyEarnings == 0 &&
         summaryEarnings > 0) {
-      monthlyEarnings = summaryEarnings;
+      monthlyEarnings =
+          summaryEarnings;
     }
 
     return {
-      'todayWeight': todayWeight,
-      'todayEarnings': todayEarnings,
-      'monthlyWeight': monthlyWeight,
-      'monthlyEarnings': monthlyEarnings,
-      'verifiedCount': verifiedCount,
-      'pendingCount': pendingCount,
+      'todayWeight':
+          todayWeight,
+      'todayEarnings':
+          todayEarnings,
+      'monthlyWeight':
+          monthlyWeight,
+      'monthlyEarnings':
+          monthlyEarnings,
+      'verifiedCount':
+          verifiedCount,
+      'pendingCount':
+          pendingCount,
     };
   }
 
@@ -301,7 +451,9 @@ class _HomeScreenState extends State<HomeScreen> {
   // DATE PARSER
   // ==========================================================
 
-  DateTime? _parseDate(dynamic value) {
+  DateTime? _parseDate(
+    dynamic value,
+  ) {
     if (value == null) return null;
 
     final raw =
@@ -317,7 +469,8 @@ class _HomeScreenState extends State<HomeScreen> {
   // ==========================================================
 
   String _money(dynamic value) {
-    return 'LKR ${_number(value).toStringAsFixed(2)}';
+    return 'LKR '
+        '${_number(value).toStringAsFixed(2)}';
   }
 
   // ==========================================================
@@ -325,7 +478,8 @@ class _HomeScreenState extends State<HomeScreen> {
   // ==========================================================
 
   String _greeting() {
-    final hour = DateTime.now().hour;
+    final hour =
+        DateTime.now().hour;
 
     if (hour < 12) {
       return 'Good morning,';
@@ -343,7 +497,9 @@ class _HomeScreenState extends State<HomeScreen> {
   // ==========================================================
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(
+    BuildContext context,
+  ) {
     return Scaffold(
       backgroundColor:
           HomeScreen.pageBg,
@@ -352,11 +508,15 @@ class _HomeScreenState extends State<HomeScreen> {
         child: RefreshIndicator(
           color:
               HomeScreen.primaryGreen,
-          onRefresh: () =>
-              _loadHomeData(
-            refresh: true,
-          ),
-          child: SingleChildScrollView(
+          onRefresh: () async {
+            await _loadHomeData(
+              refresh: true,
+            );
+
+            await _loadUnreadNotificationStatus();
+          },
+          child:
+              SingleChildScrollView(
             physics:
                 const AlwaysScrollableScrollPhysics(
               parent:
@@ -379,7 +539,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   height: 22,
                 ),
 
-                if (_errorMessage != null)
+                if (_errorMessage !=
+                    null)
                   _buildErrorBanner(),
 
                 _buildWelcomeBanner(),
@@ -431,7 +592,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   fontWeight:
                       FontWeight.w500,
                   color:
-                      HomeScreen.primaryGreen,
+                      HomeScreen
+                          .primaryGreen,
                 ),
               ),
 
@@ -477,16 +639,26 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
 
-        // Notification
+        // ======================================================
+        // NOTIFICATION BELL
+        // ======================================================
+
         IconButton(
-          onPressed: () {
-            Navigator.push(
+          onPressed: () async {
+            await Navigator.push(
               context,
               MaterialPageRoute(
                 builder: (_) =>
                     const NotificationScreen(),
               ),
             );
+
+            // --------------------------------------------------
+            // User returned from NotificationScreen.
+            // Reload unread status.
+            // --------------------------------------------------
+
+            await _loadUnreadNotificationStatus();
           },
           splashRadius: 22,
           icon: Stack(
@@ -501,21 +673,26 @@ class _HomeScreenState extends State<HomeScreen> {
                     HomeScreen.textDark,
               ),
 
-              Positioned(
-                right: 1,
-                top: 0,
-                child: Container(
-                  width: 6,
-                  height: 6,
-                  decoration:
-                      const BoxDecoration(
-                    color:
-                        Color(0xFFE05252),
-                    shape:
-                        BoxShape.circle,
+              // ------------------------------------------------
+              // RED DOT ONLY WHEN UNREAD EXISTS
+              // ------------------------------------------------
+
+              if (_hasUnreadNotifications)
+                Positioned(
+                  right: 1,
+                  top: 0,
+                  child: Container(
+                    width: 7,
+                    height: 7,
+                    decoration:
+                        const BoxDecoration(
+                      color:
+                          Color(0xFFE05252),
+                      shape:
+                          BoxShape.circle,
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
         ),
@@ -524,13 +701,15 @@ class _HomeScreenState extends State<HomeScreen> {
           width: 4,
         ),
 
-        // Profile
+        // ======================================================
+        // PROFILE
+        // ======================================================
+
         ValueListenableBuilder<String?>(
           valueListenable:
               ProfileImageNotifier
                   .instance,
-          builder:
-              (
+          builder: (
             context,
             imagePath,
             child,
@@ -553,20 +732,21 @@ class _HomeScreenState extends State<HomeScreen> {
                     0.12,
                   ),
                 ),
-                image: imagePath !=
-                            null &&
-                        imagePath.isNotEmpty
-                    ? DecorationImage(
-                        image:
-                            FileImage(
-                          File(
-                            imagePath,
-                          ),
-                        ),
-                        fit:
-                            BoxFit.cover,
-                      )
-                    : null,
+                image:
+                    imagePath != null &&
+                            imagePath
+                                .isNotEmpty
+                        ? DecorationImage(
+                            image:
+                                FileImage(
+                              File(
+                                imagePath,
+                              ),
+                            ),
+                            fit:
+                                BoxFit.cover,
+                          )
+                        : null,
               ),
               child:
                   imagePath == null ||
@@ -643,10 +823,13 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
 
           GestureDetector(
-            onTap: () =>
-                _loadHomeData(
-              refresh: true,
-            ),
+            onTap: () async {
+              await _loadHomeData(
+                refresh: true,
+              );
+
+              await _loadUnreadNotificationStatus();
+            },
             child: const Icon(
               Icons
                   .refresh_rounded,
@@ -678,9 +861,8 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         boxShadow: [
           BoxShadow(
-            color:
-                Colors.black
-                    .withOpacity(
+            color: Colors.black
+                .withOpacity(
               0.06,
             ),
             blurRadius: 10,
@@ -739,9 +921,11 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             child: Column(
               crossAxisAlignment:
-                  CrossAxisAlignment.start,
+                  CrossAxisAlignment
+                      .start,
               mainAxisAlignment:
-                  MainAxisAlignment.center,
+                  MainAxisAlignment
+                      .center,
               children: [
                 Text(
                   'Fresh leaves,',
@@ -822,9 +1006,8 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         boxShadow: [
           BoxShadow(
-            color:
-                Colors.black
-                    .withOpacity(
+            color: Colors.black
+                .withOpacity(
               0.025,
             ),
             blurRadius: 8,
@@ -886,7 +1069,8 @@ class _HomeScreenState extends State<HomeScreen> {
               fontWeight:
                   FontWeight.w700,
               color:
-                  HomeScreen.primaryGreen,
+                  HomeScreen
+                      .primaryGreen,
             ),
           ),
         ],
@@ -895,7 +1079,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // ==========================================================
-  // NEED AN ADVANCE BUTTON
+  // NEED ADVANCE
   // ==========================================================
 
   Widget _buildNeedAdvanceButton() {
@@ -912,7 +1096,8 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           );
         },
-        style: ElevatedButton.styleFrom(
+        style:
+            ElevatedButton.styleFrom(
           backgroundColor:
               HomeScreen.primaryGreen,
           foregroundColor:
@@ -1010,7 +1195,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
               _buildSummaryRow(
                 icon:
-                    Icons.payments_outlined,
+                    Icons
+                        .payments_outlined,
                 label:
                     'Estimated Earnings',
                 value: _isLoading
@@ -1057,7 +1243,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
               _buildSummaryRow(
                 icon:
-                    Icons.schedule_rounded,
+                    Icons
+                        .schedule_rounded,
                 label:
                     'Pending Verification',
                 value: _isLoading
