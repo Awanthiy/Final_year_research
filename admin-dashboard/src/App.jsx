@@ -25,13 +25,13 @@ import CollectionDetails from "./pages/CollectionDetails";
 import Verifications from "./pages/Verifications";
 import Reports from "./pages/Reports";
 import Settings from "./pages/Settings";
+import Notifications from "./pages/Notifications";
 
 // ==========================================================
 // AUTH
 // ==========================================================
 
 import AdminLogin from "./pages/AdminLogin";
-
 
 // ==========================================================
 // APP
@@ -40,7 +40,6 @@ import AdminLogin from "./pages/AdminLogin";
 function App() {
   return (
     <BrowserRouter>
-
       <Routes>
 
         {/* ==================================================
@@ -53,9 +52,9 @@ function App() {
           element={<AdminLogin />}
         />
 
-
         {/* ==================================================
             ADMIN LAYOUT
+            Sidebar + Topbar
         ================================================== */}
 
         <Route element={<AdminLayout />}>
@@ -68,7 +67,6 @@ function App() {
             path="/"
             element={<Dashboard />}
           />
-
 
           {/* ==================================================
               FARMERS
@@ -83,7 +81,6 @@ function App() {
             path="/farmers/:farmerId"
             element={<FarmerRegistrationDetails />}
           />
-
 
           {/* ==================================================
               COLLECTORS
@@ -108,7 +105,6 @@ function App() {
             element={<CollectorDetails />}
           />
 
-
           {/* ==================================================
               COLLECTIONS
           ================================================== */}
@@ -127,7 +123,6 @@ function App() {
             element={<CollectionDetails />}
           />
 
-
           {/* ==================================================
               VERIFICATIONS
           ================================================== */}
@@ -137,6 +132,14 @@ function App() {
             element={<Verifications />}
           />
 
+          {/* ==================================================
+              NOTIFICATIONS
+          ================================================== */}
+
+          <Route
+            path="/notifications"
+            element={<Notifications />}
+          />
 
           {/* ==================================================
               REPORTS
@@ -146,7 +149,6 @@ function App() {
             path="/reports"
             element={<Reports />}
           />
-
 
           {/* ==================================================
               SETTINGS
@@ -160,7 +162,6 @@ function App() {
         </Route>
 
       </Routes>
-
     </BrowserRouter>
   );
 }

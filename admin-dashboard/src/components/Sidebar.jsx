@@ -6,6 +6,7 @@ import {
   UserRound,
   ClipboardList,
   BadgeCheck,
+  Bell,
   FileBarChart,
   Settings,
   LogOut,
@@ -38,6 +39,11 @@ const navItems = [
     icon: BadgeCheck,
   },
   {
+    name: "Notifications",
+    path: "/notifications",
+    icon: Bell,
+  },
+  {
     name: "Reports",
     path: "/reports",
     icon: FileBarChart,
@@ -57,31 +63,22 @@ const Sidebar = () => {
   // ==========================================================
 
   const handleLogout = () => {
-    // --------------------------------------------------------
-    // CLEAR ADMIN AUTHENTICATION
-    // --------------------------------------------------------
-
+    // Clear admin authentication
     localStorage.removeItem("adminToken");
     localStorage.removeItem("adminData");
 
-    // Remove old/unused auth keys too
+    // Remove old/unused auth keys
     localStorage.removeItem("admin");
     localStorage.removeItem("token");
 
-    // --------------------------------------------------------
-    // CLEAR SESSION AUTHENTICATION
-    // --------------------------------------------------------
-
+    // Clear session authentication
     sessionStorage.removeItem("adminToken");
     sessionStorage.removeItem("adminData");
 
     sessionStorage.removeItem("admin");
     sessionStorage.removeItem("token");
 
-    // --------------------------------------------------------
-    // GO TO ADMIN LOGIN
-    // --------------------------------------------------------
-
+    // Go to admin login
     navigate("/login", {
       replace: true,
     });
@@ -177,6 +174,24 @@ const Sidebar = () => {
                   <span className="flex-1">
                     {item.name}
                   </span>
+
+                  {/* Notification badge */}
+                  {item.name === "Notifications" && (
+                    <span
+                      className="
+                        flex h-5 min-w-5
+                        items-center justify-center
+                        rounded-full
+                        bg-[#A8E6B5]
+                        px-1.5
+                        text-[10px]
+                        font-bold
+                        text-[#0B6B2D]
+                      "
+                    >
+                      3
+                    </span>
+                  )}
 
                   {isActive && (
                     <span

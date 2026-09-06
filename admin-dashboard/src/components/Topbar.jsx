@@ -158,6 +158,10 @@ const Topbar = () => {
       title: "Verifications",
       subtitle: "Management System",
     },
+     "/notifications": {
+    title: "Notifications",
+    subtitle: "Management System",
+  },
 
     "/reports": {
       title: "Reports",
