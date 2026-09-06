@@ -6,32 +6,22 @@ import '../../../core/services/farmer_service.dart';
 import '../../../core/services/storage_service.dart';
 import '../../../core/services/profile_image_notifier.dart';
 import 'notification_screen.dart';
+import 'advance_request_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
-  static const Color primaryGreen =
-      Color(0xFF1E7A3F);
-
-  static const Color darkGreen =
-      Color(0xFF0C5E33);
-
-  static const Color iconBg =
-      Color(0xFFEBF5EE);
-
-  static const Color pageBg =
-      Color(0xFFF7F9F7);
-
-  static const Color textDark =
-      Color(0xFF18211D);
+  static const Color primaryGreen = Color(0xFF1E7A3F);
+  static const Color darkGreen = Color(0xFF0C5E33);
+  static const Color iconBg = Color(0xFFEBF5EE);
+  static const Color pageBg = Color(0xFFF7F9F7);
+  static const Color textDark = Color(0xFF18211D);
 
   @override
-  State<HomeScreen> createState() =>
-      _HomeScreenState();
+  State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState
-    extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> {
   String _farmerName = '';
   String _farmerId = '';
 
@@ -39,10 +29,6 @@ class _HomeScreenState
   bool _isRefreshing = false;
 
   String? _errorMessage;
-
-  // ==========================================================
-  // HOME DATA
-  // ==========================================================
 
   double _todayWeight = 0;
   double _todayEarnings = 0;
@@ -53,25 +39,19 @@ class _HomeScreenState
   int _verifiedCount = 0;
   int _pendingCount = 0;
 
-  // ==========================================================
-  // INIT
-  // ==========================================================
-
   @override
   void initState() {
     super.initState();
 
     _loadHomeData();
 
-    if (!ProfileImageNotifier
-        .instance
-        .hasLoaded) {
+    if (!ProfileImageNotifier.instance.hasLoaded) {
       ProfileImageNotifier.instance.load();
     }
   }
 
   // ==========================================================
-  // LOAD ALL HOME DATA
+  // LOAD HOME DATA
   // ==========================================================
 
   Future<void> _loadHomeData({
@@ -90,77 +70,40 @@ class _HomeScreenState
     });
 
     try {
-      // ------------------------------------------------------
-      // PROFILE
-      // ------------------------------------------------------
-
-      final farmer =
-          await StorageService.getFarmer();
-
-      // ------------------------------------------------------
-      // COLLECTIONS
-      // ------------------------------------------------------
+      final farmer = await StorageService.getFarmer();
 
       final collectionResult =
           await FarmerService.getCollections();
-
-      
 
       final earningsResult =
           await FarmerService.getEarnings();
 
       if (!mounted) return;
 
-      // ------------------------------------------------------
-      // PROFILE DATA
-      // ------------------------------------------------------
-
       String farmerName =
-          farmer?['full_name']?.toString() ??
-              'Farmer';
+          farmer?['full_name']?.toString() ?? 'Farmer';
 
       String farmerId =
-          farmer?['farmer_id']?.toString() ??
-              '---';
-
-      // ------------------------------------------------------
-      // COLLECTION DATA
-      // ------------------------------------------------------
+          farmer?['farmer_id']?.toString() ?? '---';
 
       final collections =
           collectionResult['success'] == true
               ? List<dynamic>.from(
-                  collectionResult[
-                          'collections'] ??
-                      [],
+                  collectionResult['collections'] ?? [],
                 )
               : <dynamic>[];
-
-      // ------------------------------------------------------
-      // EARNINGS DATA
-      // ------------------------------------------------------
 
       final summary =
           earningsResult['success'] == true
               ? Map<String, dynamic>.from(
-                  earningsResult['summary'] ??
-                      {},
+                  earningsResult['summary'] ?? {},
                 )
               : <String, dynamic>{};
 
-      // ------------------------------------------------------
-      // CALCULATE HOME VALUES
-      // ------------------------------------------------------
-
-      final calculated =
-          _calculateHomeData(
+      final calculated = _calculateHomeData(
         collections,
         summary,
       );
-
-      // ------------------------------------------------------
-      // ERROR HANDLING
-      // ------------------------------------------------------
 
       if (collectionResult['success'] != true &&
           earningsResult['success'] != true) {
@@ -175,10 +118,6 @@ class _HomeScreenState
 
         return;
       }
-
-      // ------------------------------------------------------
-      // UPDATE STATE
-      // ------------------------------------------------------
 
       setState(() {
         _farmerName = farmerName;
@@ -236,12 +175,7 @@ class _HomeScreenState
     int verifiedCount = 0;
     int pendingCount = 0;
 
-    // --------------------------------------------------------
-    // SUMMARY FALLBACKS
-    // --------------------------------------------------------
-
-    final summaryWeight =
-        _number(
+    final summaryWeight = _number(
       _firstValue(
         summary,
         [
@@ -253,8 +187,7 @@ class _HomeScreenState
       ),
     );
 
-    final summaryEarnings =
-        _number(
+    final summaryEarnings = _number(
       _firstValue(
         summary,
         [
@@ -268,10 +201,6 @@ class _HomeScreenState
       ),
     );
 
-    // --------------------------------------------------------
-    // COLLECTION RECORDS
-    // --------------------------------------------------------
-
     for (final raw in collections) {
       if (raw is! Map) continue;
 
@@ -281,16 +210,13 @@ class _HomeScreenState
       final dateValue =
           collection['collection_date'];
 
-      final date =
-          _parseDate(dateValue);
+      final date = _parseDate(dateValue);
 
-      final netWeight =
-          _number(
+      final netWeight = _number(
         collection['net_weight'],
       );
 
-      final estimatedValue =
-          _number(
+      final estimatedValue = _number(
         collection['estimated_value'],
       );
 
@@ -300,19 +226,11 @@ class _HomeScreenState
                   .toLowerCase() ??
               'pending';
 
-      // ------------------------------------------------------
-      // STATUS
-      // ------------------------------------------------------
-
       if (status == 'verified') {
         verifiedCount++;
       } else if (status == 'pending') {
         pendingCount++;
       }
-
-      // ------------------------------------------------------
-      // MONTH
-      // ------------------------------------------------------
 
       if (date != null &&
           date.year == now.year &&
@@ -320,10 +238,6 @@ class _HomeScreenState
         monthlyWeight += netWeight;
         monthlyEarnings += estimatedValue;
       }
-
-      // ------------------------------------------------------
-      // TODAY
-      // ------------------------------------------------------
 
       if (date != null &&
           date.year == now.year &&
@@ -333,11 +247,6 @@ class _HomeScreenState
         todayEarnings += estimatedValue;
       }
     }
-
-    // --------------------------------------------------------
-    // USE BACKEND SUMMARY IF COLLECTION DATA DOES NOT
-    // CONTAIN THE MONTHLY TOTAL
-    // --------------------------------------------------------
 
     if (monthlyWeight == 0 &&
         summaryWeight > 0) {
@@ -416,8 +325,7 @@ class _HomeScreenState
   // ==========================================================
 
   String _greeting() {
-    final hour =
-        DateTime.now().hour;
+    final hour = DateTime.now().hour;
 
     if (hour < 12) {
       return 'Good morning,';
@@ -481,6 +389,12 @@ class _HomeScreenState
                 ),
 
                 _buildTodayCollection(),
+
+                const SizedBox(
+                  height: 14,
+                ),
+
+                _buildNeedAdvanceButton(),
 
                 const SizedBox(
                   height: 20,
@@ -563,10 +477,7 @@ class _HomeScreenState
           ),
         ),
 
-        // ------------------------------------------------------
-        // NOTIFICATION
-        // ------------------------------------------------------
-
+        // Notification
         IconButton(
           onPressed: () {
             Navigator.push(
@@ -613,10 +524,7 @@ class _HomeScreenState
           width: 4,
         ),
 
-        // ------------------------------------------------------
-        // PROFILE
-        // ------------------------------------------------------
-
+        // Profile
         ValueListenableBuilder<String?>(
           valueListenable:
               ProfileImageNotifier
@@ -889,7 +797,7 @@ class _HomeScreenState
   }
 
   // ==========================================================
-  // TODAY'S COLLECTION
+  // MONTHLY COLLECTION
   // ==========================================================
 
   Widget _buildTodayCollection() {
@@ -925,92 +833,112 @@ class _HomeScreenState
           ),
         ],
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment:
+            CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  "Today's Collection",
-                  style:
-                      TextStyle(
-                    fontSize: 10,
-                    fontWeight:
-                        FontWeight.w600,
-                    color:
-                        Color(0xFF667085),
-                  ),
-                ),
-
-                const SizedBox(
-                  height: 4,
-                ),
-
-                Text(
-                  _isLoading
-                      ? '...'
-                      : '${_todayWeight.toStringAsFixed(2)} kg',
-                  style:
-                      const TextStyle(
-                    fontSize: 20,
-                    height: 1,
-                    fontWeight:
-                        FontWeight.w800,
-                    color:
-                        HomeScreen
-                            .textDark,
-                  ),
-                ),
-
-                const SizedBox(
-                  height: 7,
-                ),
-
-                Text(
-                  _isLoading
-                      ? '...'
-                      : _todayEarnings > 0
-                          ? _money(
-                              _todayEarnings,
-                            )
-                          : 'No collection today',
-                  style:
-                      const TextStyle(
-                    fontSize: 11,
-                    fontWeight:
-                        FontWeight.w700,
-                    color:
-                        HomeScreen
-                            .primaryGreen,
-                  ),
-                ),
-              ],
+          const Text(
+            'Monthly Collection',
+            style:
+                TextStyle(
+              fontSize: 10,
+              fontWeight:
+                  FontWeight.w600,
+              color:
+                  Color(0xFF667085),
             ),
           ),
 
-          Container(
-            width: 52,
-            height: 52,
-            decoration:
-                const BoxDecoration(
+          const SizedBox(
+            height: 4,
+          ),
+
+          Text(
+            _isLoading
+                ? '...'
+                : '${_monthlyWeight.toStringAsFixed(2)} kg',
+            style:
+                const TextStyle(
+              fontSize: 20,
+              height: 1,
+              fontWeight:
+                  FontWeight.w800,
               color:
-                  HomeScreen
-                      .iconBg,
-              shape:
-                  BoxShape.circle,
+                  HomeScreen.textDark,
             ),
-            child:
-                const Icon(
-              Icons.eco_rounded,
-              size: 28,
+          ),
+
+          const SizedBox(
+            height: 7,
+          ),
+
+          Text(
+            _isLoading
+                ? '...'
+                : _monthlyEarnings > 0
+                    ? _money(
+                        _monthlyEarnings,
+                      )
+                    : 'No collection this month',
+            style:
+                const TextStyle(
+              fontSize: 11,
+              fontWeight:
+                  FontWeight.w700,
               color:
-                  HomeScreen
-                      .primaryGreen,
+                  HomeScreen.primaryGreen,
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  // ==========================================================
+  // NEED AN ADVANCE BUTTON
+  // ==========================================================
+
+  Widget _buildNeedAdvanceButton() {
+    return SizedBox(
+      width: double.infinity,
+      height: 48,
+      child: ElevatedButton(
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) =>
+                  const AdvanceRequestScreen(),
+            ),
+          );
+        },
+        style: ElevatedButton.styleFrom(
+          backgroundColor:
+              HomeScreen.primaryGreen,
+          foregroundColor:
+              Colors.white,
+          elevation: 0,
+          shape:
+              RoundedRectangleBorder(
+            borderRadius:
+                BorderRadius.circular(
+              13,
+            ),
+          ),
+          padding:
+              const EdgeInsets.symmetric(
+            horizontal: 16,
+          ),
+        ),
+        child: const Text(
+          'Need an Advance?',
+          style:
+              TextStyle(
+            fontSize: 12,
+            fontWeight:
+                FontWeight.w800,
+          ),
+        ),
       ),
     );
   }
@@ -1032,8 +960,7 @@ class _HomeScreenState
             fontWeight:
                 FontWeight.w800,
             color:
-                HomeScreen
-                    .textDark,
+                HomeScreen.textDark,
           ),
         ),
 
@@ -1061,10 +988,6 @@ class _HomeScreenState
           ),
           child: Column(
             children: [
-              // ------------------------------------------------
-              // COLLECTION
-              // ------------------------------------------------
-
               _buildSummaryRow(
                 icon:
                     Icons.eco_outlined,
@@ -1084,10 +1007,6 @@ class _HomeScreenState
               ),
 
               _divider(),
-
-              // ------------------------------------------------
-              // ESTIMATED EARNINGS
-              // ------------------------------------------------
 
               _buildSummaryRow(
                 icon:
@@ -1110,10 +1029,6 @@ class _HomeScreenState
               ),
 
               _divider(),
-
-              // ------------------------------------------------
-              // VERIFIED
-              // ------------------------------------------------
 
               _buildSummaryRow(
                 icon:
@@ -1139,10 +1054,6 @@ class _HomeScreenState
               ),
 
               _divider(),
-
-              // ------------------------------------------------
-              // PENDING
-              // ------------------------------------------------
 
               _buildSummaryRow(
                 icon:
