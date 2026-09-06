@@ -38,6 +38,13 @@ const reportRoutes =
   require("./routes/reportRoutes");
 
 // ==========================================================
+// FARMER NOTIFICATION ROUTES
+// ==========================================================
+
+const farmerNotificationRoutes =
+  require("./routes/farmerNotificationRoutes");
+
+// ==========================================================
 // ADVANCE REQUEST ROUTES
 // ==========================================================
 
@@ -156,8 +163,27 @@ app.use(
 );
 
 // ==========================================================
+// FARMER NOTIFICATIONS
+// ==========================================================
+//
+// GET    /api/farmer-notifications
+// PATCH  /api/farmer-notifications/:id/read
+// PATCH  /api/farmer-notifications/read-all
+//
+// ADMIN:
+// POST   /api/farmer-notifications/admin/send
+//
+// ==========================================================
+
+app.use(
+  "/api/farmer-notifications",
+  farmerNotificationRoutes
+);
+
+// ==========================================================
 // ADVANCE REQUESTS
 // ==========================================================
+//
 // POST   /api/advance-requests
 // GET    /api/advance-requests/my
 //
@@ -166,6 +192,7 @@ app.use(
 // GET    /api/advance-requests/admin/:id
 // PATCH  /api/advance-requests/admin/:id/approve
 // PATCH  /api/advance-requests/admin/:id/reject
+//
 // ==========================================================
 
 app.use(
@@ -176,8 +203,10 @@ app.use(
 // ==========================================================
 // ADMIN SETTINGS
 // ==========================================================
+//
 // GET    /api/admin/settings
 // PUT    /api/admin/settings
+//
 // ==========================================================
 
 app.use(

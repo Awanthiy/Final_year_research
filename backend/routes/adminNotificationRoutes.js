@@ -1,35 +1,37 @@
 const express = require('express');
+
 const router = express.Router();
-const adminNotificationController = require('../controllers/adminNotificationController');
 
-// ==========================================================
-// IMPORTANT: /read-all must come BEFORE /:id/read
-// Otherwise Express matches "read-all" as an :id param
-// ==========================================================
+const {
+  getAdminNotifications,
+  markAdminNotificationAsRead,
+  markAllAdminNotificationsAsRead,
+  deleteAdminNotification,
+  clearAllAdminNotifications,
+} = require('../controllers/adminNotificationController');
 
-router.get(
-  '/',
-  adminNotificationController.getAdminNotifications
-);
+
+router.get('/', getAdminNotifications);
 
 router.patch(
   '/read-all',
-  adminNotificationController.markAllAdminNotificationsAsRead
+  markAllAdminNotificationsAsRead
 );
 
 router.patch(
   '/:id/read',
-  adminNotificationController.markAdminNotificationAsRead
+  markAdminNotificationAsRead
 );
 
 router.delete(
   '/:id',
-  adminNotificationController.deleteAdminNotification
+  deleteAdminNotification
 );
 
 router.delete(
   '/',
-  adminNotificationController.clearAllAdminNotifications
+  clearAllAdminNotifications
 );
+
 
 module.exports = router;

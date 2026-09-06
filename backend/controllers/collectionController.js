@@ -98,10 +98,7 @@ exports.createCollection = async (req, res) => {
     // CHECK COLLECTOR
     // ------------------------------------------------------
 
-    if (
-      !req.user ||
-      req.user.role !== 'collector'
-    ) {
+    if (!req.user || req.user.role !== 'collector') {
       return res.status(403).json({
         success: false,
         message: 'Only collectors can create collections',
@@ -357,7 +354,6 @@ exports.createCollection = async (req, res) => {
         result.insertId
       );
     } catch (notificationError) {
-      // Notification failure should NOT fail collection creation.
       console.error(
         'Create admin collection notification error:',
         notificationError
@@ -402,7 +398,8 @@ exports.createCollection = async (req, res) => {
         total_deduction:
           totalDeduction,
 
-        net_weight: netWeight,
+        net_weight:
+          netWeight,
 
         rate: rateValue,
 
@@ -1163,6 +1160,10 @@ exports.approveCollection =
         });
       }
 
+      // ----------------------------------------------------
+      // GET COLLECTION + FARMER
+      // ----------------------------------------------------
+
       const [rows] =
         await pool.query(
           `
@@ -1170,12 +1171,19 @@ exports.approveCollection =
             c.id,
             c.collection_id,
             c.collector_id,
+            c.farmer_id,
             c.status,
-            f.full_name AS farmer_name
+
+            f.full_name AS farmer_name,
+            f.farmer_id AS farmer_code
+
           FROM collections c
+
           INNER JOIN farmers f
             ON c.farmer_id = f.id
+
           WHERE c.id = ?
+
           LIMIT 1
           `,
           [id]
@@ -1192,6 +1200,10 @@ exports.approveCollection =
       const collection =
         rows[0];
 
+      // ----------------------------------------------------
+      // CHECK STATUS
+      // ----------------------------------------------------
+
       if (
         collection.status !==
         'pending'
@@ -1202,6 +1214,10 @@ exports.approveCollection =
             `Collection is already ${collection.status}`,
         });
       }
+
+      // ----------------------------------------------------
+      // APPROVE COLLECTION
+      // ----------------------------------------------------
 
       const [result] =
         await pool.query(
@@ -1224,42 +1240,117 @@ exports.approveCollection =
         });
       }
 
-      // ------------------------------------------------------
+      // ====================================================
       // COLLECTOR NOTIFICATION
-      // ------------------------------------------------------
+      // ====================================================
 
-      const notificationTitle =
+      const collectorNotificationTitle =
         'Collection Approved';
 
-      const notificationMessage =
+      const collectorNotificationMessage =
         `Your collection ${collection.collection_id} for ${collection.farmer_name} has been approved by the admin.`;
 
-      const notificationType =
+      const collectorNotificationType =
         'collection_approved';
 
-      const [
-        notificationResult,
-      ] = await pool.query(
-        `
-        INSERT INTO notifications
-        (
-          collector_id,
-          title,
-          message,
-          type,
-          reference_id,
-          is_read
-        )
-        VALUES (?, ?, ?, ?, ?, 0)
-        `,
-        [
-          collection.collector_id,
-          notificationTitle,
-          notificationMessage,
-          notificationType,
-          collection.id,
-        ]
-      );
+      let collectorNotificationCreated =
+        false;
+
+      try {
+        const [
+          notificationResult,
+        ] = await pool.query(
+          `
+          INSERT INTO notifications
+          (
+            collector_id,
+            title,
+            message,
+            type,
+            reference_id,
+            is_read
+          )
+          VALUES (?, ?, ?, ?, ?, 0)
+          `,
+          [
+            collection.collector_id,
+            collectorNotificationTitle,
+            collectorNotificationMessage,
+            collectorNotificationType,
+            collection.id,
+          ]
+        );
+
+        collectorNotificationCreated =
+          true;
+
+        console.log(
+          'Collector notification created:',
+          notificationResult.insertId
+        );
+      } catch (notificationError) {
+        console.error(
+          'Create collector approval notification error:',
+          notificationError
+        );
+      }
+
+      // ====================================================
+      // FARMER NOTIFICATION
+      // ====================================================
+
+      const farmerNotificationTitle =
+        'Collection Approved';
+
+      const farmerNotificationMessage =
+        `Your collection ${collection.collection_id} has been approved by the admin.`;
+
+      const farmerNotificationType =
+        'collection_approved';
+
+      let farmerNotificationCreated =
+        false;
+
+      try {
+        const [
+          farmerNotificationResult,
+        ] = await pool.query(
+          `
+          INSERT INTO farmer_notifications
+          (
+            farmer_id,
+            title,
+            message,
+            type,
+            is_read
+          )
+          VALUES (?, ?, ?, ?, 0)
+          `,
+          [
+            collection.farmer_id,
+            farmerNotificationTitle,
+            farmerNotificationMessage,
+            farmerNotificationType,
+          ]
+        );
+
+        farmerNotificationCreated =
+          true;
+
+        console.log(
+          'Farmer notification created:',
+          farmerNotificationResult.insertId
+        );
+      } catch (notificationError) {
+        console.error(
+          'Create farmer approval notification error:',
+          notificationError
+        );
+      }
+
+      // ====================================================
+      // LOG
+      // ====================================================
 
       console.log(
         '=============================================='
@@ -1270,18 +1361,28 @@ exports.approveCollection =
       );
 
       console.log(
-        'Notification created for collector:',
-        collection.collector_id
+        'Farmer:',
+        collection.farmer_name,
+        `(${collection.farmer_code})`
       );
 
       console.log(
-        'Notification ID:',
-        notificationResult.insertId
+        'Collector notification:',
+        collectorNotificationCreated
+      );
+
+      console.log(
+        'Farmer notification:',
+        farmerNotificationCreated
       );
 
       console.log(
         '=============================================='
       );
+
+      // ----------------------------------------------------
+      // GET UPDATED COLLECTION
+      // ----------------------------------------------------
 
       const [
         updatedRows,
@@ -1291,6 +1392,7 @@ exports.approveCollection =
           id,
           collection_id,
           collector_id,
+          farmer_id,
           status
         FROM collections
         WHERE id = ?
@@ -1299,18 +1401,26 @@ exports.approveCollection =
         [id]
       );
 
+      // ----------------------------------------------------
+      // RESPONSE
+      // ----------------------------------------------------
+
       return res.status(200).json({
         success: true,
 
         message:
-          'Collection approved successfully and collector notified',
+          'Collection approved successfully and notifications sent',
 
         collection:
           updatedRows[0],
 
-        notification_created:
-          true,
+        collector_notification_created:
+          collectorNotificationCreated,
+
+        farmer_notification_created:
+          farmerNotificationCreated,
       });
+
     } catch (error) {
       console.error(
         'APPROVE COLLECTION ERROR:',
@@ -1345,6 +1455,10 @@ exports.rejectCollection =
         });
       }
 
+      // ----------------------------------------------------
+      // GET COLLECTION + FARMER
+      // ----------------------------------------------------
+
       const [rows] =
         await pool.query(
           `
@@ -1352,12 +1466,19 @@ exports.rejectCollection =
             c.id,
             c.collection_id,
             c.collector_id,
+            c.farmer_id,
             c.status,
-            f.full_name AS farmer_name
+
+            f.full_name AS farmer_name,
+            f.farmer_id AS farmer_code
+
           FROM collections c
+
           INNER JOIN farmers f
             ON c.farmer_id = f.id
+
           WHERE c.id = ?
+
           LIMIT 1
           `,
           [id]
@@ -1374,6 +1495,10 @@ exports.rejectCollection =
       const collection =
         rows[0];
 
+      // ----------------------------------------------------
+      // CHECK STATUS
+      // ----------------------------------------------------
+
       if (
         collection.status !==
         'pending'
@@ -1384,6 +1509,10 @@ exports.rejectCollection =
             `Collection is already ${collection.status}`,
         });
       }
+
+      // ----------------------------------------------------
+      // REJECT COLLECTION
+      // ----------------------------------------------------
 
       const [result] =
         await pool.query(
@@ -1406,42 +1535,117 @@ exports.rejectCollection =
         });
       }
 
-      // ------------------------------------------------------
+      // ====================================================
       // COLLECTOR NOTIFICATION
-      // ------------------------------------------------------
+      // ====================================================
 
-      const notificationTitle =
+      const collectorNotificationTitle =
         'Collection Rejected';
 
-      const notificationMessage =
+      const collectorNotificationMessage =
         `Your collection ${collection.collection_id} for ${collection.farmer_name} has been rejected by the admin.`;
 
-      const notificationType =
+      const collectorNotificationType =
         'collection_rejected';
 
-      const [
-        notificationResult,
-      ] = await pool.query(
-        `
-        INSERT INTO notifications
-        (
-          collector_id,
-          title,
-          message,
-          type,
-          reference_id,
-          is_read
-        )
-        VALUES (?, ?, ?, ?, ?, 0)
-        `,
-        [
-          collection.collector_id,
-          notificationTitle,
-          notificationMessage,
-          notificationType,
-          collection.id,
-        ]
-      );
+      let collectorNotificationCreated =
+        false;
+
+      try {
+        const [
+          notificationResult,
+        ] = await pool.query(
+          `
+          INSERT INTO notifications
+          (
+            collector_id,
+            title,
+            message,
+            type,
+            reference_id,
+            is_read
+          )
+          VALUES (?, ?, ?, ?, ?, 0)
+          `,
+          [
+            collection.collector_id,
+            collectorNotificationTitle,
+            collectorNotificationMessage,
+            collectorNotificationType,
+            collection.id,
+          ]
+        );
+
+        collectorNotificationCreated =
+          true;
+
+        console.log(
+          'Collector rejection notification created:',
+          notificationResult.insertId
+        );
+      } catch (notificationError) {
+        console.error(
+          'Create collector rejection notification error:',
+          notificationError
+        );
+      }
+
+      // ====================================================
+      // FARMER NOTIFICATION
+      // ====================================================
+
+      const farmerNotificationTitle =
+        'Collection Rejected';
+
+      const farmerNotificationMessage =
+        `Your collection ${collection.collection_id} has been rejected by the admin.`;
+
+      const farmerNotificationType =
+        'collection_rejected';
+
+      let farmerNotificationCreated =
+        false;
+
+      try {
+        const [
+          farmerNotificationResult,
+        ] = await pool.query(
+          `
+          INSERT INTO farmer_notifications
+          (
+            farmer_id,
+            title,
+            message,
+            type,
+            is_read
+          )
+          VALUES (?, ?, ?, ?, 0)
+          `,
+          [
+            collection.farmer_id,
+            farmerNotificationTitle,
+            farmerNotificationMessage,
+            farmerNotificationType,
+          ]
+        );
+
+        farmerNotificationCreated =
+          true;
+
+        console.log(
+          'Farmer rejection notification created:',
+          farmerNotificationResult.insertId
+        );
+      } catch (notificationError) {
+        console.error(
+          'Create farmer rejection notification error:',
+          notificationError
+        );
+      }
+
+      // ====================================================
+      // LOG
+      // ====================================================
 
       console.log(
         '=============================================='
@@ -1452,18 +1656,28 @@ exports.rejectCollection =
       );
 
       console.log(
-        'Notification created for collector:',
-        collection.collector_id
+        'Farmer:',
+        collection.farmer_name,
+        `(${collection.farmer_code})`
       );
 
       console.log(
-        'Notification ID:',
-        notificationResult.insertId
+        'Collector notification:',
+        collectorNotificationCreated
+      );
+
+      console.log(
+        'Farmer notification:',
+        farmerNotificationCreated
       );
 
       console.log(
         '=============================================='
       );
+
+      // ----------------------------------------------------
+      // GET UPDATED COLLECTION
+      // ----------------------------------------------------
 
       const [
         updatedRows,
@@ -1473,6 +1687,7 @@ exports.rejectCollection =
           id,
           collection_id,
           collector_id,
+          farmer_id,
           status
         FROM collections
         WHERE id = ?
@@ -1481,18 +1696,26 @@ exports.rejectCollection =
         [id]
       );
 
+      // ----------------------------------------------------
+      // RESPONSE
+      // ----------------------------------------------------
+
       return res.status(200).json({
         success: true,
 
         message:
-          'Collection rejected successfully and collector notified',
+          'Collection rejected successfully and notifications sent',
 
         collection:
           updatedRows[0],
 
-        notification_created:
-          true,
+        collector_notification_created:
+          collectorNotificationCreated,
+
+        farmer_notification_created:
+          farmerNotificationCreated,
       });
+
     } catch (error) {
       console.error(
         'REJECT COLLECTION ERROR:',
