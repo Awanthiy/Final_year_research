@@ -38,6 +38,13 @@ const reportRoutes =
   require("./routes/reportRoutes");
 
 // ==========================================================
+// ADVANCE REQUEST ROUTES
+// ==========================================================
+
+const advanceRequestRoutes =
+  require("./routes/advanceRequestRoutes");
+
+// ==========================================================
 // ADMIN SETTINGS ROUTES
 // ==========================================================
 
@@ -149,6 +156,24 @@ app.use(
 );
 
 // ==========================================================
+// ADVANCE REQUESTS
+// ==========================================================
+// POST   /api/advance-requests
+// GET    /api/advance-requests/my
+//
+// ADMIN:
+// GET    /api/advance-requests/admin
+// GET    /api/advance-requests/admin/:id
+// PATCH  /api/advance-requests/admin/:id/approve
+// PATCH  /api/advance-requests/admin/:id/reject
+// ==========================================================
+
+app.use(
+  "/api/advance-requests",
+  advanceRequestRoutes
+);
+
+// ==========================================================
 // ADMIN SETTINGS
 // ==========================================================
 // GET    /api/admin/settings
@@ -169,8 +194,7 @@ app.get(
   (req, res) => {
     res.json({
       success: true,
-      message:
-        "Tea Collection API is running",
+      message: "Tea Collection API is running",
     });
   }
 );

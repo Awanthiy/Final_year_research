@@ -9,6 +9,13 @@ class FarmerService {
       "http://localhost:5000/api/farmers";
 
   // ==========================================================
+  // ADVANCE REQUEST BASE URL
+  // ==========================================================
+
+  static const String advanceRequestBaseUrl =
+      "http://localhost:5000/api/advance-requests";
+
+  // ==========================================================
   // GET AUTH TOKEN
   // ==========================================================
 
@@ -341,12 +348,6 @@ class FarmerService {
             collection['amount'],
       );
 
-      final status =
-          collection['status']
-                  ?.toString()
-                  .toLowerCase() ??
-              '';
-
       final paymentStatus =
           collection['payment_status']
                   ?.toString()
@@ -403,9 +404,6 @@ class FarmerService {
         } else if (isPending) {
           pendingAmount += earnings;
         } else {
-          // If backend does not provide payment status,
-          // keep the amount pending instead of pretending
-          // that it has been paid.
           pendingAmount += earnings;
         }
       }
@@ -436,6 +434,78 @@ class FarmerService {
   }
 
   // ==========================================================
+  // CREATE ADVANCE REQUEST
+  // ==========================================================
+
+  static Future<Map<String, dynamic>>
+      createAdvanceRequest({
+    required double amount,
+    required String reason,
+    String? note,
+  }) async {
+    final token = await _getToken();
+
+    if (token == null) {
+      return {
+        'success': false,
+        'message': 'Not logged in',
+      };
+    }
+
+    try {
+      final response = await http.post(
+        Uri.parse(advanceRequestBaseUrl),
+        headers: _headers(token),
+        body: jsonEncode({
+          'amount': amount,
+          'reason': reason,
+          'note': note?.trim().isEmpty == true
+              ? null
+              : note?.trim(),
+        }),
+      );
+
+      dynamic decoded;
+
+      try {
+        decoded = jsonDecode(response.body);
+      } catch (_) {
+        decoded = {};
+      }
+
+      final data =
+          decoded is Map<String, dynamic>
+              ? decoded
+              : <String, dynamic>{};
+
+      if ((response.statusCode == 200 ||
+              response.statusCode == 201) &&
+          data['success'] == true) {
+        return {
+          'success': true,
+          'message':
+              data['message'] ??
+              'Advance request submitted successfully',
+          'request':
+              data['request'] ?? {},
+        };
+      }
+
+      return {
+        'success': false,
+        'message':
+            data['message'] ??
+            'Failed to submit advance request',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Could not connect to server',
+      };
+    }
+  }
+
+  // ==========================================================
   // NUMBER HELPER
   // ==========================================================
 
@@ -463,7 +533,8 @@ class FarmerService {
       return null;
     }
 
-    final raw = value.toString().trim();
+    final raw =
+        value.toString().trim();
 
     if (raw.isEmpty) {
       return null;
