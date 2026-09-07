@@ -575,6 +575,17 @@ const Settings = () => {
       }
 
       // ====================================================
+      // NOTIFY TOPBAR ABOUT UPDATED ADMIN DATA
+      // ====================================================
+      if (data.admin) {
+        window.dispatchEvent(
+          new CustomEvent("adminDataUpdated", {
+            detail: data.admin,
+          })
+        );
+      }
+
+      // ====================================================
       // SUCCESS
       // ====================================================
 

@@ -8,6 +8,7 @@ const {
   approveFarmer,
   rejectFarmer,
   getFarmerSummary,
+  getFarmerCollectionSummary,
 } = require('../controllers/adminFarmerController');
 
 // ==========================================================
@@ -29,6 +30,17 @@ router.get(
 );
 
 // ==========================================================
+// FARMER COLLECTION SUMMARY
+// IMPORTANT:
+// This route must come BEFORE /:farmerId
+// ==========================================================
+
+router.get(
+  '/:farmerId/collection-summary',
+  getFarmerCollectionSummary
+);
+
+// ==========================================================
 // SINGLE FARMER
 // ==========================================================
 
@@ -38,7 +50,7 @@ router.get(
 );
 
 // ==========================================================
-// APPROVE
+// APPROVE FARMER
 // ==========================================================
 
 router.patch(
@@ -47,7 +59,7 @@ router.patch(
 );
 
 // ==========================================================
-// REJECT
+// REJECT FARMER
 // ==========================================================
 
 router.patch(

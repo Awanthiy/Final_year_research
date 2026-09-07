@@ -23,23 +23,26 @@ exports.login = async (req, res) => {
 
   try {
     // ========================================================
-    // FIND ADMIN
+    // FIND ADMIN + PROFILE IMAGE
     // ========================================================
 
     const [rows] = await pool.query(
       `
       SELECT
-        id,
-        admin_id,
-        full_name,
-        email,
-        phone_number,
-        password_hash,
-        role,
-        status,
-        last_login
-      FROM admins
-      WHERE email = ?
+        a.id,
+        a.admin_id,
+        a.full_name,
+        a.email,
+        a.phone_number,
+        a.password_hash,
+        a.role,
+        a.status,
+        a.last_login,
+        s.profile_image
+      FROM admins a
+      LEFT JOIN admin_settings s
+        ON s.admin_id = a.id
+      WHERE a.email = ?
       LIMIT 1
       `,
       [email.trim()]
@@ -115,6 +118,22 @@ exports.login = async (req, res) => {
     );
 
     // ========================================================
+    // PROFILE IMAGE URL
+    // ========================================================
+
+    let profileImage = admin.profile_image || "";
+
+    if (
+      profileImage &&
+      !profileImage.startsWith("http://") &&
+      !profileImage.startsWith("https://")
+    ) {
+      profileImage = `${req.protocol}://${req.get(
+        "host"
+      )}${profileImage.startsWith("/") ? "" : "/"}${profileImage}`;
+    }
+
+    // ========================================================
     // SUCCESS RESPONSE
     // ========================================================
 
@@ -132,6 +151,7 @@ exports.login = async (req, res) => {
         phone_number: admin.phone_number,
         role: admin.role,
         status: admin.status,
+        profile_image: profileImage,
       },
     });
   } catch (error) {

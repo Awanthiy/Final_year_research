@@ -29,6 +29,9 @@ const Topbar = () => {
 
   const [admin, setAdmin] = useState(null);
 
+  const [profileImageError, setProfileImageError] =
+    useState(false);
+
   const [unreadCount, setUnreadCount] =
     useState(0);
 
@@ -49,24 +52,74 @@ const Topbar = () => {
   };
 
   // ==========================================================
-  // LOAD ADMIN DATA
+  // LOAD + LISTEN FOR ADMIN DATA UPDATES
   // ==========================================================
 
   useEffect(() => {
-    try {
-      const storedAdmin =
-        localStorage.getItem("adminData") ||
-        sessionStorage.getItem("adminData");
+    const loadStoredAdmin = () => {
+      try {
+        const storedAdmin =
+          localStorage.getItem("adminData") ||
+          sessionStorage.getItem("adminData");
 
-      if (storedAdmin) {
-        setAdmin(JSON.parse(storedAdmin));
+        if (storedAdmin) {
+          setAdmin(JSON.parse(storedAdmin));
+        }
+      } catch (error) {
+        console.error(
+          "Admin data loading error:",
+          error
+        );
       }
-    } catch (error) {
-      console.error(
-        "Admin data loading error:",
-        error
+    };
+
+    // Initial load
+    loadStoredAdmin();
+
+    // Settings page fires this event after profile changes.
+    // This updates the Topbar immediately without a refresh.
+    const handleAdminDataUpdated = (event) => {
+      if (event.detail) {
+        setAdmin((prev) => ({
+          ...prev,
+          ...event.detail,
+        }));
+
+        setProfileImageError(false);
+      } else {
+        loadStoredAdmin();
+      }
+    };
+
+    // Also support updates made in another browser tab.
+    const handleStorage = (event) => {
+      if (event.key === "adminData") {
+        setProfileImageError(false);
+        loadStoredAdmin();
+      }
+    };
+
+    window.addEventListener(
+      "adminDataUpdated",
+      handleAdminDataUpdated
+    );
+
+    window.addEventListener(
+      "storage",
+      handleStorage
+    );
+
+    return () => {
+      window.removeEventListener(
+        "adminDataUpdated",
+        handleAdminDataUpdated
       );
-    }
+
+      window.removeEventListener(
+        "storage",
+        handleStorage
+      );
+    };
   }, []);
 
   // ==========================================================
@@ -293,6 +346,30 @@ const Topbar = () => {
       ?.trim()
       ?.charAt(0)
       ?.toUpperCase() || "A";
+
+  // ==========================================================
+  // PROFILE IMAGE URL
+  // ==========================================================
+
+  const getProfileImageUrl = (image) => {
+    if (!image) {
+      return "";
+    }
+
+    if (
+      image.startsWith("http://") ||
+      image.startsWith("https://")
+    ) {
+      return image;
+    }
+
+    return `${API_BASE_URL}${
+      image.startsWith("/") ? "" : "/"
+    }${image}`;
+  };
+
+  const profileImage =
+    getProfileImageUrl(admin?.profile_image);
 
   // ==========================================================
   // UI
@@ -529,6 +606,7 @@ const Topbar = () => {
                 shrink-0
                 items-center
                 justify-center
+                overflow-hidden
                 rounded-full
                 bg-[#0B6B2D]
                 text-[11px]
@@ -536,7 +614,19 @@ const Topbar = () => {
                 text-white
               "
             >
-              {avatarLetter}
+              {profileImage && !profileImageError ? (
+                <img
+                  key={profileImage}
+                  src={profileImage}
+                  alt={adminName}
+                  className="h-full w-full object-cover"
+                  onError={() =>
+                    setProfileImageError(true)
+                  }
+                />
+              ) : (
+                avatarLetter
+              )}
             </div>
 
             {/* DETAILS */}
@@ -630,14 +720,28 @@ const Topbar = () => {
                       flex
                       h-10
                       w-10
+                      shrink-0
                       items-center
                       justify-center
+                      overflow-hidden
                       rounded-full
                       bg-[#E5F2E9]
                       text-[#0B6B2D]
                     "
                   >
-                    <UserRound size={18} />
+                    {profileImage && !profileImageError ? (
+                      <img
+                        key={`dropdown-${profileImage}`}
+                        src={profileImage}
+                        alt={adminName}
+                        className="h-full w-full object-cover"
+                        onError={() =>
+                          setProfileImageError(true)
+                        }
+                      />
+                    ) : (
+                      <UserRound size={18} />
+                    )}
                   </div>
 
                   <div className="min-w-0">

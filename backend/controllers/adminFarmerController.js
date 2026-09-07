@@ -26,37 +26,56 @@ exports.getAllFarmers = async (req, res) => {
         f.rejected_at,
         r.route_name,
         r.collection_center,
-        0 AS monthly_weight,
-        0 AS collections
+
+        /* Current month collection weight */
+        COALESCE(
+          (
+            SELECT SUM(c.net_weight)
+            FROM collections c
+            WHERE c.farmer_id = f.id
+              AND c.status IN ('pending', 'verified')
+              AND YEAR(c.collection_date) = YEAR(CURDATE())
+              AND MONTH(c.collection_date) = MONTH(CURDATE())
+          ),
+          0
+        ) AS monthly_weight,
+
+        /* Total valid collections */
+        COALESCE(
+          (
+            SELECT COUNT(*)
+            FROM collections c2
+            WHERE c2.farmer_id = f.id
+              AND c2.status IN ('pending', 'verified')
+          ),
+          0
+        ) AS collections
+
       FROM farmers f
+
       LEFT JOIN routes r
         ON f.route_id = r.id
+
       WHERE 1 = 1
     `;
 
     const params = [];
 
     // ======================================================
-    // FILTER BY STATUS
+    // STATUS FILTER
     // ======================================================
 
-    if (
-      status &&
-      status !== 'all'
-    ) {
-      query += ' AND f.status = ?';
+    if (status && status !== 'all') {
+      query += ` AND f.status = ?`;
       params.push(status);
     }
 
     // ======================================================
-    // FILTER BY DISTRICT
+    // DISTRICT FILTER
     // ======================================================
 
-    if (
-      district &&
-      district !== 'all'
-    ) {
-      query += ' AND f.district = ?';
+    if (district && district !== 'all') {
+      query += ` AND f.district = ?`;
       params.push(district);
     }
 
@@ -75,8 +94,7 @@ exports.getAllFarmers = async (req, res) => {
         )
       `;
 
-      const searchValue =
-        `%${search}%`;
+      const searchValue = `%${search}%`;
 
       params.push(
         searchValue,
@@ -87,13 +105,11 @@ exports.getAllFarmers = async (req, res) => {
       );
     }
 
-    query += ' ORDER BY f.id DESC';
+    query += `
+      ORDER BY f.id DESC
+    `;
 
-    const [rows] =
-      await pool.query(
-        query,
-        params
-      );
+    const [rows] = await pool.query(query, params);
 
     return res.status(200).json({
       success: true,
@@ -101,10 +117,7 @@ exports.getAllFarmers = async (req, res) => {
       farmers: rows,
     });
   } catch (err) {
-    console.error(
-      'Get farmers error:',
-      err
-    );
+    console.error('Get farmers error:', err);
 
     return res.status(500).json({
       success: false,
@@ -121,31 +134,43 @@ exports.getFarmerById = async (req, res) => {
   const { farmerId } = req.params;
 
   try {
-    const [rows] =
-      await pool.query(
-        `
-        SELECT
-          f.id,
-          f.farmer_id,
-          f.full_name,
-          f.nic_number,
-          f.phone_number,
-          f.district,
-          f.status,
-          f.route_id,
-          f.approved_at,
-          f.rejected_at,
-          r.route_name,
-          r.collection_center,
-          r.district AS route_district
-        FROM farmers f
-        LEFT JOIN routes r
-          ON f.route_id = r.id
-        WHERE f.farmer_id = ?
-        LIMIT 1
-        `,
-        [farmerId]
-      );
+    const [rows] = await pool.query(
+      `
+      SELECT
+        f.id,
+        f.farmer_id,
+        f.full_name,
+        f.nic_number,
+        f.phone_number,
+        f.district,
+        f.status,
+        f.route_id,
+        f.approved_at,
+        f.rejected_at,
+
+        r.route_name,
+        r.collection_center,
+        r.district AS route_district,
+
+        c.collector_id,
+        c.full_name AS collector_name,
+        c.phone_number AS collector_phone
+
+      FROM farmers f
+
+      LEFT JOIN routes r
+        ON f.route_id = r.id
+
+      LEFT JOIN collectors c
+        ON f.route_id = c.route_id
+        AND c.status = 'active'
+
+      WHERE f.farmer_id = ?
+
+      LIMIT 1
+      `,
+      [farmerId]
+    );
 
     if (rows.length === 0) {
       return res.status(404).json({
@@ -177,12 +202,8 @@ exports.getFarmerById = async (req, res) => {
 
 exports.approveFarmer = async (req, res) => {
   const { farmerId } = req.params;
+  const { route_id } = req.body;
 
-  const {
-    route_id,
-  } = req.body;
-
-  // Route is required before approval
   if (!route_id) {
     return res.status(400).json({
       success: false,
@@ -192,24 +213,23 @@ exports.approveFarmer = async (req, res) => {
   }
 
   try {
-    // ======================================================
-    // CHECK FARMER EXISTS
-    // ======================================================
+    // ------------------------------------------------------
+    // FIND FARMER
+    // ------------------------------------------------------
 
-    const [farmerRows] =
-      await pool.query(
-        `
-        SELECT
-          id,
-          farmer_id,
-          full_name,
-          status
-        FROM farmers
-        WHERE farmer_id = ?
-        LIMIT 1
-        `,
-        [farmerId]
-      );
+    const [farmerRows] = await pool.query(
+      `
+      SELECT
+        id,
+        farmer_id,
+        full_name,
+        status
+      FROM farmers
+      WHERE farmer_id = ?
+      LIMIT 1
+      `,
+      [farmerId]
+    );
 
     if (farmerRows.length === 0) {
       return res.status(404).json({
@@ -218,8 +238,7 @@ exports.approveFarmer = async (req, res) => {
       });
     }
 
-    const farmer =
-      farmerRows[0];
+    const farmer = farmerRows[0];
 
     if (farmer.status === 'active') {
       return res.status(400).json({
@@ -229,24 +248,23 @@ exports.approveFarmer = async (req, res) => {
       });
     }
 
-    // ======================================================
-    // CHECK ROUTE EXISTS
-    // ======================================================
+    // ------------------------------------------------------
+    // CHECK ROUTE
+    // ------------------------------------------------------
 
-    const [routeRows] =
-      await pool.query(
-        `
-        SELECT
-          id,
-          route_name,
-          collection_center,
-          district
-        FROM routes
-        WHERE id = ?
-        LIMIT 1
-        `,
-        [route_id]
-      );
+    const [routeRows] = await pool.query(
+      `
+      SELECT
+        id,
+        route_name,
+        collection_center,
+        district
+      FROM routes
+      WHERE id = ?
+      LIMIT 1
+      `,
+      [route_id]
+    );
 
     if (routeRows.length === 0) {
       return res.status(404).json({
@@ -256,27 +274,25 @@ exports.approveFarmer = async (req, res) => {
       });
     }
 
-    const route =
-      routeRows[0];
+    const route = routeRows[0];
 
-    // ======================================================
-    // OPTIONAL:
-    // CHECK WHETHER ROUTE HAS AN ASSIGNED COLLECTOR
-    // ======================================================
+    // ------------------------------------------------------
+    // FIND ACTIVE COLLECTOR
+    // ------------------------------------------------------
 
-    const [collectorRows] =
-      await pool.query(
-        `
-        SELECT
-          collector_id,
-          full_name
-        FROM collectors
-        WHERE route_id = ?
-          AND status = 'active'
-        LIMIT 1
-        `,
-        [route_id]
-      );
+    const [collectorRows] = await pool.query(
+      `
+      SELECT
+        collector_id,
+        full_name,
+        phone_number
+      FROM collectors
+      WHERE route_id = ?
+        AND status = 'active'
+      LIMIT 1
+      `,
+      [route_id]
+    );
 
     if (collectorRows.length === 0) {
       return res.status(400).json({
@@ -286,12 +302,11 @@ exports.approveFarmer = async (req, res) => {
       });
     }
 
-    const collector =
-      collectorRows[0];
+    const collector = collectorRows[0];
 
-    // ======================================================
-    // APPROVE FARMER + SAVE ROUTE
-    // ======================================================
+    // ------------------------------------------------------
+    // APPROVE
+    // ------------------------------------------------------
 
     await pool.query(
       `
@@ -303,10 +318,7 @@ exports.approveFarmer = async (req, res) => {
         rejected_at = NULL
       WHERE farmer_id = ?
       `,
-      [
-        route_id,
-        farmerId,
-      ]
+      [route_id, farmerId]
     );
 
     return res.status(200).json({
@@ -316,36 +328,26 @@ exports.approveFarmer = async (req, res) => {
         'Farmer approved and route assigned successfully',
 
       farmer: {
-        farmer_id:
-          farmer.farmer_id,
-
-        full_name:
-          farmer.full_name,
-
-        status:
-          'active',
+        farmer_id: farmer.farmer_id,
+        full_name: farmer.full_name,
+        status: 'active',
       },
 
       route: {
-        id:
-          route.id,
-
-        route_name:
-          route.route_name,
-
+        id: route.id,
+        route_name: route.route_name,
         collection_center:
           route.collection_center,
-
-        district:
-          route.district,
+        district: route.district,
       },
 
       collector: {
         collector_id:
           collector.collector_id,
-
         full_name:
           collector.full_name,
+        phone_number:
+          collector.phone_number,
       },
     });
   } catch (err) {
@@ -369,24 +371,22 @@ exports.rejectFarmer = async (req, res) => {
   const { farmerId } = req.params;
 
   try {
-    const [rows] =
-      await pool.query(
-        `
-        SELECT
-          id,
-          status
-        FROM farmers
-        WHERE farmer_id = ?
-        LIMIT 1
-        `,
-        [farmerId]
-      );
+    const [rows] = await pool.query(
+      `
+      SELECT
+        id,
+        status
+      FROM farmers
+      WHERE farmer_id = ?
+      LIMIT 1
+      `,
+      [farmerId]
+    );
 
     if (rows.length === 0) {
       return res.status(404).json({
         success: false,
-        message:
-          'Farmer not found',
+        message: 'Farmer not found',
       });
     }
 
@@ -437,47 +437,347 @@ exports.rejectFarmer = async (req, res) => {
 
 exports.getFarmerSummary = async (req, res) => {
   try {
-    const [rows] =
-      await pool.query(`
-        SELECT
-          COUNT(*) AS total,
-          SUM(status = 'pending') AS pending,
-          SUM(status = 'active') AS active,
-          SUM(status = 'rejected') AS rejected
-        FROM farmers
-      `);
+    const [rows] = await pool.query(`
+      SELECT
+        COUNT(*) AS total,
 
-    const summary =
-      rows[0];
+        SUM(
+          status = 'pending'
+        ) AS pending,
+
+        SUM(
+          status = 'active'
+        ) AS active,
+
+        SUM(
+          status = 'rejected'
+        ) AS rejected
+
+      FROM farmers
+    `);
+
+    const summary = rows[0];
 
     return res.status(200).json({
       success: true,
 
       summary: {
         total:
-          Number(
-            summary.total
-          ) || 0,
+          Number(summary.total) || 0,
 
         pending:
-          Number(
-            summary.pending
-          ) || 0,
+          Number(summary.pending) || 0,
 
         active:
-          Number(
-            summary.active
-          ) || 0,
+          Number(summary.active) || 0,
 
         rejected:
-          Number(
-            summary.rejected
-          ) || 0,
+          Number(summary.rejected) || 0,
       },
     });
   } catch (err) {
     console.error(
       'Farmer summary error:',
+      err
+    );
+
+    return res.status(500).json({
+      success: false,
+      message: 'Server error',
+    });
+  }
+};
+
+// ==========================================================
+// GET FARMER COLLECTION & EARNINGS SUMMARY
+//
+// GET
+// /api/admin/farmers/:farmerId/collection-summary
+// ==========================================================
+
+exports.getFarmerCollectionSummary = async (
+  req,
+  res
+) => {
+  const { farmerId } = req.params;
+
+  try {
+    // ------------------------------------------------------
+    // FIND FARMER
+    // ------------------------------------------------------
+
+    const [farmerRows] = await pool.query(
+      `
+      SELECT
+        id,
+        farmer_id,
+        full_name
+      FROM farmers
+      WHERE farmer_id = ?
+      LIMIT 1
+      `,
+      [farmerId]
+    );
+
+    if (farmerRows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Farmer not found',
+      });
+    }
+
+    const farmer = farmerRows[0];
+
+    // ------------------------------------------------------
+    // GET COLLECTIONS
+    // ------------------------------------------------------
+
+    const [collections] = await pool.query(
+      `
+      SELECT
+        c.id,
+        c.collection_id,
+        c.collection_date,
+        c.net_weight,
+        c.rate,
+        c.total_deduction,
+        c.estimated_value,
+        c.status,
+        c.created_at
+
+      FROM collections c
+
+      WHERE c.farmer_id = ?
+
+        AND c.status IN (
+          'pending',
+          'verified'
+        )
+
+      ORDER BY
+        c.collection_date DESC,
+        c.id DESC
+      `,
+      [farmer.id]
+    );
+
+    // ------------------------------------------------------
+    // TOTALS
+    // ------------------------------------------------------
+
+    let totalKg = 0;
+    let totalEarnings = 0;
+
+    let thisMonthKg = 0;
+    let thisMonthEarnings = 0;
+
+    const now = new Date();
+
+    const currentYear =
+      now.getFullYear();
+
+    const currentMonth =
+      now.getMonth() + 1;
+
+    const monthlyMap = {};
+
+    // ------------------------------------------------------
+    // PROCESS COLLECTIONS
+    // ------------------------------------------------------
+
+    collections.forEach((item) => {
+      const kg =
+        Number(item.net_weight) || 0;
+
+      const earnings =
+        Number(item.estimated_value) || 0;
+
+      totalKg += kg;
+      totalEarnings += earnings;
+
+      if (!item.collection_date) {
+        return;
+      }
+
+      const collectionDate =
+        new Date(item.collection_date);
+
+      if (
+        Number.isNaN(
+          collectionDate.getTime()
+        )
+      ) {
+        return;
+      }
+
+      const year =
+        collectionDate.getFullYear();
+
+      const monthNumber =
+        collectionDate.getMonth() + 1;
+
+      // Current month
+      if (
+        year === currentYear &&
+        monthNumber === currentMonth
+      ) {
+        thisMonthKg += kg;
+        thisMonthEarnings += earnings;
+      }
+
+      // Monthly chart
+      const monthKey =
+        `${year}-${String(
+          monthNumber
+        ).padStart(2, '0')}`;
+
+      if (!monthlyMap[monthKey]) {
+        monthlyMap[monthKey] = {
+          year,
+          monthNumber,
+          kg: 0,
+          earnings: 0,
+        };
+      }
+
+      monthlyMap[monthKey].kg += kg;
+      monthlyMap[monthKey].earnings += earnings;
+    });
+
+    // ------------------------------------------------------
+    // MONTH NAMES
+    // ------------------------------------------------------
+
+    const monthNames = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+
+    // ------------------------------------------------------
+    // MONTHLY DATA
+    // ------------------------------------------------------
+
+    const monthly =
+      Object.keys(monthlyMap)
+        .sort()
+        .map((key) => {
+          const item =
+            monthlyMap[key];
+
+          return {
+            month:
+              `${monthNames[
+                item.monthNumber - 1
+              ]} ${String(
+                item.year
+              ).slice(-2)}`,
+
+            kg:
+              Number(
+                item.kg.toFixed(2)
+              ),
+
+            earnings:
+              Number(
+                item.earnings.toFixed(2)
+              ),
+          };
+        });
+
+    // ------------------------------------------------------
+    // RECENT COLLECTIONS
+    // ------------------------------------------------------
+
+    const recent =
+      collections
+        .slice(0, 10)
+        .map((item) => ({
+          id: item.id,
+
+          collection_id:
+            item.collection_id,
+
+          date:
+            item.collection_date,
+
+          kg:
+            Number(
+              item.net_weight
+            ) || 0,
+
+          rate:
+            Number(
+              item.rate
+            ) || 0,
+
+          amount:
+            Number(
+              item.estimated_value
+            ) || 0,
+
+          deductions:
+            Number(
+              item.total_deduction
+            ) || 0,
+
+          status:
+            item.status,
+        }));
+
+    // ------------------------------------------------------
+    // RESPONSE
+    // ------------------------------------------------------
+
+    return res.status(200).json({
+      success: true,
+
+      farmer: {
+        farmer_id:
+          farmer.farmer_id,
+
+        full_name:
+          farmer.full_name,
+      },
+
+      summary: {
+        total_kg:
+          Number(
+            totalKg.toFixed(2)
+          ),
+
+        this_month_kg:
+          Number(
+            thisMonthKg.toFixed(2)
+          ),
+
+        total_earnings:
+          Number(
+            totalEarnings.toFixed(2)
+          ),
+
+        this_month_earnings:
+          Number(
+            thisMonthEarnings.toFixed(2)
+          ),
+      },
+
+      monthly,
+
+      recent,
+    });
+  } catch (err) {
+    console.error(
+      'Get farmer collection summary error:',
       err
     );
 
