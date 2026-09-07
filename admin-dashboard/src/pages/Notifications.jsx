@@ -1,5 +1,4 @@
 import {
-  Bell,
   Send,
   Search,
   CheckCircle,
@@ -8,6 +7,8 @@ import {
   User,
   Wallet,
   AlertCircle,
+  Check,
+  X,
 } from "lucide-react";
 
 import {
@@ -22,6 +23,10 @@ import {
 // ==========================================================
 
 const API_BASE_URL = "http://localhost:5000/api";
+
+// ==========================================================
+// AUTH HELPERS
+// ==========================================================
 
 const getToken = () => {
   return (
@@ -45,6 +50,10 @@ const getAuthHeaders = () => {
       : {}),
   };
 };
+
+// ==========================================================
+// FETCH HELPER
+// ==========================================================
 
 const fetchJson = async (url, options = {}) => {
   const response = await fetch(url, {
@@ -145,33 +154,25 @@ const extractList = (data, keys = []) => {
 };
 
 // ==========================================================
-// NOTIFICATIONS
+// COMPONENT
 // ==========================================================
 
 function Notifications() {
   // ========================================================
-  // REAL FARMERS
+  // DATA
   // ========================================================
 
   const [farmers, setFarmers] = useState([]);
-
-  // ========================================================
-  // REAL COLLECTORS
-  // ========================================================
-
   const [collectors, setCollectors] = useState([]);
-
-  // ========================================================
-  // ADVANCE REQUESTS
-  // ========================================================
-
   const [advanceRequests, setAdvanceRequests] = useState([]);
-
-  // ========================================================
-  // NOTIFICATION HISTORY
-  // ========================================================
-
   const [notifications, setNotifications] = useState([]);
+
+  // ========================================================
+  // MANUAL SENT ADVANCE NOTIFICATIONS
+  // ========================================================
+
+  const [sentAdvanceNotifications, setSentAdvanceNotifications] =
+    useState(new Set());
 
   // ========================================================
   // LOADING
@@ -179,9 +180,10 @@ function Notifications() {
 
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [processingRequest, setProcessingRequest] = useState(false);
 
   // ========================================================
-  // FORM STATES
+  // RECIPIENT
   // ========================================================
 
   const [recipientType, setRecipientType] =
@@ -190,21 +192,32 @@ function Notifications() {
   const [selectedRecipient, setSelectedRecipient] =
     useState("");
 
+  // ========================================================
+  // NOTIFICATION
+  // ========================================================
+
   const [notificationType, setNotificationType] =
     useState("Monthly Payment Issued");
 
   const [paymentMonth, setPaymentMonth] =
     useState("August 2026");
 
-  const [title, setTitle] = useState(
-    "Monthly Payment Issued"
-  );
+  const [title, setTitle] =
+    useState("Monthly Payment Issued");
 
   const [messageText, setMessageText] = useState(
     "Your August 2026 tea collection payment has been issued. Please check your registered bank account."
   );
 
+  // ========================================================
+  // SEARCH
+  // ========================================================
+
   const [search, setSearch] = useState("");
+
+  // ========================================================
+  // GLOBAL MESSAGE
+  // ========================================================
 
   const [message, setMessage] = useState({
     type: "",
@@ -212,7 +225,25 @@ function Notifications() {
   });
 
   // ========================================================
-  // LOAD DATA
+  // ADVANCE ACTION MODAL
+  // ========================================================
+
+  const [advanceActionModal, setAdvanceActionModal] =
+    useState({
+      open: false,
+      action: "",
+      request: null,
+    });
+
+  // ========================================================
+  // SELECTED ADVANCE REQUEST
+  // ========================================================
+
+  const [selectedAdvanceRequestId, setSelectedAdvanceRequestId] =
+    useState(null);
+
+  // ========================================================
+  // LOAD ALL DATA
   // ========================================================
 
   const loadData = useCallback(async () => {
@@ -241,15 +272,12 @@ function Notifications() {
       // ADVANCE REQUESTS
       // ======================================================
 
-      const advanceResult = results[0];
-
-      if (advanceResult.status === "fulfilled") {
-        const data = advanceResult.value;
+      if (results[0].status === "fulfilled") {
+        const data = results[0].value;
 
         const list = extractList(data, [
           "advance_requests",
           "advanceRequests",
-          "requests",
         ]);
 
         const mappedRequests = list.map((item) => ({
@@ -260,6 +288,9 @@ function Notifications() {
             item.farmer_id ||
             "",
 
+          farmerInternalId:
+            item.farmer_id || "",
+
           farmer:
             item.farmer_name ||
             item.full_name ||
@@ -268,6 +299,7 @@ function Notifications() {
           phone:
             item.farmer_phone ||
             item.phone_number ||
+            item.phone ||
             "",
 
           nic:
@@ -275,7 +307,8 @@ function Notifications() {
             item.nic_number ||
             "",
 
-          amount: Number(item.amount) || 0,
+          amount:
+            Number(item.amount) || 0,
 
           reason:
             item.reason || "-",
@@ -286,6 +319,12 @@ function Notifications() {
           date:
             formatDate(item.created_at),
 
+          createdAt:
+            item.created_at,
+
+          updatedAt:
+            item.updated_at,
+
           status:
             normalizeStatus(item.status),
         }));
@@ -293,83 +332,65 @@ function Notifications() {
         setAdvanceRequests(mappedRequests);
       } else {
         console.error(
-          "Failed to load advance requests:",
-          advanceResult.reason
+          "Advance requests load error:",
+          results[0].reason
         );
 
         setAdvanceRequests([]);
-
-        setMessage({
-          type: "error",
-          text:
-            advanceResult.reason?.message ||
-            "Failed to load advance requests.",
-        });
       }
 
       // ======================================================
       // ADMIN NOTIFICATIONS
       // ======================================================
 
-      const notificationResult = results[1];
-
-      if (
-        notificationResult.status ===
-        "fulfilled"
-      ) {
-        const data = notificationResult.value;
+      if (results[1].status === "fulfilled") {
+        const data = results[1].value;
 
         const list = extractList(data, [
           "notifications",
           "admin_notifications",
         ]);
 
-        const mappedNotifications = list.map(
-          (item) => ({
-            id: item.id,
+        const mappedNotifications = list.map((item) => ({
+          id: item.id,
 
-            title:
-              item.title ||
-              "Notification",
+          title:
+            item.title || "Notification",
 
-            message:
-              item.message ||
-              "",
+          message:
+            item.message || "",
 
-            recipient:
-              item.recipient ||
-              "Admin",
+          recipient:
+            item.recipient || "Admin",
 
-            type:
-              item.type ===
-              "new_advance_request"
-                ? "New Advance Request"
-                : item.type ||
-                  "Notification",
+          type:
+            item.type === "new_advance_request"
+              ? "New Advance Request"
+              : item.type || "Notification",
 
-            date:
-              formatDateTime(
-                item.created_at
-              ),
+          date:
+            formatDateTime(item.created_at),
 
-            status:
-              Number(item.is_read) === 1 ||
-              item.is_read === true
-                ? "Read"
-                : "Unread",
+          status:
+            Number(item.is_read) === 1 ||
+            item.is_read === true
+              ? "Read"
+              : "Unread",
 
-            referenceId:
-              item.reference_id,
-          })
-        );
+          referenceId:
+            item.reference_id,
+
+          farmerId:
+            item.farmer_id,
+        }));
 
         setNotifications(
           mappedNotifications
         );
       } else {
         console.error(
-          "Failed to load notifications:",
-          notificationResult.reason
+          "Admin notifications load error:",
+          results[1].reason
         );
 
         setNotifications([]);
@@ -379,36 +400,22 @@ function Notifications() {
       // FARMERS
       // ======================================================
 
-      const farmerResult = results[2];
-
-      if (
-        farmerResult.status ===
-        "fulfilled"
-      ) {
-        const data =
-          farmerResult.value;
+      if (results[2].status === "fulfilled") {
+        const data = results[2].value;
 
         const list = extractList(data, [
           "farmers",
           "data",
         ]);
 
-        /*
-         * IMPORTANT
-         *
-         * farmer_notifications.farmer_id
-         * uses farmers.id.
-         *
-         * Do NOT use farmer_id code here
-         * as the option value.
-         */
-
-        const mappedFarmers = list.map(
-          (item) => ({
+        const mappedFarmers = list
+          .map((item) => ({
             id: item.id,
 
             farmerCode:
-              item.farmer_id || "",
+              item.farmer_id ||
+              item.farmer_code ||
+              "",
 
             name:
               item.full_name ||
@@ -419,18 +426,19 @@ function Notifications() {
               item.phone_number ||
               item.phone ||
               "",
-          })
-        );
+          }))
+          .filter(
+            (item) =>
+              item.id !== undefined &&
+              item.id !== null &&
+              item.id !== ""
+          );
 
-        setFarmers(
-          mappedFarmers.filter(
-            (item) => item.id
-          )
-        );
+        setFarmers(mappedFarmers);
       } else {
         console.error(
-          "Failed to load farmers:",
-          farmerResult.reason
+          "Farmers load error:",
+          results[2].reason
         );
 
         setFarmers([]);
@@ -440,22 +448,16 @@ function Notifications() {
       // COLLECTORS
       // ======================================================
 
-      const collectorResult = results[3];
-
-      if (
-        collectorResult.status ===
-        "fulfilled"
-      ) {
-        const data =
-          collectorResult.value;
+      if (results[3].status === "fulfilled") {
+        const data = results[3].value;
 
         const list = extractList(data, [
           "collectors",
           "data",
         ]);
 
-        const mappedCollectors =
-          list.map((item) => ({
+        const mappedCollectors = list
+          .map((item) => ({
             id:
               item.collector_id ||
               item.id,
@@ -464,24 +466,31 @@ function Notifications() {
               item.full_name ||
               item.name ||
               "Unknown Collector",
-          }));
 
-        setCollectors(
-          mappedCollectors.filter(
-            (item) => item.id
-          )
-        );
+            phone:
+              item.phone_number ||
+              item.phone ||
+              "",
+          }))
+          .filter(
+            (item) =>
+              item.id !== undefined &&
+              item.id !== null &&
+              item.id !== ""
+          );
+
+        setCollectors(mappedCollectors);
       } else {
         console.error(
-          "Failed to load collectors:",
-          collectorResult.reason
+          "Collectors load error:",
+          results[3].reason
         );
 
         setCollectors([]);
       }
     } catch (error) {
       console.error(
-        "Failed to load notification data:",
+        "Notifications load error:",
         error
       );
 
@@ -505,7 +514,125 @@ function Notifications() {
   }, [loadData]);
 
   // ========================================================
-  // GET RECIPIENT NAME
+  // BACKEND NOTIFICATION TYPE
+  // ========================================================
+
+  const getBackendNotificationType = () => {
+    switch (notificationType) {
+      case "Monthly Payment Issued":
+        return "monthly_payment";
+
+      case "Advance Request Update":
+        return "advance_request";
+
+      case "Collection Update":
+        return "collection_update";
+
+      case "Verification Update":
+        return "verification_update";
+
+      default:
+        return "general";
+    }
+  };
+
+  // ========================================================
+  // NOTIFICATION TYPE CHANGE
+  // ========================================================
+
+  const handleNotificationTypeChange = (value) => {
+    setNotificationType(value);
+
+    if (
+      value ===
+      "Monthly Payment Issued"
+    ) {
+      setTitle(
+        "Monthly Payment Issued"
+      );
+
+      setMessageText(
+        `Your ${paymentMonth} tea collection payment has been issued. Please check your registered bank account.`
+      );
+
+      return;
+    }
+
+    if (
+      value ===
+      "Advance Request Update"
+    ) {
+      setTitle(
+        "Advance Request Update"
+      );
+
+      setMessageText(
+        "Your advance request has been reviewed. Please check your request status."
+      );
+
+      return;
+    }
+
+    if (
+      value ===
+      "Collection Update"
+    ) {
+      setTitle(
+        "Collection Update"
+      );
+
+      setMessageText(
+        "Your tea collection information has been updated."
+      );
+
+      return;
+    }
+
+    if (
+      value ===
+      "Verification Update"
+    ) {
+      setTitle(
+        "Verification Update"
+      );
+
+      setMessageText(
+        "Your farmer verification information has been updated."
+      );
+
+      return;
+    }
+
+    setTitle(
+      "General Announcement"
+    );
+
+    setMessageText("");
+  };
+
+  // ========================================================
+  // MONTH CHANGE
+  // ========================================================
+
+  const handleMonthChange = (value) => {
+    setPaymentMonth(value);
+
+    if (
+      notificationType ===
+      "Monthly Payment Issued"
+    ) {
+      setTitle(
+        "Monthly Payment Issued"
+      );
+
+      setMessageText(
+        `Your ${value} tea collection payment has been issued. Please check your registered bank account.`
+      );
+    }
+  };
+
+  // ========================================================
+  // RECIPIENT NAME
   // ========================================================
 
   const getRecipientName = () => {
@@ -513,14 +640,14 @@ function Notifications() {
       recipientType ===
       "all-farmers"
     ) {
-      return "All Farmers";
+      return `All Farmers (${farmers.length})`;
     }
 
     if (
       recipientType ===
       "all-collectors"
     ) {
-      return "All Collectors";
+      return `All Collectors (${collectors.length})`;
     }
 
     if (
@@ -531,14 +658,13 @@ function Notifications() {
         farmers.find(
           (item) =>
             String(item.id) ===
-            String(
-              selectedRecipient
-            )
+            String(selectedRecipient)
         );
 
-      return farmer
-        ? farmer.name
-        : "Selected Farmer";
+      return (
+        farmer?.name ||
+        "Select Farmer"
+      );
     }
 
     if (
@@ -549,138 +675,63 @@ function Notifications() {
         collectors.find(
           (item) =>
             String(item.id) ===
-            String(
-              selectedRecipient
-            )
+            String(selectedRecipient)
         );
 
-      return collector
-        ? collector.name
-        : "Selected Collector";
-    }
-
-    return "Recipient";
-  };
-
-  // ========================================================
-  // NOTIFICATION TYPE CHANGE
-  // ========================================================
-
-  const handleNotificationTypeChange =
-    (value) => {
-      setNotificationType(value);
-
-      if (
-        value ===
-        "Monthly Payment Issued"
-      ) {
-        setTitle(
-          "Monthly Payment Issued"
-        );
-
-        setMessageText(
-          `Your ${paymentMonth} tea collection payment has been issued. Please check your registered bank account.`
-        );
-      }
-
-      if (
-        value ===
-        "General Announcement"
-      ) {
-        setTitle(
-          "General Announcement"
-        );
-
-        setMessageText("");
-      }
-
-      if (
-        value ===
-        "Advance Request Update"
-      ) {
-        setTitle(
-          "Advance Request Update"
-        );
-
-        setMessageText(
-          "Your advance request has been reviewed. Please check your notification for the latest update."
-        );
-      }
-
-      if (
-        value ===
-        "Collection Update"
-      ) {
-        setTitle(
-          "Collection Update"
-        );
-
-        setMessageText(
-          "Your tea leaf collection details have been updated successfully."
-        );
-      }
-
-      if (
-        value ===
-        "Verification Update"
-      ) {
-        setTitle(
-          "Verification Update"
-        );
-
-        setMessageText(
-          "Your tea leaf collection verification status has been updated."
-        );
-      }
-    };
-
-  // ========================================================
-  // PAYMENT MONTH CHANGE
-  // ========================================================
-
-  const handleMonthChange = (value) => {
-    setPaymentMonth(value);
-
-    if (
-      notificationType ===
-      "Monthly Payment Issued"
-    ) {
-      setMessageText(
-        `Your ${value} tea collection payment has been issued. Please check your registered bank account.`
+      return (
+        collector?.name ||
+        "Select Collector"
       );
     }
+
+    return "Select recipient";
   };
 
   // ========================================================
-  // NOTIFY ADVANCE REQUEST
+  // NOTIFY FARMER FROM ADVANCE REQUEST
   // ========================================================
 
-  const handleNotifyAdvance = (
-    request
-  ) => {
+  const handleNotifyAdvance = (request) => {
+    setSelectedAdvanceRequestId(
+      request.id
+    );
+
     setRecipientType("farmer");
 
-    /*
-     * farmerId from advance API may be
-     * farmer_code or DB id.
-     *
-     * Find matching farmer and use DB id.
-     */
-
-    const matchingFarmer =
+    let farmer =
       farmers.find(
-        (farmer) =>
-          String(farmer.id) ===
-            String(request.farmerId) ||
-          String(farmer.farmerCode) ===
-            String(request.farmerId)
+        (item) =>
+          String(item.id) ===
+          String(
+            request.farmerInternalId
+          )
       );
 
-    setSelectedRecipient(
-      matchingFarmer
-        ? String(matchingFarmer.id)
-        : String(request.farmerId)
-    );
+    if (!farmer) {
+      farmer =
+        farmers.find(
+          (item) =>
+            String(
+              item.farmerCode
+            ) ===
+            String(
+              request.farmerId
+            )
+        );
+    }
+
+    if (farmer) {
+      setSelectedRecipient(
+        String(farmer.id)
+      );
+    } else {
+      setSelectedRecipient(
+        String(
+          request.farmerInternalId ||
+            ""
+        )
+      );
+    }
 
     setNotificationType(
       "Advance Request Update"
@@ -690,263 +741,402 @@ function Notifications() {
       "Advance Request Update"
     );
 
+    const amount =
+      Number(
+        request.amount
+      ).toLocaleString(
+        "en-LK",
+        {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        }
+      );
+
     const status =
       normalizeStatus(
         request.status
       );
 
-    let statusText =
-      "has been reviewed.";
-
-    if (
-      status === "approved"
-    ) {
-      statusText =
-        "has been approved.";
-    }
-
-    if (
+    if (status === "approved") {
+      setMessageText(
+        `Your advance request of LKR ${amount} has been approved by the admin.`
+      );
+    } else if (
       status === "rejected"
     ) {
-      statusText =
-        "has been rejected.";
+      setMessageText(
+        `Your advance request of LKR ${amount} has been rejected by the admin.`
+      );
+    } else {
+      setMessageText(
+        `Your advance request of LKR ${amount} is currently pending review.`
+      );
+    }
+
+    setMessage({
+      type: "",
+      text: "",
+    });
+
+    setTimeout(() => {
+      document
+        .getElementById(
+          "send-notification-section"
+        )
+        ?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+    }, 100);
+  };
+
+  // ========================================================
+  // SEND MANUAL NOTIFICATION
+  // ========================================================
+
+  const handleSendNotification = async (
+    event
+  ) => {
+    event.preventDefault();
+
+    setMessage({
+      type: "",
+      text: "",
+    });
+
+    // ------------------------------------------------------
+    // VALIDATION
+    // ------------------------------------------------------
+
+    if (!title.trim()) {
+      setMessage({
+        type: "error",
+        text:
+          "Notification title is required.",
+      });
+
+      return;
+    }
+
+    if (!messageText.trim()) {
+      setMessage({
+        type: "error",
+        text:
+          "Notification message is required.",
+      });
+
+      return;
     }
 
     if (
-      status === "pending"
+      recipientType ===
+        "farmer" &&
+      !selectedRecipient
     ) {
-      statusText =
-        "is currently pending review.";
+      setMessage({
+        type: "error",
+        text:
+          "Please select a farmer.",
+      });
+
+      return;
     }
 
-    setMessageText(
-      `Your advance request of LKR ${Number(
-        request.amount
-      ).toLocaleString(
-        "en-LK"
-      )} ${statusText}`
-    );
+    if (
+      recipientType ===
+        "collector" &&
+      !selectedRecipient
+    ) {
+      setMessage({
+        type: "error",
+        text:
+          "Please select a collector.",
+      });
 
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
+      return;
+    }
+
+    // ------------------------------------------------------
+    // CURRENT BACKEND ONLY SUPPORTS SELECTED FARMER
+    // ------------------------------------------------------
+
+    if (
+      recipientType !==
+      "farmer"
+    ) {
+      setMessage({
+        type: "error",
+        text:
+          "Currently notifications can be sent to a selected farmer only.",
+      });
+
+      return;
+    }
+
+    try {
+      setSending(true);
+
+      // ----------------------------------------------------
+      // IMPORTANT:
+      // DO NOT SEND reference_id.
+      //
+      // farmer_notifications table does not have
+      // reference_id column.
+      // ----------------------------------------------------
+
+      const response =
+        await fetchJson(
+          `${API_BASE_URL}/farmer-notifications/admin/send`,
+          {
+            method: "POST",
+
+            body: JSON.stringify({
+              farmer_id:
+                Number(
+                  selectedRecipient
+                ),
+
+              title:
+                title.trim(),
+
+              message:
+                messageText.trim(),
+
+              type:
+                getBackendNotificationType(),
+            }),
+          }
+        );
+
+      // ----------------------------------------------------
+      // MARK MANUAL ADVANCE NOTIFICATION AS SENT
+      // ----------------------------------------------------
+
+      if (
+        notificationType ===
+          "Advance Request Update" &&
+        selectedAdvanceRequestId
+      ) {
+        setSentAdvanceNotifications(
+          (previous) => {
+            const updated =
+              new Set(previous);
+
+            updated.add(
+              String(
+                selectedAdvanceRequestId
+              )
+            );
+
+            return updated;
+          }
+        );
+      }
+
+      // ----------------------------------------------------
+      // SUCCESS
+      // ----------------------------------------------------
+
+      setMessage({
+        type: "success",
+        text:
+          response?.message ||
+          "Notification sent successfully.",
+      });
+
+      // ----------------------------------------------------
+      // RESET FORM
+      // ----------------------------------------------------
+
+      setSelectedRecipient("");
+
+      setSelectedAdvanceRequestId(
+        null
+      );
+
+      setRecipientType(
+        "all-farmers"
+      );
+
+      setNotificationType(
+        "General Announcement"
+      );
+
+      setTitle(
+        "General Announcement"
+      );
+
+      setMessageText("");
+
+      // ----------------------------------------------------
+      // REFRESH HISTORY
+      // ----------------------------------------------------
+
+      await loadData();
+    } catch (error) {
+      console.error(
+        "Send notification error:",
+        error
+      );
+
+      setMessage({
+        type: "error",
+        text:
+          error.message ||
+          "Failed to send notification.",
+      });
+    } finally {
+      setSending(false);
+    }
+  };
+
+  // ========================================================
+  // OPEN APPROVE / REJECT MODAL
+  // ========================================================
+
+  const openAdvanceActionModal = (
+    request,
+    action
+  ) => {
+    setAdvanceActionModal({
+      open: true,
+      action,
+      request,
     });
   };
 
   // ========================================================
-  // GET BACKEND NOTIFICATION TYPE
+  // CLOSE MODAL
   // ========================================================
 
-  const getBackendNotificationType =
-    () => {
-      switch (
-        notificationType
+  const closeAdvanceActionModal = () => {
+    if (
+      processingRequest
+    ) {
+      return;
+    }
+
+    setAdvanceActionModal({
+      open: false,
+      action: "",
+      request: null,
+    });
+  };
+
+  // ========================================================
+  // APPROVE / REJECT REQUEST
+  // ========================================================
+
+  const handleAdvanceAction =
+    async () => {
+      const request =
+        advanceActionModal.request;
+
+      const action =
+        advanceActionModal.action;
+
+      if (!request?.id) {
+        return;
+      }
+
+      if (
+        action !== "approve" &&
+        action !== "reject"
       ) {
-        case "Monthly Payment Issued":
-          return "payment";
+        return;
+      }
 
-        case "Advance Request Update":
-          return "advance_request";
+      try {
+        setProcessingRequest(
+          true
+        );
 
-        case "Collection Update":
-          return "collection_update";
+        setMessage({
+          type: "",
+          text: "",
+        });
 
-        case "Verification Update":
-          return "verification";
+        const endpoint =
+          action === "approve"
+            ? `${API_BASE_URL}/advance-requests/admin/${request.id}/approve`
+            : `${API_BASE_URL}/advance-requests/admin/${request.id}/reject`;
 
-        case "General Announcement":
-        default:
-          return "notice";
+        const response =
+          await fetchJson(
+            endpoint,
+            {
+              method: "PATCH",
+            }
+          );
+
+        // ----------------------------------------------------
+        // CLOSE MODAL
+        // ----------------------------------------------------
+
+        setAdvanceActionModal({
+          open: false,
+          action: "",
+          request: null,
+        });
+
+        // ----------------------------------------------------
+        // SUCCESS
+        // ----------------------------------------------------
+
+        setMessage({
+          type: "success",
+          text:
+            response?.message ||
+            `Advance request ${
+              action === "approve"
+                ? "approved"
+                : "rejected"
+            } successfully.`,
+        });
+
+        // ----------------------------------------------------
+        // BACKEND AUTOMATICALLY CREATES
+        // FARMER NOTIFICATION
+        // ----------------------------------------------------
+
+        await loadData();
+      } catch (error) {
+        console.error(
+          "Advance action error:",
+          error
+        );
+
+        setMessage({
+          type: "error",
+          text:
+            error.message ||
+            `Failed to ${
+              action === "approve"
+                ? "approve"
+                : "reject"
+            } advance request.`,
+        });
+      } finally {
+        setProcessingRequest(
+          false
+        );
       }
     };
 
   // ========================================================
-  // SEND NOTIFICATION
-  // ========================================================
-
-  const handleSendNotification =
-    async (event) => {
-      event.preventDefault();
-
-      // ----------------------------------------------------
-      // VALIDATION
-      // ----------------------------------------------------
-
-      if (!title.trim()) {
-        setMessage({
-          type: "error",
-          text:
-            "Please enter a notification title.",
-        });
-
-        return;
-      }
-
-      if (!messageText.trim()) {
-        setMessage({
-          type: "error",
-          text:
-            "Please enter a notification message.",
-        });
-
-        return;
-      }
-
-      if (
-        recipientType === "farmer" &&
-        !selectedRecipient
-      ) {
-        setMessage({
-          type: "error",
-          text:
-            "Please select a farmer.",
-        });
-
-        return;
-      }
-
-      // ----------------------------------------------------
-      // SELECTED FARMER
-      // ----------------------------------------------------
-
-      if (
-        recipientType === "farmer"
-      ) {
-        try {
-          setSending(true);
-
-          setMessage({
-            type: "",
-            text: "",
-          });
-
-          const response =
-            await fetchJson(
-              `${API_BASE_URL}/farmer-notifications/admin/send`,
-              {
-                method: "POST",
-
-                body: JSON.stringify({
-                  farmer_id:
-                    Number(
-                      selectedRecipient
-                    ),
-
-                  title:
-                    title.trim(),
-
-                  message:
-                    messageText.trim(),
-
-                  type:
-                    getBackendNotificationType(),
-                }),
-              }
-            );
-
-          console.log(
-            "Farmer notification sent:",
-            response
-          );
-
-          const farmer =
-            farmers.find(
-              (item) =>
-                String(item.id) ===
-                String(
-                  selectedRecipient
-                )
-            );
-
-          setMessage({
-            type: "success",
-            text: `Notification sent successfully to ${
-              farmer?.name ||
-              "the farmer"
-            }.`,
-          });
-
-          // Reset form
-          setSelectedRecipient("");
-
-          setNotificationType(
-            "General Announcement"
-          );
-
-          setTitle(
-            "General Announcement"
-          );
-
-          setMessageText("");
-
-          // Reload notification history
-          await loadData();
-        } catch (error) {
-          console.error(
-            "Failed to send farmer notification:",
-            error
-          );
-
-          setMessage({
-            type: "error",
-            text:
-              error.message ||
-              "Failed to send notification.",
-          });
-        } finally {
-          setSending(false);
-        }
-
-        return;
-      }
-
-      // ----------------------------------------------------
-      // ALL FARMERS
-      // ----------------------------------------------------
-
-      if (
-        recipientType ===
-        "all-farmers"
-      ) {
-        setMessage({
-          type: "error",
-          text:
-            "Please select a specific farmer. All Farmers sending is not enabled yet.",
-        });
-
-        return;
-      }
-
-      // ----------------------------------------------------
-      // COLLECTOR
-      // ----------------------------------------------------
-
-      if (
-        recipientType ===
-          "collector" ||
-        recipientType ===
-          "all-collectors"
-      ) {
-        setMessage({
-          type: "error",
-          text:
-            "Collector notification sending is not connected yet.",
-        });
-
-        return;
-      }
-    };
-
-  // ========================================================
-  // SEARCH
+  // FILTER NOTIFICATIONS
   // ========================================================
 
   const filteredNotifications =
     useMemo(() => {
       const keyword =
         search
-          .toLowerCase()
-          .trim();
+          .trim()
+          .toLowerCase();
+
+      if (!keyword) {
+        return notifications;
+      }
 
       return notifications.filter(
         (notification) => {
@@ -999,27 +1189,39 @@ function Notifications() {
     notifications.length;
 
   // ========================================================
-  // PAGE
+  // RENDER
   // ========================================================
 
   return (
-    <div className="w-full">
-
+    <div className="space-y-0">
       {/* ==================================================
-          MESSAGE
+          GLOBAL MESSAGE
       ================================================== */}
 
       {message.text && (
         <div
-          className={`mb-5 flex items-center justify-between rounded-xl px-4 py-3 text-[11px] ${
-            message.type === "error"
-              ? "border border-[#F5C2C0] bg-[#FFF5F4] text-[#D92D20]"
-              : "border border-[#CFE7D5] bg-[#EDF8F0] text-[#0B6B2D]"
+          className={`mb-5 flex items-start gap-3 rounded-xl border p-4 ${
+            message.type === "success"
+              ? "border-[#BFE0C7] bg-[#EDF8F0] text-[#0B6B2D]"
+              : "border-[#F5C2BE] bg-[#FFF5F4] text-[#D92D20]"
           }`}
         >
-          <span>
+          {message.type ===
+          "success" ? (
+            <CheckCircle
+              size={16}
+              className="mt-0.5 shrink-0"
+            />
+          ) : (
+            <AlertCircle
+              size={16}
+              className="mt-0.5 shrink-0"
+            />
+          )}
+
+          <p className="text-[10px] font-semibold leading-5">
             {message.text}
-          </span>
+          </p>
 
           <button
             type="button"
@@ -1029,9 +1231,9 @@ function Notifications() {
                 text: "",
               })
             }
-            className="ml-4 text-[16px]"
+            className="ml-auto rounded-lg p-1 transition hover:bg-black/5"
           >
-            ×
+            <X size={14} />
           </button>
         </div>
       )}
@@ -1041,15 +1243,12 @@ function Notifications() {
       ================================================== */}
 
       <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-
         <div className="rounded-2xl border border-[#E7ECE9] bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
-
           <p className="text-[9px] font-medium uppercase tracking-[0.04em] text-[#98A2B3]">
             Pending Advance Requests
           </p>
 
           <div className="mt-1 flex items-center justify-between">
-
             <p className="text-[20px] font-bold text-[#18211D]">
               {pendingAdvanceCount}
             </p>
@@ -1060,19 +1259,15 @@ function Notifications() {
                 className="text-[#B76E00]"
               />
             </div>
-
           </div>
-
         </div>
 
         <div className="rounded-2xl border border-[#E7ECE9] bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
-
           <p className="text-[9px] font-medium uppercase tracking-[0.04em] text-[#98A2B3]">
             Notifications
           </p>
 
           <div className="mt-1 flex items-center justify-between">
-
             <p className="text-[20px] font-bold text-[#18211D]">
               {notificationCount}
             </p>
@@ -1083,19 +1278,15 @@ function Notifications() {
                 className="text-[#0B6B2D]"
               />
             </div>
-
           </div>
-
         </div>
 
         <div className="rounded-2xl border border-[#E7ECE9] bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
-
           <p className="text-[9px] font-medium uppercase tracking-[0.04em] text-[#98A2B3]">
             Registered Recipients
           </p>
 
           <div className="mt-1 flex items-center justify-between">
-
             <p className="text-[20px] font-bold text-[#18211D]">
               {farmers.length +
                 collectors.length}
@@ -1107,11 +1298,8 @@ function Notifications() {
                 className="text-[#667085]"
               />
             </div>
-
           </div>
-
         </div>
-
       </div>
 
       {/* ==================================================
@@ -1119,11 +1307,8 @@ function Notifications() {
       ================================================== */}
 
       <div className="mb-5 overflow-hidden rounded-2xl border border-[#E7ECE9] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
-
         <div className="flex flex-col gap-3 border-b border-[#EEF1EF] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-
           <div>
-
             <p className="text-[9px] font-medium uppercase tracking-[0.05em] text-[#98A2B3]">
               Advance Management
             </p>
@@ -1136,11 +1321,9 @@ function Notifications() {
               Review farmer advance requests and
               notify farmers about the request status.
             </p>
-
           </div>
 
           <div className="flex h-9 items-center gap-2 rounded-xl bg-[#F8FAF8] px-3">
-
             <Wallet
               size={14}
               className="text-[#0B6B2D]"
@@ -1149,19 +1332,13 @@ function Notifications() {
             <span className="text-[10px] font-semibold text-[#475467]">
               {pendingAdvanceCount} Pending
             </span>
-
           </div>
-
         </div>
 
         <div className="overflow-x-auto">
-
-          <table className="w-full min-w-[850px]">
-
+          <table className="w-full min-w-[900px]">
             <thead>
-
               <tr className="border-b border-[#EEF1EF] bg-[#FAFBFA]">
-
                 <th className="px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
                   Farmer
                 </th>
@@ -1185,27 +1362,20 @@ function Notifications() {
                 <th className="px-5 py-3 text-right text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
                   Action
                 </th>
-
               </tr>
-
             </thead>
 
             <tbody>
-
               {loading && (
                 <tr>
-
                   <td
                     colSpan="6"
                     className="px-5 py-12 text-center"
                   >
-
                     <p className="text-[11px] font-semibold text-[#475467]">
                       Loading advance requests...
                     </p>
-
                   </td>
-
                 </tr>
               )}
 
@@ -1213,14 +1383,11 @@ function Notifications() {
                 advanceRequests.length ===
                   0 && (
                   <tr>
-
                     <td
                       colSpan="6"
                       className="px-5 py-12 text-center"
                     >
-
                       <div className="flex flex-col items-center">
-
                         <Wallet
                           size={20}
                           className="text-[#98A2B3]"
@@ -1233,11 +1400,8 @@ function Notifications() {
                         <p className="mt-1 text-[10px] text-[#98A2B3]">
                           New farmer advance requests will appear here.
                         </p>
-
                       </div>
-
                     </td>
-
                   </tr>
                 )}
 
@@ -1249,6 +1413,13 @@ function Notifications() {
                         request.status
                       );
 
+                    const isSent =
+                      sentAdvanceNotifications.has(
+                        String(
+                          request.id
+                        )
+                      );
+
                     return (
                       <tr
                         key={
@@ -1256,9 +1427,9 @@ function Notifications() {
                         }
                         className="border-b border-[#EEF1EF] last:border-b-0 transition hover:bg-[#FAFBFA]"
                       >
+                        {/* FARMER */}
 
                         <td className="px-5 py-4">
-
                           <p className="text-[11px] font-bold text-[#18211D]">
                             {
                               request.farmer
@@ -1270,11 +1441,11 @@ function Notifications() {
                               request.farmerId
                             }
                           </p>
-
                         </td>
 
-                        <td className="px-5 py-4">
+                        {/* AMOUNT */}
 
+                        <td className="px-5 py-4">
                           <p className="text-[10px] font-semibold text-[#18211D]">
                             LKR{" "}
                             {Number(
@@ -1287,115 +1458,183 @@ function Notifications() {
                               }
                             )}
                           </p>
-
                         </td>
 
-                        <td className="px-5 py-4">
+                        {/* REASON */}
 
-                          <p className="text-[10px] font-medium text-[#475467]">
+                        <td className="px-5 py-4">
+                          <p className="max-w-[220px] text-[10px] font-medium text-[#475467]">
                             {
                               request.reason
                             }
                           </p>
-
                         </td>
 
-                        <td className="px-5 py-4">
+                        {/* DATE */}
 
+                        <td className="px-5 py-4">
                           <p className="text-[10px] font-medium text-[#475467]">
                             {
                               request.date
                             }
                           </p>
-
                         </td>
 
-                        <td className="px-5 py-4">
+                        {/* STATUS */}
 
+                        <td className="px-5 py-4">
                           {status ===
                             "pending" && (
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF7E8] px-3 py-1.5 text-[10px] font-semibold text-[#B76E00]">
-
+                            <button
+                              type="button"
+                              onClick={() =>
+                                openAdvanceActionModal(
+                                  request,
+                                  "approve"
+                                )
+                              }
+                              title="Review pending request"
+                              className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF7E8] px-3 py-1.5 text-[10px] font-semibold text-[#B76E00] transition hover:bg-[#FFEFCF]"
+                            >
                               <Clock
                                 size={12}
                               />
 
                               Pending
-
-                            </span>
+                            </button>
                           )}
 
                           {status ===
                             "approved" && (
                             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF8F0] px-3 py-1.5 text-[10px] font-semibold text-[#0B6B2D]">
-
                               <CheckCircle
                                 size={12}
                               />
 
                               Approved
-
                             </span>
                           )}
 
                           {status ===
                             "rejected" && (
                             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF5F4] px-3 py-1.5 text-[10px] font-semibold text-[#D92D20]">
-
                               <AlertCircle
                                 size={12}
                               />
 
                               Rejected
-
                             </span>
                           )}
-
                         </td>
+
+                        {/* ACTION */}
 
                         <td className="px-5 py-4 text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            {/* PENDING APPROVE */}
 
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleNotifyAdvance(
-                                request
-                              )
-                            }
-                            className="inline-flex h-8 items-center justify-center gap-2 rounded-lg bg-[#0B6B2D] px-3 text-[10px] font-semibold text-white transition hover:bg-[#095A26]"
-                          >
+                            {status ===
+                              "pending" && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    openAdvanceActionModal(
+                                      request,
+                                      "approve"
+                                    )
+                                  }
+                                  title="Approve advance request"
+                                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#EDF8F0] text-[#0B6B2D] ring-1 ring-[#BFE0C7] transition hover:bg-[#DFF3E4]"
+                                >
+                                  <Check
+                                    size={15}
+                                    strokeWidth={2.5}
+                                  />
+                                </button>
 
-                            <Bell
-                              size={13}
-                            />
+                                {/* PENDING REJECT */}
 
-                            Notify Farmer
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    openAdvanceActionModal(
+                                      request,
+                                      "reject"
+                                    )
+                                  }
+                                  title="Reject advance request"
+                                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#FFF5F4] text-[#D92D20] ring-1 ring-[#F5C2BE] transition hover:bg-[#FFE8E6]"
+                                >
+                                  <X
+                                    size={15}
+                                    strokeWidth={2.5}
+                                  />
+                                </button>
+                              </>
+                            )}
 
-                          </button>
+                            {/* NOTIFY */}
 
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleNotifyAdvance(
+                                  request
+                                )
+                              }
+                              title={
+                                isSent
+                                  ? "Send notification again"
+                                  : "Notify Farmer"
+                              }
+                              className={`group inline-flex h-9 w-9 items-center justify-center rounded-xl transition ${
+                                isSent
+                                  ? "bg-[#EDF8F0] text-[#0B6B2D] ring-1 ring-[#BFE0C7] hover:bg-[#DFF3E4]"
+                                  : "bg-[#F2F4F7] text-[#667085] ring-1 ring-[#E4E7EC] hover:bg-[#EDF8F0] hover:text-[#0B6B2D] hover:ring-[#BFE0C7]"
+                              }`}
+                            >
+                              {isSent ? (
+                                <div className="relative">
+                                  <Send
+                                    size={17}
+                                    strokeWidth={2}
+                                  />
+
+                                  <span className="absolute -bottom-1 -right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#0B6B2D] text-white">
+                                    <Check
+                                      size={9}
+                                      strokeWidth={3}
+                                    />
+                                  </span>
+                                </div>
+                              ) : (
+                                <Send
+                                  size={17}
+                                  strokeWidth={2}
+                                />
+                              )}
+                            </button>
+                          </div>
                         </td>
-
                       </tr>
                     );
                   }
                 )}
-
             </tbody>
-
           </table>
-
         </div>
-
       </div>
 
       {/* ==================================================
           SEND NOTIFICATION
       ================================================== */}
 
-      <div className="mb-5 overflow-hidden rounded-2xl border border-[#E7ECE9] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
-
+      <div
+        id="send-notification-section"
+        className="mb-5 scroll-mt-5 overflow-hidden rounded-2xl border border-[#E7ECE9] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.03)]"
+      >
         <div className="border-b border-[#EEF1EF] px-5 py-4">
-
           <p className="text-[9px] font-medium uppercase tracking-[0.05em] text-[#98A2B3]">
             Notification Management
           </p>
@@ -1408,7 +1647,6 @@ function Notifications() {
             Send payment updates, advance updates and
             other notifications to farmers and collectors.
           </p>
-
         </div>
 
         <form
@@ -1417,13 +1655,10 @@ function Notifications() {
           }
           className="p-5"
         >
-
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-
             {/* RECIPIENT */}
 
             <div>
-
               <label className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.04em] text-[#667085]">
                 Recipient
               </label>
@@ -1440,10 +1675,13 @@ function Notifications() {
                   setSelectedRecipient(
                     ""
                   );
+
+                  setSelectedAdvanceRequestId(
+                    null
+                  );
                 }}
                 className="h-10 w-full rounded-xl border border-[#E7ECE9] bg-white px-3 text-[10px] font-medium text-[#475467] outline-none transition focus:border-[#0B6B2D] focus:ring-2 focus:ring-[#EAF5ED]"
               >
-
                 <option value="all-farmers">
                   All Farmers
                 </option>
@@ -1459,19 +1697,16 @@ function Notifications() {
                 <option value="collector">
                   Selected Collector
                 </option>
-
               </select>
-
             </div>
 
             {/* SELECTED RECIPIENT */}
 
             {(recipientType ===
-                "farmer" ||
+              "farmer" ||
               recipientType ===
                 "collector") && (
               <div>
-
                 <label className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.04em] text-[#667085]">
                   Select{" "}
                   {recipientType ===
@@ -1484,14 +1719,22 @@ function Notifications() {
                   value={
                     selectedRecipient
                   }
-                  onChange={(event) =>
+                  onChange={(event) => {
                     setSelectedRecipient(
                       event.target.value
-                    )
-                  }
+                    );
+
+                    if (
+                      recipientType ===
+                      "farmer"
+                    ) {
+                      setSelectedAdvanceRequestId(
+                        null
+                      );
+                    }
+                  }}
                   className="h-10 w-full rounded-xl border border-[#E7ECE9] bg-white px-3 text-[10px] font-medium text-[#475467] outline-none transition focus:border-[#0B6B2D] focus:ring-2 focus:ring-[#EAF5ED]"
                 >
-
                   <option value="">
                     Select recipient
                   </option>
@@ -1544,16 +1787,13 @@ function Notifications() {
                         </option>
                       )
                     )}
-
                 </select>
-
               </div>
             )}
 
             {/* NOTIFICATION TYPE */}
 
             <div>
-
               <label className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.04em] text-[#667085]">
                 Notification Type
               </label>
@@ -1569,7 +1809,6 @@ function Notifications() {
                 }
                 className="h-10 w-full rounded-xl border border-[#E7ECE9] bg-white px-3 text-[10px] font-medium text-[#475467] outline-none transition focus:border-[#0B6B2D] focus:ring-2 focus:ring-[#EAF5ED]"
               >
-
                 <option value="General Announcement">
                   General Announcement
                 </option>
@@ -1589,9 +1828,7 @@ function Notifications() {
                 <option value="Verification Update">
                   Verification Update
                 </option>
-
               </select>
-
             </div>
 
             {/* PAYMENT MONTH */}
@@ -1599,7 +1836,6 @@ function Notifications() {
             {notificationType ===
               "Monthly Payment Issued" && (
               <div>
-
                 <label className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.04em] text-[#667085]">
                   Payment Month
                 </label>
@@ -1615,48 +1851,37 @@ function Notifications() {
                   }
                   className="h-10 w-full rounded-xl border border-[#E7ECE9] bg-white px-3 text-[10px] font-medium text-[#475467] outline-none transition focus:border-[#0B6B2D] focus:ring-2 focus:ring-[#EAF5ED]"
                 >
-
                   <option>
                     August 2026
                   </option>
-
                   <option>
                     July 2026
                   </option>
-
                   <option>
                     June 2026
                   </option>
-
                   <option>
                     May 2026
                   </option>
-
                   <option>
                     April 2026
                   </option>
-
                   <option>
                     March 2026
                   </option>
-
                   <option>
                     February 2026
                   </option>
-
                   <option>
                     January 2026
                   </option>
-
                 </select>
-
               </div>
             )}
 
             {/* TITLE */}
 
             <div className="md:col-span-2">
-
               <label className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.04em] text-[#667085]">
                 Notification Title
               </label>
@@ -1672,13 +1897,11 @@ function Notifications() {
                 placeholder="Enter notification title"
                 className="h-10 w-full rounded-xl border border-[#E7ECE9] bg-white px-3 text-[10px] font-medium text-[#475467] outline-none transition placeholder:text-[#98A2B3] focus:border-[#0B6B2D] focus:ring-2 focus:ring-[#EAF5ED]"
               />
-
             </div>
 
             {/* MESSAGE */}
 
             <div className="md:col-span-2">
-
               <label className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.04em] text-[#667085]">
                 Message
               </label>
@@ -1696,77 +1919,83 @@ function Notifications() {
                 placeholder="Enter notification message"
                 className="w-full resize-none rounded-xl border border-[#E7ECE9] bg-white px-3 py-3 text-[10px] font-medium text-[#475467] outline-none transition placeholder:text-[#98A2B3] focus:border-[#0B6B2D] focus:ring-2 focus:ring-[#EAF5ED]"
               />
-
             </div>
-
           </div>
 
-          {/* MONTHLY PAYMENT INFORMATION */}
+          {/* MONTHLY PAYMENT INFO */}
 
           {notificationType ===
             "Monthly Payment Issued" && (
             <div className="mt-4 flex gap-3 rounded-xl border border-[#D9E9DD] bg-[#F5FAF6] p-4">
-
               <AlertCircle
                 size={15}
                 className="mt-0.5 shrink-0 text-[#0B6B2D]"
               />
 
               <div>
-
                 <p className="text-[10px] font-bold text-[#18211D]">
                   Monthly Payment Notification
                 </p>
 
                 <p className="mt-1 text-[9px] leading-4 text-[#667085]">
                   This notification informs the selected
-                  recipients that their monthly tea collection
-                  payment has been issued and asks them to
-                  check their registered bank account.
+                  recipient that the monthly tea collection
+                  payment has been issued.
                 </p>
-
               </div>
-
             </div>
           )}
+
+          {/* ADVANCE INFO */}
+
+          {notificationType ===
+            "Advance Request Update" &&
+            selectedAdvanceRequestId && (
+              <div className="mt-4 flex gap-3 rounded-xl border border-[#D9E9DD] bg-[#F5FAF6] p-4">
+                <Wallet
+                  size={15}
+                  className="mt-0.5 shrink-0 text-[#0B6B2D]"
+                />
+
+                <div>
+                  <p className="text-[10px] font-bold text-[#18211D]">
+                    Advance Request Update
+                  </p>
+
+                  <p className="mt-1 text-[9px] leading-4 text-[#667085]">
+                    This notification is being sent to the
+                    farmer related to the selected advance request.
+                  </p>
+                </div>
+              </div>
+            )}
 
           {/* AUDIENCE */}
 
           <div className="mt-4 rounded-xl border border-[#E7ECE9] bg-[#FAFBFA] p-4">
-
             <div className="flex items-center gap-3">
-
               <div className="rounded-lg bg-white p-2">
-
                 <Users
                   size={14}
                   className="text-[#0B6B2D]"
                 />
-
               </div>
 
               <div>
-
                 <p className="text-[9px] font-medium uppercase tracking-[0.04em] text-[#98A2B3]">
                   Notification Audience
                 </p>
 
                 <p className="mt-1 text-[11px] font-bold text-[#18211D]">
-                  {
-                    getRecipientName()
-                  }
+                  {getRecipientName()}
                 </p>
-
               </div>
-
             </div>
-
           </div>
 
           {/* SEND BUTTON */}
 
           <div className="mt-5 flex justify-end">
-
             <button
               type="submit"
               disabled={sending}
@@ -1776,29 +2005,20 @@ function Notifications() {
                   : "bg-[#0B6B2D] hover:bg-[#095A26]"
               }`}
             >
-
               {sending ? (
                 <>
                   <span className="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" />
-
                   Sending...
                 </>
               ) : (
                 <>
-                  <Send
-                    size={13}
-                  />
-
+                  <Send size={13} />
                   Send Notification
                 </>
               )}
-
             </button>
-
           </div>
-
         </form>
-
       </div>
 
       {/* ==================================================
@@ -1806,11 +2026,8 @@ function Notifications() {
       ================================================== */}
 
       <div className="overflow-hidden rounded-2xl border border-[#E7ECE9] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
-
         <div className="flex flex-col gap-3 border-b border-[#EEF1EF] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-
           <div>
-
             <p className="text-[9px] font-medium uppercase tracking-[0.05em] text-[#98A2B3]">
               Communication Records
             </p>
@@ -1823,11 +2040,9 @@ function Notifications() {
               Previously sent notifications and
               communication records.
             </p>
-
           </div>
 
           <div className="relative w-full sm:w-[260px]">
-
             <Search
               size={14}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-[#98A2B3]"
@@ -1844,19 +2059,13 @@ function Notifications() {
               }
               className="h-9 w-full rounded-xl border border-[#E7ECE9] bg-white pl-9 pr-3 text-[10px] text-[#475467] outline-none transition placeholder:text-[#98A2B3] focus:border-[#0B6B2D] focus:ring-2 focus:ring-[#EAF5ED]"
             />
-
           </div>
-
         </div>
 
         <div className="overflow-x-auto">
-
           <table className="w-full min-w-[950px]">
-
             <thead>
-
               <tr className="border-b border-[#EEF1EF] bg-[#FAFBFA]">
-
                 <th className="px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
                   Notification
                 </th>
@@ -1876,27 +2085,20 @@ function Notifications() {
                 <th className="px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
                   Status
                 </th>
-
               </tr>
-
             </thead>
 
             <tbody>
-
               {loading && (
                 <tr>
-
                   <td
                     colSpan="5"
                     className="px-5 py-12 text-center"
                   >
-
                     <p className="text-[11px] font-semibold text-[#475467]">
                       Loading notifications...
                     </p>
-
                   </td>
-
                 </tr>
               )}
 
@@ -1904,18 +2106,12 @@ function Notifications() {
                 filteredNotifications.length ===
                   0 && (
                   <tr>
-
                     <td
                       colSpan="5"
                       className="px-5 py-12 text-center"
                     >
-
                       <div className="flex flex-col items-center">
-
-                        <Bell
-                          size={20}
-                          className="text-[#98A2B3]"
-                        />
+                        <BellFallback />
 
                         <p className="mt-3 text-[11px] font-semibold text-[#475467]">
                           No notifications found
@@ -1924,11 +2120,8 @@ function Notifications() {
                         <p className="mt-1 text-[10px] text-[#98A2B3]">
                           Try another search keyword.
                         </p>
-
                       </div>
-
                     </td>
-
                   </tr>
                 )}
 
@@ -1941,22 +2134,18 @@ function Notifications() {
                       }
                       className="border-b border-[#EEF1EF] last:border-b-0 transition hover:bg-[#FAFBFA]"
                     >
+                      {/* NOTIFICATION */}
 
                       <td className="px-5 py-4">
-
                         <div className="flex items-start gap-3">
-
                           <div className="rounded-lg bg-[#EDF8F0] p-2">
-
-                            <Bell
+                            <Send
                               size={13}
                               className="text-[#0B6B2D]"
                             />
-
                           </div>
 
                           <div>
-
                             <p className="text-[11px] font-bold text-[#18211D]">
                               {
                                 notification.title
@@ -1968,17 +2157,14 @@ function Notifications() {
                                 notification.message
                               }
                             </p>
-
                           </div>
-
                         </div>
-
                       </td>
 
+                      {/* RECIPIENT */}
+
                       <td className="px-5 py-4">
-
                         <div className="flex items-center gap-2">
-
                           <User
                             size={13}
                             className="text-[#98A2B3]"
@@ -1989,33 +2175,32 @@ function Notifications() {
                               notification.recipient
                             }
                           </span>
-
                         </div>
-
                       </td>
 
-                      <td className="px-5 py-4">
+                      {/* TYPE */}
 
+                      <td className="px-5 py-4">
                         <span className="inline-flex rounded-full bg-[#F2F4F7] px-3 py-1.5 text-[9px] font-semibold text-[#667085]">
                           {
                             notification.type
                           }
                         </span>
-
                       </td>
 
-                      <td className="px-5 py-4">
+                      {/* DATE */}
 
+                      <td className="px-5 py-4">
                         <p className="text-[10px] font-medium text-[#475467]">
                           {
                             notification.date
                           }
                         </p>
-
                       </td>
 
-                      <td className="px-5 py-4">
+                      {/* STATUS */}
 
+                      <td className="px-5 py-4">
                         <span
                           className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-semibold ${
                             notification.status ===
@@ -2024,7 +2209,6 @@ function Notifications() {
                               : "bg-[#EDF8F0] text-[#0B6B2D]"
                           }`}
                         >
-
                           {notification.status ===
                           "Unread" ? (
                             <Clock
@@ -2039,23 +2223,226 @@ function Notifications() {
                           {
                             notification.status
                           }
-
                         </span>
-
                       </td>
-
                     </tr>
                   )
                 )}
-
             </tbody>
-
           </table>
-
         </div>
-
       </div>
 
+      {/* ==================================================
+          APPROVE / REJECT MODAL
+      ================================================== */}
+
+      {advanceActionModal.open &&
+        advanceActionModal.request && (
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40 px-4 backdrop-blur-[2px]">
+            <div className="w-full max-w-[420px] overflow-hidden rounded-2xl border border-[#E7ECE9] bg-white shadow-[0_20px_60px_rgba(16,24,40,0.18)]">
+              {/* HEADER */}
+
+              <div className="flex items-start justify-between border-b border-[#EEF1EF] px-5 py-4">
+                <div>
+                  <p className="text-[9px] font-semibold uppercase tracking-[0.05em] text-[#98A2B3]">
+                    Advance Management
+                  </p>
+
+                  <h3 className="mt-1 text-[15px] font-bold text-[#18211D]">
+                    {advanceActionModal.action ===
+                    "approve"
+                      ? "Approve Advance Request"
+                      : "Reject Advance Request"}
+                  </h3>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={
+                    closeAdvanceActionModal
+                  }
+                  disabled={
+                    processingRequest
+                  }
+                  className="rounded-lg p-1.5 text-[#98A2B3] transition hover:bg-[#F2F4F7] hover:text-[#475467]"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              {/* BODY */}
+
+              <div className="px-5 py-5">
+                <div className="rounded-xl border border-[#E7ECE9] bg-[#FAFBFA] p-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-[9px] font-medium uppercase tracking-[0.04em] text-[#98A2B3]">
+                        Farmer
+                      </p>
+
+                      <p className="mt-1 text-[11px] font-bold text-[#18211D]">
+                        {
+                          advanceActionModal
+                            .request
+                            .farmer
+                        }
+                      </p>
+                    </div>
+
+                    <div className="text-right">
+                      <p className="text-[9px] font-medium uppercase tracking-[0.04em] text-[#98A2B3]">
+                        Amount
+                      </p>
+
+                      <p className="mt-1 text-[12px] font-bold text-[#0B6B2D]">
+                        LKR{" "}
+                        {Number(
+                          advanceActionModal
+                            .request
+                            .amount
+                        ).toLocaleString(
+                          "en-LK",
+                          {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          }
+                        )}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 border-t border-[#E7ECE9] pt-3">
+                    <p className="text-[9px] font-medium uppercase tracking-[0.04em] text-[#98A2B3]">
+                      Reason
+                    </p>
+
+                    <p className="mt-1 text-[10px] font-medium leading-5 text-[#475467]">
+                      {
+                        advanceActionModal
+                          .request
+                          .reason
+                      }
+                    </p>
+                  </div>
+
+                  {advanceActionModal
+                    .request
+                    .note && (
+                    <div className="mt-4 border-t border-[#E7ECE9] pt-3">
+                      <p className="text-[9px] font-medium uppercase tracking-[0.04em] text-[#98A2B3]">
+                        Note
+                      </p>
+
+                      <p className="mt-1 text-[10px] font-medium leading-5 text-[#475467]">
+                        {
+                          advanceActionModal
+                            .request
+                            .note
+                        }
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <div
+                  className={`mt-4 flex gap-3 rounded-xl border p-4 ${
+                    advanceActionModal.action ===
+                    "approve"
+                      ? "border-[#BFE0C7] bg-[#F5FAF6]"
+                      : "border-[#F5C2BE] bg-[#FFF8F7]"
+                  }`}
+                >
+                  {advanceActionModal.action ===
+                  "approve" ? (
+                    <CheckCircle
+                      size={16}
+                      className="mt-0.5 shrink-0 text-[#0B6B2D]"
+                    />
+                  ) : (
+                    <AlertCircle
+                      size={16}
+                      className="mt-0.5 shrink-0 text-[#D92D20]"
+                    />
+                  )}
+
+                  <p className="text-[10px] font-medium leading-5 text-[#475467]">
+                    {advanceActionModal.action ===
+                    "approve"
+                      ? "This will approve the request and automatically notify the farmer."
+                      : "This will reject the request and automatically notify the farmer."}
+                  </p>
+                </div>
+              </div>
+
+              {/* ACTIONS */}
+
+              <div className="flex justify-end gap-2 border-t border-[#EEF1EF] px-5 py-4">
+                <button
+                  type="button"
+                  onClick={
+                    closeAdvanceActionModal
+                  }
+                  disabled={
+                    processingRequest
+                  }
+                  className="h-9 rounded-xl border border-[#E4E7EC] bg-white px-4 text-[10px] font-bold text-[#475467] transition hover:bg-[#F8FAF8] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="button"
+                  onClick={
+                    handleAdvanceAction
+                  }
+                  disabled={
+                    processingRequest
+                  }
+                  className={`inline-flex h-9 items-center justify-center gap-2 rounded-xl px-4 text-[10px] font-bold text-white transition disabled:cursor-not-allowed disabled:bg-[#98A2B3] ${
+                    advanceActionModal.action ===
+                    "approve"
+                      ? "bg-[#0B6B2D] hover:bg-[#095A26]"
+                      : "bg-[#D92D20] hover:bg-[#B42318]"
+                  }`}
+                >
+                  {processingRequest ? (
+                    <>
+                      <span className="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                      Processing...
+                    </>
+                  ) : advanceActionModal.action ===
+                    "approve" ? (
+                    <>
+                      <Check size={13} />
+                      Approve
+                    </>
+                  ) : (
+                    <>
+                      <X size={13} />
+                      Reject
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+    </div>
+  );
+}
+
+// ==========================================================
+// FALLBACK ICON
+// ==========================================================
+
+function BellFallback() {
+  return (
+    <div className="rounded-xl bg-[#EDF8F0] p-2.5">
+      <Send
+        size={20}
+        className="text-[#98A2B3]"
+      />
     </div>
   );
 }

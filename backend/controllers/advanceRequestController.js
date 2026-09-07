@@ -1,4 +1,4 @@
-const pool = require('../config/db');
+const pool = require("../config/db");
 
 /**
  * ============================================================
@@ -11,13 +11,10 @@ exports.createAdvanceRequest = async (req, res) => {
   const connection = await pool.getConnection();
 
   try {
-    // ----------------------------------------------------------
-    // Check authentication / role
-    // ----------------------------------------------------------
-    if (!req.user || req.user.role !== 'farmer') {
+    if (!req.user || req.user.role !== "farmer") {
       return res.status(403).json({
         success: false,
-        message: 'Only farmers can create advance requests',
+        message: "Only farmers can create advance requests",
       });
     }
 
@@ -29,9 +26,6 @@ exports.createAdvanceRequest = async (req, res) => {
       note,
     } = req.body;
 
-    // ----------------------------------------------------------
-    // Validate amount
-    // ----------------------------------------------------------
     const parsedAmount = Number(amount);
 
     if (
@@ -40,26 +34,20 @@ exports.createAdvanceRequest = async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: 'Please enter a valid advance amount',
+        message: "Please enter a valid advance amount",
       });
     }
 
-    // ----------------------------------------------------------
-    // Validate reason
-    // ----------------------------------------------------------
     if (
       !reason ||
       String(reason).trim().length === 0
     ) {
       return res.status(400).json({
         success: false,
-        message: 'Advance request reason is required',
+        message: "Advance request reason is required",
       });
     }
 
-    // ----------------------------------------------------------
-    // Get farmer
-    // ----------------------------------------------------------
     const [farmerRows] = await connection.query(
       `
       SELECT
@@ -76,20 +64,14 @@ exports.createAdvanceRequest = async (req, res) => {
     if (farmerRows.length === 0) {
       return res.status(404).json({
         success: false,
-        message: 'Farmer not found',
+        message: "Farmer not found",
       });
     }
 
     const farmer = farmerRows[0];
 
-    // ----------------------------------------------------------
-    // Start transaction
-    // ----------------------------------------------------------
     await connection.beginTransaction();
 
-    // ----------------------------------------------------------
-    // Insert advance request
-    // ----------------------------------------------------------
     const [requestResult] = await connection.query(
       `
       INSERT INTO advance_requests
@@ -115,9 +97,6 @@ exports.createAdvanceRequest = async (req, res) => {
     const advanceRequestId =
       requestResult.insertId;
 
-    // ----------------------------------------------------------
-    // Create ADMIN notification
-    // ----------------------------------------------------------
     await connection.query(
       `
       INSERT INTO admin_notifications
@@ -131,23 +110,20 @@ exports.createAdvanceRequest = async (req, res) => {
       VALUES (?, ?, ?, ?, FALSE)
       `,
       [
-        'New Advance Request',
+        "New Advance Request",
         `${farmer.full_name} requested LKR ${parsedAmount.toFixed(
           2
         )} as an advance.`,
-        'new_advance_request',
+        "new_advance_request",
         advanceRequestId,
       ]
     );
 
-    // ----------------------------------------------------------
-    // Commit transaction
-    // ----------------------------------------------------------
     await connection.commit();
 
     return res.status(201).json({
       success: true,
-      message: 'Advance request submitted successfully',
+      message: "Advance request submitted successfully",
 
       advance_request: {
         id: advanceRequestId,
@@ -159,7 +135,7 @@ exports.createAdvanceRequest = async (req, res) => {
         note: note
           ? String(note).trim()
           : null,
-        status: 'pending',
+        status: "pending",
       },
 
       notification_created: true,
@@ -169,19 +145,19 @@ exports.createAdvanceRequest = async (req, res) => {
       await connection.rollback();
     } catch (rollbackError) {
       console.error(
-        'Advance request rollback error:',
+        "Advance request rollback error:",
         rollbackError
       );
     }
 
     console.error(
-      'Create advance request error:',
+      "Create advance request error:",
       error
     );
 
     return res.status(500).json({
       success: false,
-      message: 'Failed to create advance request',
+      message: "Failed to create advance request",
       error: error.message,
     });
   } finally {
@@ -199,21 +175,15 @@ exports.createAdvanceRequest = async (req, res) => {
  */
 exports.getMyAdvanceRequests = async (req, res) => {
   try {
-    // ----------------------------------------------------------
-    // Check authentication / role
-    // ----------------------------------------------------------
-    if (!req.user || req.user.role !== 'farmer') {
+    if (!req.user || req.user.role !== "farmer") {
       return res.status(403).json({
         success: false,
-        message: 'Only farmers can view their advance requests',
+        message: "Only farmers can view their advance requests",
       });
     }
 
     const farmerId = req.user.id;
 
-    // ----------------------------------------------------------
-    // Get requests
-    // ----------------------------------------------------------
     const [rows] = await pool.query(
       `
       SELECT
@@ -239,13 +209,13 @@ exports.getMyAdvanceRequests = async (req, res) => {
     });
   } catch (error) {
     console.error(
-      'Get my advance requests error:',
+      "Get my advance requests error:",
       error
     );
 
     return res.status(500).json({
       success: false,
-      message: 'Failed to load advance requests',
+      message: "Failed to load advance requests",
       error: error.message,
     });
   }
@@ -257,19 +227,6 @@ exports.getMyAdvanceRequests = async (req, res) => {
  * GET ALL ADVANCE REQUESTS
  * Admin
  * GET /api/advance-requests/admin
- * ============================================================
- *
- * IMPORTANT:
- * This query only uses farmer columns that are already
- * required by the advance request system:
- *
- * farmers.id
- * farmers.farmer_id
- * farmers.full_name
- *
- * We intentionally do NOT select phone_number / nic here
- * because those columns may not exist in the current
- * farmers table.
  * ============================================================
  */
 exports.getAllAdvanceRequests = async (req, res) => {
@@ -308,13 +265,13 @@ exports.getAllAdvanceRequests = async (req, res) => {
     });
   } catch (error) {
     console.error(
-      'Get all advance requests error:',
+      "Get all advance requests error:",
       error
     );
 
     return res.status(500).json({
       success: false,
-      message: 'Failed to load advance requests',
+      message: "Failed to load advance requests",
       error: error.message,
     });
   }
@@ -366,7 +323,7 @@ exports.getAdvanceRequestById = async (
     if (rows.length === 0) {
       return res.status(404).json({
         success: false,
-        message: 'Advance request not found',
+        message: "Advance request not found",
       });
     }
 
@@ -376,13 +333,13 @@ exports.getAdvanceRequestById = async (
     });
   } catch (error) {
     console.error(
-      'Get advance request by id error:',
+      "Get advance request by id error:",
       error
     );
 
     return res.status(500).json({
       success: false,
-      message: 'Failed to load advance request',
+      message: "Failed to load advance request",
       error: error.message,
     });
   }
@@ -395,7 +352,9 @@ exports.getAdvanceRequestById = async (
  * Admin
  * PATCH /api/advance-requests/admin/:id/approve
  *
- * ALSO CREATES FARMER NOTIFICATION
+ * IMPORTANT:
+ * Does NOT use reference_id because the current
+ * farmer_notifications table does not have that column.
  * ============================================================
  */
 exports.approveAdvanceRequest = async (
@@ -407,9 +366,6 @@ exports.approveAdvanceRequest = async (
   try {
     const { id } = req.params;
 
-    // ----------------------------------------------------------
-    // Get request + farmer
-    // ----------------------------------------------------------
     const [rows] = await connection.query(
       `
       SELECT
@@ -436,42 +392,43 @@ exports.approveAdvanceRequest = async (
     if (rows.length === 0) {
       return res.status(404).json({
         success: false,
-        message: 'Advance request not found',
+        message: "Advance request not found",
       });
     }
 
     const request = rows[0];
 
-    // ----------------------------------------------------------
-    // Only pending requests can be approved
-    // ----------------------------------------------------------
-    if (request.status !== 'pending') {
+    if (
+      String(request.status).toLowerCase() !==
+      "pending"
+    ) {
       return res.status(400).json({
         success: false,
         message: `This request is already ${request.status}`,
       });
     }
 
-    // ----------------------------------------------------------
-    // Start transaction
-    // ----------------------------------------------------------
     await connection.beginTransaction();
 
-    // ----------------------------------------------------------
-    // Update request status
-    // ----------------------------------------------------------
+    /**
+     * Update advance request
+     */
     await connection.query(
       `
       UPDATE advance_requests
-      SET status = 'approved'
+      SET
+        status = 'approved',
+        updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
       `,
       [id]
     );
 
-    // ----------------------------------------------------------
-    // Create FARMER notification
-    // ----------------------------------------------------------
+    /**
+     * Create farmer notification
+     *
+     * NO reference_id here.
+     */
     await connection.query(
       `
       INSERT INTO farmer_notifications
@@ -480,39 +437,34 @@ exports.approveAdvanceRequest = async (
         title,
         message,
         type,
-        reference_id,
         is_read
       )
-      VALUES (?, ?, ?, ?, ?, FALSE)
+      VALUES (?, ?, ?, ?, FALSE)
       `,
       [
         request.farmer_id,
-        'Advance Request Approved',
+        "Advance Request Approved",
         `Your advance request of LKR ${Number(
           request.amount
         ).toFixed(
           2
         )} has been approved by the admin.`,
-        'advance_request_approved',
-        request.id,
+        "advance_request_approved",
       ]
     );
 
-    // ----------------------------------------------------------
-    // Commit
-    // ----------------------------------------------------------
     await connection.commit();
 
     return res.status(200).json({
       success: true,
-      message: 'Advance request approved successfully',
+      message: "Advance request approved successfully",
 
       advance_request: {
         id: request.id,
         farmer_id: request.farmer_id,
         amount: Number(request.amount),
         reason: request.reason,
-        status: 'approved',
+        status: "approved",
       },
 
       notification_created: true,
@@ -522,19 +474,19 @@ exports.approveAdvanceRequest = async (
       await connection.rollback();
     } catch (rollbackError) {
       console.error(
-        'Approve rollback error:',
+        "Approve rollback error:",
         rollbackError
       );
     }
 
     console.error(
-      'Approve advance request error:',
+      "Approve advance request error:",
       error
     );
 
     return res.status(500).json({
       success: false,
-      message: 'Failed to approve advance request',
+      message: "Failed to approve advance request",
       error: error.message,
     });
   } finally {
@@ -549,7 +501,8 @@ exports.approveAdvanceRequest = async (
  * Admin
  * PATCH /api/advance-requests/admin/:id/reject
  *
- * ALSO CREATES FARMER NOTIFICATION
+ * IMPORTANT:
+ * Does NOT use reference_id.
  * ============================================================
  */
 exports.rejectAdvanceRequest = async (
@@ -561,9 +514,6 @@ exports.rejectAdvanceRequest = async (
   try {
     const { id } = req.params;
 
-    // ----------------------------------------------------------
-    // Get request + farmer
-    // ----------------------------------------------------------
     const [rows] = await connection.query(
       `
       SELECT
@@ -590,42 +540,43 @@ exports.rejectAdvanceRequest = async (
     if (rows.length === 0) {
       return res.status(404).json({
         success: false,
-        message: 'Advance request not found',
+        message: "Advance request not found",
       });
     }
 
     const request = rows[0];
 
-    // ----------------------------------------------------------
-    // Only pending requests can be rejected
-    // ----------------------------------------------------------
-    if (request.status !== 'pending') {
+    if (
+      String(request.status).toLowerCase() !==
+      "pending"
+    ) {
       return res.status(400).json({
         success: false,
         message: `This request is already ${request.status}`,
       });
     }
 
-    // ----------------------------------------------------------
-    // Start transaction
-    // ----------------------------------------------------------
     await connection.beginTransaction();
 
-    // ----------------------------------------------------------
-    // Update request status
-    // ----------------------------------------------------------
+    /**
+     * Update advance request
+     */
     await connection.query(
       `
       UPDATE advance_requests
-      SET status = 'rejected'
+      SET
+        status = 'rejected',
+        updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
       `,
       [id]
     );
 
-    // ----------------------------------------------------------
-    // Create FARMER notification
-    // ----------------------------------------------------------
+    /**
+     * Create farmer notification
+     *
+     * NO reference_id here.
+     */
     await connection.query(
       `
       INSERT INTO farmer_notifications
@@ -634,39 +585,34 @@ exports.rejectAdvanceRequest = async (
         title,
         message,
         type,
-        reference_id,
         is_read
       )
-      VALUES (?, ?, ?, ?, ?, FALSE)
+      VALUES (?, ?, ?, ?, FALSE)
       `,
       [
         request.farmer_id,
-        'Advance Request Rejected',
+        "Advance Request Rejected",
         `Your advance request of LKR ${Number(
           request.amount
         ).toFixed(
           2
         )} has been rejected by the admin.`,
-        'advance_request_rejected',
-        request.id,
+        "advance_request_rejected",
       ]
     );
 
-    // ----------------------------------------------------------
-    // Commit
-    // ----------------------------------------------------------
     await connection.commit();
 
     return res.status(200).json({
       success: true,
-      message: 'Advance request rejected successfully',
+      message: "Advance request rejected successfully",
 
       advance_request: {
         id: request.id,
         farmer_id: request.farmer_id,
         amount: Number(request.amount),
         reason: request.reason,
-        status: 'rejected',
+        status: "rejected",
       },
 
       notification_created: true,
@@ -676,19 +622,19 @@ exports.rejectAdvanceRequest = async (
       await connection.rollback();
     } catch (rollbackError) {
       console.error(
-        'Reject rollback error:',
+        "Reject rollback error:",
         rollbackError
       );
     }
 
     console.error(
-      'Reject advance request error:',
+      "Reject advance request error:",
       error
     );
 
     return res.status(500).json({
       success: false,
-      message: 'Failed to reject advance request',
+      message: "Failed to reject advance request",
       error: error.message,
     });
   } finally {

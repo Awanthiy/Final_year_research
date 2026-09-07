@@ -152,6 +152,10 @@ const Sidebar = () => {
             >
               {({ isActive }) => (
                 <>
+                  {/* =================================================
+                      ICON
+                  ================================================= */}
+
                   <div
                     className={`
                       flex h-8 w-8 items-center justify-center
@@ -171,27 +175,17 @@ const Sidebar = () => {
                     />
                   </div>
 
+                  {/* =================================================
+                      NAME
+                  ================================================= */}
+
                   <span className="flex-1">
                     {item.name}
                   </span>
 
-                  {/* Notification badge */}
-                  {item.name === "Notifications" && (
-                    <span
-                      className="
-                        flex h-5 min-w-5
-                        items-center justify-center
-                        rounded-full
-                        bg-[#A8E6B5]
-                        px-1.5
-                        text-[10px]
-                        font-bold
-                        text-[#0B6B2D]
-                      "
-                    >
-                      3
-                    </span>
-                  )}
+                  {/* =================================================
+                      ACTIVE INDICATOR
+                  ================================================= */}
 
                   {isActive && (
                     <span
@@ -275,4 +269,4 @@ const Sidebar = () => {
   );
 };
 
-export default Sidebar;
+export default Sidebar; 

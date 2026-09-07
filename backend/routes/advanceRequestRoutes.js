@@ -1,4 +1,4 @@
-const express = require('express');
+const express = require("express");
 
 const router = express.Router();
 
@@ -9,26 +9,23 @@ const {
   getAdvanceRequestById,
   approveAdvanceRequest,
   rejectAdvanceRequest,
-} = require('../controllers/advanceRequestController');
+} = require("../controllers/advanceRequestController");
 
-// authMiddleware is exported directly
 const authenticateUser =
-  require('../middleware/authMiddleware');
+  require("../middleware/authMiddleware");
 
 // ==========================================================
 // FARMER
 // ==========================================================
 
-// POST /api/advance-requests
 router.post(
-  '/',
+  "/",
   authenticateUser,
   createAdvanceRequest
 );
 
-// GET /api/advance-requests/my
 router.get(
-  '/my',
+  "/my",
   authenticateUser,
   getMyAdvanceRequests
 );
@@ -37,27 +34,23 @@ router.get(
 // ADMIN
 // ==========================================================
 
-// GET /api/advance-requests/admin
 router.get(
-  '/admin',
+  "/admin",
   getAllAdvanceRequests
 );
 
-// GET /api/advance-requests/admin/:id
 router.get(
-  '/admin/:id',
+  "/admin/:id",
   getAdvanceRequestById
 );
 
-// PATCH /api/advance-requests/admin/:id/approve
 router.patch(
-  '/admin/:id/approve',
+  "/admin/:id/approve",
   approveAdvanceRequest
 );
 
-// PATCH /api/advance-requests/admin/:id/reject
 router.patch(
-  '/admin/:id/reject',
+  "/admin/:id/reject",
   rejectAdvanceRequest
 );
 
