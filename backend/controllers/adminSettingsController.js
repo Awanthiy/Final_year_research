@@ -1,89 +1,179 @@
 const pool = require("../config/db");
+const bcrypt = require("bcryptjs");
+const fs = require("fs");
+const path = require("path");
+
+// ==========================================================
+// UPLOAD DIRECTORY
+// ==========================================================
+
+const uploadDirectory = path.join(
+  __dirname,
+  "../uploads/admin-profiles"
+);
+
+if (!fs.existsSync(uploadDirectory)) {
+  fs.mkdirSync(uploadDirectory, {
+    recursive: true,
+  });
+}
+
+// ==========================================================
+// PROFILE IMAGE URL
+// ==========================================================
+
+const getProfileImageUrl = (
+  req,
+  imagePath
+) => {
+  if (!imagePath) {
+    return null;
+  }
+
+  // Already full URL
+  if (
+    imagePath.startsWith("http://") ||
+    imagePath.startsWith("https://")
+  ) {
+    return imagePath;
+  }
+
+  const cleanPath =
+    imagePath.startsWith("/")
+      ? imagePath
+      : `/${imagePath}`;
+
+  return `${req.protocol}://${req.get(
+    "host"
+  )}${cleanPath}`;
+};
+
+// ==========================================================
+// DELETE OLD PROFILE IMAGE
+// ==========================================================
+
+const deleteProfileImageFile = (
+  imagePath
+) => {
+  if (!imagePath) {
+    return;
+  }
+
+  try {
+    let cleanPath = imagePath;
+
+    // If DB contains full URL
+    if (
+      cleanPath.startsWith("http://") ||
+      cleanPath.startsWith("https://")
+    ) {
+      const url = new URL(cleanPath);
+      cleanPath = url.pathname;
+    }
+
+    cleanPath = cleanPath
+      .replace(/^\/+/, "");
+
+    // Support old path format
+    cleanPath = cleanPath.replace(
+      /^uploads[\\/]/,
+      ""
+    );
+
+    if (
+      !cleanPath.startsWith(
+        "admin-profiles/"
+      )
+    ) {
+      return;
+    }
+
+    const filename = path.basename(
+      cleanPath
+    );
+
+    const filePath = path.join(
+      uploadDirectory,
+      filename
+    );
+
+    if (fs.existsSync(filePath)) {
+      fs.unlinkSync(filePath);
+
+      console.log(
+        "Deleted old profile image:",
+        filePath
+      );
+    }
+  } catch (error) {
+    console.warn(
+      "Could not delete old profile image:",
+      error.message
+    );
+  }
+};
 
 // ==========================================================
 // GET ADMIN SETTINGS
-// GET /api/admin/settings
 // ==========================================================
 
-exports.getAdminSettings = async (req, res) => {
+exports.getAdminSettings = async (
+  req,
+  res
+) => {
   try {
-    const adminId = req.user.id;
+    const adminId = req.user?.id;
 
     if (!adminId) {
       return res.status(401).json({
         success: false,
-        message: "Admin authentication required",
+        message:
+          "Administrator authentication required.",
       });
     }
 
-    // --------------------------------------------------------
-    // GET ADMIN DETAILS
-    // --------------------------------------------------------
-
-    const [admins] = await pool.query(
+    const [rows] = await pool.query(
       `
       SELECT
-        id,
-        admin_id,
-        full_name,
-        email,
-        phone_number,
-        role,
-        status
-      FROM admins
-      WHERE id = ?
+        a.id,
+        a.admin_id,
+        a.full_name,
+        a.email,
+        a.phone_number,
+        a.role,
+        a.status,
+        a.last_login,
+        a.created_at,
+        a.updated_at,
+        s.profile_image
+      FROM admins a
+      LEFT JOIN admin_settings s
+        ON s.admin_id = a.id
+      WHERE a.id = ?
       LIMIT 1
       `,
       [adminId]
     );
 
-    if (admins.length === 0) {
+    if (rows.length === 0) {
       return res.status(404).json({
         success: false,
-        message: "Admin account not found",
+        message:
+          "Administrator account not found.",
       });
     }
 
-    const admin = admins[0];
+    const admin = rows[0];
 
-    // --------------------------------------------------------
-    // GET PROFILE IMAGE
-    // --------------------------------------------------------
-
-    const [settings] = await pool.query(
-      `
-      SELECT
-        profile_image
-      FROM admin_settings
-      WHERE admin_id = ?
-      LIMIT 1
-      `,
-      [adminId]
-    );
-
-    const profileImage =
-      settings.length > 0
-        ? settings[0].profile_image
-        : null;
-
-    // --------------------------------------------------------
-    // RESPONSE
-    // --------------------------------------------------------
+    admin.profile_image =
+      getProfileImageUrl(
+        req,
+        admin.profile_image
+      );
 
     return res.status(200).json({
       success: true,
-      message: "Admin settings loaded successfully",
-
-      admin: {
-        id: admin.id,
-        admin_id: admin.admin_id,
-        full_name: admin.full_name,
-        email: admin.email,
-        phone_number: admin.phone_number,
-        role: admin.role,
-        status: admin.status,
-        profile_image: profileImage,
-      },
+      admin,
     });
   } catch (error) {
     console.error(
@@ -93,163 +183,176 @@ exports.getAdminSettings = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Server error while loading admin settings",
+      message:
+        "Failed to load administrator settings.",
     });
   }
 };
 
 // ==========================================================
 // UPDATE ADMIN SETTINGS
-// PUT /api/admin/settings
 // ==========================================================
 
-exports.updateAdminSettings = async (req, res) => {
+exports.updateAdminSettings = async (
+  req,
+  res
+) => {
+  let uploadedFilePath = null;
+
   try {
-    const adminId = req.user.id;
+    const adminId = req.user?.id;
 
     if (!adminId) {
       return res.status(401).json({
         success: false,
-        message: "Admin authentication required",
+        message:
+          "Administrator authentication required.",
       });
     }
 
+    // IMPORTANT
     const {
       full_name,
       email,
       phone_number,
-      profile_image,
-    } = req.body;
+      remove_profile_image,
+    } = req.body || {};
 
-    // --------------------------------------------------------
+    console.log(
+      "========== ADMIN PROFILE UPDATE =========="
+    );
+
+    console.log("Admin ID:", adminId);
+
+    console.log(
+      "Request body:",
+      req.body
+    );
+
+    console.log(
+      "Uploaded file:",
+      req.file
+        ? {
+            fieldname:
+              req.file.fieldname,
+            originalname:
+              req.file.originalname,
+            filename:
+              req.file.filename,
+            mimetype:
+              req.file.mimetype,
+            size:
+              req.file.size,
+            path:
+              req.file.path,
+          }
+        : null
+    );
+
+    console.log(
+      "==========================================="
+    );
+
+    // ======================================================
     // VALIDATION
-    // --------------------------------------------------------
+    // ======================================================
 
-    if (!full_name || !full_name.trim()) {
+    if (
+      !full_name ||
+      !String(full_name).trim()
+    ) {
       return res.status(400).json({
         success: false,
-        message: "Full name is required",
+        message:
+          "Full name is required.",
       });
     }
 
-    if (!email || !email.trim()) {
+    if (
+      !email ||
+      !String(email).trim()
+    ) {
       return res.status(400).json({
         success: false,
-        message: "Email address is required",
+        message:
+          "Email address is required.",
       });
     }
 
-    // --------------------------------------------------------
-    // CHECK EMAIL
-    // --------------------------------------------------------
+    const cleanFullName =
+      String(full_name).trim();
 
-    const [existingAdmin] = await pool.query(
-      `
-      SELECT
-        id
-      FROM admins
-      WHERE email = ?
-        AND id != ?
-      LIMIT 1
-      `,
-      [email.trim(), adminId]
-    );
+    const cleanEmail =
+      String(email).trim();
 
-    if (existingAdmin.length > 0) {
-      return res.status(409).json({
-        success: false,
-        message: "This email address is already in use",
-      });
-    }
+    const cleanPhone =
+      phone_number
+        ? String(phone_number).trim()
+        : "";
 
-    // --------------------------------------------------------
-    // UPDATE ADMINS TABLE
-    // --------------------------------------------------------
+    // ======================================================
+    // GET CURRENT ADMIN
+    // ======================================================
 
-    await pool.query(
-      `
-      UPDATE admins
-      SET
-        full_name = ?,
-        email = ?,
-        phone_number = ?
-      WHERE id = ?
-      `,
-      [
-        full_name.trim(),
-        email.trim(),
-        phone_number
-          ? phone_number.trim()
-          : null,
-        adminId,
-      ]
-    );
-
-    // --------------------------------------------------------
-    // INSERT / UPDATE ADMIN SETTINGS
-    // --------------------------------------------------------
-
-    await pool.query(
-      `
-      INSERT INTO admin_settings
-        (
-          admin_id,
-          full_name,
-          email,
-          phone_number,
-          profile_image
-        )
-      VALUES
-        (?, ?, ?, ?, ?)
-      ON DUPLICATE KEY UPDATE
-        full_name = VALUES(full_name),
-        email = VALUES(email),
-        phone_number = VALUES(phone_number),
-        profile_image = VALUES(profile_image)
-      `,
-      [
-        adminId,
-        full_name.trim(),
-        email.trim(),
-        phone_number
-          ? phone_number.trim()
-          : null,
-        profile_image || null,
-      ]
-    );
-
-    // --------------------------------------------------------
-    // GET UPDATED ADMIN
-    // --------------------------------------------------------
-
-    const [updatedAdmins] = await pool.query(
-      `
-      SELECT
-        id,
-        admin_id,
-        full_name,
-        email,
-        phone_number,
-        role,
-        status
-      FROM admins
-      WHERE id = ?
-      LIMIT 1
-      `,
-      [adminId]
-    );
-
-    const updatedAdmin =
-      updatedAdmins[0];
-
-    // --------------------------------------------------------
-    // GET UPDATED PROFILE IMAGE
-    // --------------------------------------------------------
-
-    const [updatedSettings] =
+    const [adminRows] =
       await pool.query(
         `
         SELECT
+          id,
+          full_name,
+          email,
+          phone_number
+        FROM admins
+        WHERE id = ?
+        LIMIT 1
+        `,
+        [adminId]
+      );
+
+    if (adminRows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message:
+          "Administrator account not found.",
+      });
+    }
+
+    // ======================================================
+    // CHECK EMAIL
+    // ======================================================
+
+    const [duplicateRows] =
+      await pool.query(
+        `
+        SELECT id
+        FROM admins
+        WHERE email = ?
+          AND id <> ?
+        LIMIT 1
+        `,
+        [
+          cleanEmail,
+          adminId,
+        ]
+      );
+
+    if (duplicateRows.length > 0) {
+      return res.status(409).json({
+        success: false,
+        message:
+          "This email address is already used by another administrator.",
+      });
+    }
+
+    // ======================================================
+    // CURRENT PROFILE IMAGE
+    // ======================================================
+
+    const [settingsRows] =
+      await pool.query(
+        `
+        SELECT
+          admin_id,
           profile_image
         FROM admin_settings
         WHERE admin_id = ?
@@ -258,31 +361,168 @@ exports.updateAdminSettings = async (req, res) => {
         [adminId]
       );
 
-    const updatedProfileImage =
-      updatedSettings.length > 0
-        ? updatedSettings[0].profile_image
+    const oldProfileImage =
+      settingsRows.length > 0
+        ? settingsRows[0]
+            .profile_image
         : null;
 
-    // --------------------------------------------------------
-    // RESPONSE
-    // --------------------------------------------------------
+    // ======================================================
+    // NEW PROFILE IMAGE
+    // ======================================================
+
+    let profileImage =
+      oldProfileImage;
+
+    const shouldRemoveImage =
+      String(
+        remove_profile_image
+      ).toLowerCase() === "true" ||
+      String(
+        remove_profile_image
+      ) === "1";
+
+    if (req.file) {
+      uploadedFilePath =
+        req.file.path;
+
+      // IMPORTANT:
+      // Store URL path in DB
+      profileImage =
+        `/uploads/admin-profiles/${req.file.filename}`;
+
+      console.log(
+        "New profile image path:",
+        profileImage
+      );
+    } else if (
+      shouldRemoveImage
+    ) {
+      profileImage = null;
+    }
+
+    // ======================================================
+    // UPDATE ADMINS TABLE
+    // ======================================================
+
+    await pool.query(
+      `
+      UPDATE admins
+      SET
+        full_name = ?,
+        email = ?,
+        phone_number = ?,
+        updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+      `,
+      [
+        cleanFullName,
+        cleanEmail,
+        cleanPhone,
+        adminId,
+      ]
+    );
+
+    // ======================================================
+    // UPDATE / INSERT ADMIN SETTINGS
+    // ======================================================
+
+    if (settingsRows.length > 0) {
+      await pool.query(
+        `
+        UPDATE admin_settings
+        SET profile_image = ?
+        WHERE admin_id = ?
+        `,
+        [
+          profileImage,
+          adminId,
+        ]
+      );
+    } else {
+      await pool.query(
+        `
+        INSERT INTO admin_settings
+        (
+          admin_id,
+          profile_image
+        )
+        VALUES (?, ?)
+        `,
+        [
+          adminId,
+          profileImage,
+        ]
+      );
+    }
+
+    // ======================================================
+    // DELETE OLD IMAGE
+    // ======================================================
+
+    if (
+      (req.file ||
+        shouldRemoveImage) &&
+      oldProfileImage &&
+      oldProfileImage !==
+        profileImage
+    ) {
+      deleteProfileImageFile(
+        oldProfileImage
+      );
+    }
+
+    // ======================================================
+    // GET UPDATED ADMIN
+    // ======================================================
+
+    const [updatedRows] =
+      await pool.query(
+        `
+        SELECT
+          a.id,
+          a.admin_id,
+          a.full_name,
+          a.email,
+          a.phone_number,
+          a.role,
+          a.status,
+          a.last_login,
+          a.created_at,
+          a.updated_at,
+          s.profile_image
+        FROM admins a
+        LEFT JOIN admin_settings s
+          ON s.admin_id = a.id
+        WHERE a.id = ?
+        LIMIT 1
+        `,
+        [adminId]
+      );
+
+    const updatedAdmin =
+      updatedRows[0];
+
+    updatedAdmin.profile_image =
+      getProfileImageUrl(
+        req,
+        updatedAdmin.profile_image
+      );
+
+    console.log(
+      "Profile update successful."
+    );
+
+    console.log(
+      "Returned image URL:",
+      updatedAdmin.profile_image
+    );
 
     return res.status(200).json({
       success: true,
-      message: "Admin settings updated successfully",
-
-      admin: {
-        id: updatedAdmin.id,
-        admin_id: updatedAdmin.admin_id,
-        full_name: updatedAdmin.full_name,
-        email: updatedAdmin.email,
-        phone_number:
-          updatedAdmin.phone_number,
-        role: updatedAdmin.role,
-        status: updatedAdmin.status,
-        profile_image:
-          updatedProfileImage,
-      },
+      message:
+        "Administrator profile updated successfully.",
+      admin: updatedAdmin,
     });
   } catch (error) {
     console.error(
@@ -290,9 +530,178 @@ exports.updateAdminSettings = async (req, res) => {
       error
     );
 
+    // If DB update failed after multer saved file,
+    // remove newly uploaded file.
+    if (
+      uploadedFilePath &&
+      fs.existsSync(uploadedFilePath)
+    ) {
+      try {
+        fs.unlinkSync(
+          uploadedFilePath
+        );
+
+        console.log(
+          "Removed uploaded file after failed update."
+        );
+      } catch (deleteError) {
+        console.warn(
+          "Could not remove failed upload:",
+          deleteError.message
+        );
+      }
+    }
+
     return res.status(500).json({
       success: false,
-      message: "Server error while updating admin settings",
+      message:
+        error.message ||
+        "Failed to update administrator settings.",
+    });
+  }
+};
+
+// ==========================================================
+// CHANGE ADMIN PASSWORD
+// ==========================================================
+
+exports.changeAdminPassword = async (
+  req,
+  res
+) => {
+  try {
+    const adminId = req.user?.id;
+
+    if (!adminId) {
+      return res.status(401).json({
+        success: false,
+        message:
+          "Administrator authentication required.",
+      });
+    }
+
+    const {
+      current_password,
+      new_password,
+      confirm_password,
+    } = req.body || {};
+
+    if (!current_password) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Please enter your current password.",
+      });
+    }
+
+    if (!new_password) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Please enter a new password.",
+      });
+    }
+
+    if (
+      new_password.length < 8
+    ) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "New password must contain at least 8 characters.",
+      });
+    }
+
+    if (
+      new_password !==
+      confirm_password
+    ) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "New password and confirm password do not match.",
+      });
+    }
+
+    if (
+      current_password ===
+      new_password
+    ) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "New password must be different from the current password.",
+      });
+    }
+
+    const [rows] =
+      await pool.query(
+        `
+        SELECT password_hash
+        FROM admins
+        WHERE id = ?
+        LIMIT 1
+        `,
+        [adminId]
+      );
+
+    if (rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message:
+          "Administrator account not found.",
+      });
+    }
+
+    const isPasswordCorrect =
+      await bcrypt.compare(
+        current_password,
+        rows[0].password_hash
+      );
+
+    if (!isPasswordCorrect) {
+      return res.status(401).json({
+        success: false,
+        message:
+          "Current password is incorrect.",
+      });
+    }
+
+    const newPasswordHash =
+      await bcrypt.hash(
+        new_password,
+        10
+      );
+
+    await pool.query(
+      `
+      UPDATE admins
+      SET
+        password_hash = ?,
+        updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+      `,
+      [
+        newPasswordHash,
+        adminId,
+      ]
+    );
+
+    return res.status(200).json({
+      success: true,
+      message:
+        "Password changed successfully.",
+    });
+  } catch (error) {
+    console.error(
+      "Change admin password error:",
+      error
+    );
+
+    return res.status(500).json({
+      success: false,
+      message:
+        "Failed to change password.",
     });
   }
 };
