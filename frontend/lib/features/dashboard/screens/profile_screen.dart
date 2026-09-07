@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+
 import '../../auth/screens/personal_info_screen.dart';
 import '../../../core/services/storage_service.dart';
 import '../../../core/services/profile_image_notifier.dart';
@@ -17,6 +19,10 @@ class ProfileScreen extends StatefulWidget {
   final int currentIndex;
   final ValueChanged<int>? onBottomNavTap;
 
+  // =========================================================
+  // COLORS
+  // =========================================================
+
   static const Color primaryGreen = Color(0xff0B6B2D);
   static const Color darkGreen = Color(0xff084F23);
   static const Color pageBackground = Color(0xffF8FAF8);
@@ -26,14 +32,24 @@ class ProfileScreen extends StatefulWidget {
   static const Color borderColor = Color(0xffE6EAE7);
 
   @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
+  State<ProfileScreen> createState() =>
+      _ProfileScreenState();
 }
 
-class _ProfileScreenState extends State<ProfileScreen> {
+class _ProfileScreenState
+    extends State<ProfileScreen> {
+  // =========================================================
+  // FARMER DATA
+  // =========================================================
+
   String _userName = 'Farmer';
   String _farmerId = '---';
   String _nicNumber = '---';
   String _phoneNumber = '---';
+
+  // =========================================================
+  // COLLECTION ASSIGNMENT
+  // =========================================================
 
   String _routeName = 'Not Assigned';
   String _collectionCenter = 'Not Assigned';
@@ -45,11 +61,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _profileLoadFailed = false;
 
   // Android emulator -> backend running on this PC
-  static const String _baseUrl = 'http://localhost:5000';
+  static const String _baseUrl =
+      'http://localhost:5000';
+
+  // =========================================================
+  // INIT
+  // =========================================================
 
   @override
   void initState() {
     super.initState();
+
     _loadFarmerData();
 
     if (!ProfileImageNotifier.instance.hasLoaded) {
@@ -70,7 +92,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
 
     try {
-      final token = await StorageService.getToken();
+      final token =
+          await StorageService.getToken();
 
       if (token == null || token.isEmpty) {
         await _loadCachedFarmerData();
@@ -78,7 +101,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
 
       final response = await http.get(
-        Uri.parse('$_baseUrl/api/farmers/profile'),
+        Uri.parse(
+          '$_baseUrl/api/farmers/profile',
+        ),
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $token',
@@ -91,10 +116,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           data['success'] == true &&
           data['profile'] != null) {
         final profile =
-            Map<String, dynamic>.from(data['profile']);
+            Map<String, dynamic>.from(
+          data['profile'],
+        );
 
-        // Keep local session farmer data synchronized with
-        // the latest backend route + collector assignment.
         await StorageService.updateFarmer(
           profile,
         );
@@ -103,27 +128,49 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
         setState(() {
           _userName =
-              profile['full_name']?.toString() ?? 'Farmer';
+              profile['full_name']
+                      ?.toString() ??
+                  'Farmer';
+
           _farmerId =
-              profile['farmer_id']?.toString() ?? '---';
+              profile['farmer_id']
+                      ?.toString() ??
+                  '---';
+
           _nicNumber =
-              profile['nic_number']?.toString() ?? '---';
+              profile['nic_number']
+                      ?.toString() ??
+                  '---';
+
           _phoneNumber =
-              profile['phone_number']?.toString() ?? '---';
+              profile['phone_number']
+                      ?.toString() ??
+                  '---';
 
           _routeName =
-              profile['route_name']?.toString() ??
+              profile['route_name']
+                      ?.toString() ??
                   'Not Assigned';
+
           _collectionCenter =
-              profile['collection_center']?.toString() ??
+              profile['collection_center']
+                      ?.toString() ??
                   'Not Assigned';
+
           _collectorName =
-              profile['collector_name']?.toString() ??
+              profile['collector_name']
+                      ?.toString() ??
                   'Not Assigned';
+
           _collectorId =
-              profile['collector_id']?.toString() ?? '---';
+              profile['collector_id']
+                      ?.toString() ??
+                  '---';
+
           _collectorPhone =
-              profile['collector_phone']?.toString() ?? '---';
+              profile['collector_phone']
+                      ?.toString() ??
+                  '---';
 
           _isLoading = false;
           _profileLoadFailed = false;
@@ -132,43 +179,77 @@ class _ProfileScreenState extends State<ProfileScreen> {
         return;
       }
 
-      await _loadCachedFarmerData(failed: true);
+      await _loadCachedFarmerData(
+        failed: true,
+      );
     } catch (error) {
-      debugPrint('Profile load error: $error');
-      await _loadCachedFarmerData(failed: true);
+      debugPrint(
+        'Profile load error: $error',
+      );
+
+      await _loadCachedFarmerData(
+        failed: true,
+      );
     }
   }
+
+  // =========================================================
+  // CACHED FARMER DATA
+  // =========================================================
 
   Future<void> _loadCachedFarmerData({
     bool failed = false,
   }) async {
-    final farmer = await StorageService.getFarmer();
+    final farmer =
+        await StorageService.getFarmer();
 
     if (!mounted) return;
 
     setState(() {
       _userName =
-          farmer?['full_name']?.toString() ?? 'Farmer';
+          farmer?['full_name']
+                  ?.toString() ??
+              'Farmer';
+
       _farmerId =
-          farmer?['farmer_id']?.toString() ?? '---';
+          farmer?['farmer_id']
+                  ?.toString() ??
+              '---';
+
       _nicNumber =
-          farmer?['nic_number']?.toString() ?? '---';
+          farmer?['nic_number']
+                  ?.toString() ??
+              '---';
+
       _phoneNumber =
-          farmer?['phone_number']?.toString() ?? '---';
+          farmer?['phone_number']
+                  ?.toString() ??
+              '---';
 
       _routeName =
-          farmer?['route_name']?.toString() ??
+          farmer?['route_name']
+                  ?.toString() ??
               'Not Assigned';
+
       _collectionCenter =
-          farmer?['collection_center']?.toString() ??
+          farmer?['collection_center']
+                  ?.toString() ??
               'Not Assigned';
+
       _collectorName =
-          farmer?['collector_name']?.toString() ??
+          farmer?['collector_name']
+                  ?.toString() ??
               'Not Assigned';
+
       _collectorId =
-          farmer?['collector_id']?.toString() ?? '---';
+          farmer?['collector_id']
+                  ?.toString() ??
+              '---';
+
       _collectorPhone =
-          farmer?['collector_phone']?.toString() ?? '---';
+          farmer?['collector_phone']
+                  ?.toString() ??
+              '---';
 
       _isLoading = false;
       _profileLoadFailed = failed;
@@ -185,7 +266,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => const PersonalInfoScreen(),
+        builder: (_) =>
+            const PersonalInfoScreen(),
       ),
     );
 
@@ -203,24 +285,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
         await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
+      shape:
+          const RoundedRectangleBorder(
+        borderRadius:
+            BorderRadius.vertical(
           top: Radius.circular(20),
         ),
       ),
       builder: (bottomSheetContext) {
         return SafeArea(
           child: Column(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize:
+                MainAxisSize.min,
             children: [
               const Padding(
-                padding: EdgeInsets.all(18),
+                padding:
+                    EdgeInsets.all(18),
                 child: Text(
                   'Select Language',
                   style: TextStyle(
                     fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    color: ProfileScreen.textDark,
+                    fontWeight:
+                        FontWeight.w800,
+                    color:
+                        ProfileScreen
+                            .textDark,
                   ),
                 ),
               ),
@@ -228,17 +317,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ListTile(
                 leading: const Icon(
                   Icons.language_rounded,
-                  color: ProfileScreen.primaryGreen,
+                  color:
+                      ProfileScreen
+                          .primaryGreen,
                 ),
                 title: const Text(
                   'English',
                   style: TextStyle(
-                    color: ProfileScreen.textDark,
+                    color:
+                        ProfileScreen
+                            .textDark,
                   ),
                 ),
                 trailing: const Icon(
                   Icons.check_circle,
-                  color: ProfileScreen.primaryGreen,
+                  color:
+                      ProfileScreen
+                          .primaryGreen,
                 ),
                 onTap: () {
                   Navigator.pop(
@@ -251,12 +346,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ListTile(
                 leading: const Icon(
                   Icons.language_rounded,
-                  color: ProfileScreen.primaryGreen,
+                  color:
+                      ProfileScreen
+                          .primaryGreen,
                 ),
                 title: const Text(
                   'සිංහල (Sinhala)',
                   style: TextStyle(
-                    color: ProfileScreen.textDark,
+                    color:
+                        ProfileScreen
+                            .textDark,
                   ),
                 ),
                 onTap: () {
@@ -267,27 +366,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 },
               ),
 
-              const SizedBox(height: 12),
+              const SizedBox(
+                height: 12,
+              ),
             ],
           ),
         );
       },
     );
 
-    if (selected != null && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
+    if (selected != null &&
+        context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
         SnackBar(
           content: Text(
             'Language set to $selected',
           ),
-          backgroundColor: ProfileScreen.primaryGreen,
+          backgroundColor:
+              ProfileScreen.primaryGreen,
         ),
       );
     }
   }
 
   // =========================================================
-  // PRIVACY
+  // PRIVACY POLICY
   // =========================================================
 
   Future<void> _showPrivacyPolicy(
@@ -299,17 +403,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
         return AlertDialog(
           backgroundColor: Colors.white,
           surfaceTintColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+          shape:
+              RoundedRectangleBorder(
+            borderRadius:
+                BorderRadius.circular(14),
           ),
           title: const Text(
             'Privacy Policy',
             style: TextStyle(
-              color: ProfileScreen.textDark,
-              fontWeight: FontWeight.w700,
+              color:
+                  ProfileScreen.textDark,
+              fontWeight:
+                  FontWeight.w700,
             ),
           ),
-          content: const SingleChildScrollView(
+          content:
+              const SingleChildScrollView(
             child: Text(
               'Tea Collection Management Platform respects your privacy and is '
               'committed to protecting your personal data.\n\n'
@@ -325,23 +434,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
               style: TextStyle(
                 fontSize: 13.5,
                 height: 1.5,
-                color: ProfileScreen.textMuted,
+                color:
+                    ProfileScreen.textMuted,
               ),
             ),
           ),
           actions: [
             TextButton(
               onPressed: () {
-                Navigator.pop(dialogContext);
+                Navigator.pop(
+                  dialogContext,
+                );
               },
-              style: TextButton.styleFrom(
-                foregroundColor: ProfileScreen.primaryGreen,
+              style:
+                  TextButton.styleFrom(
+                foregroundColor:
+                    ProfileScreen
+                        .primaryGreen,
               ),
               child: const Text(
                 'Close',
                 style: TextStyle(
-                  color: ProfileScreen.primaryGreen,
-                  fontWeight: FontWeight.w700,
+                  color:
+                      ProfileScreen
+                          .primaryGreen,
+                  fontWeight:
+                      FontWeight.w700,
                 ),
               ),
             ),
@@ -365,20 +483,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
         return AlertDialog(
           backgroundColor: Colors.white,
           surfaceTintColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+          shape:
+              RoundedRectangleBorder(
+            borderRadius:
+                BorderRadius.circular(14),
           ),
           title: const Text(
             'Logout',
             style: TextStyle(
-              color: ProfileScreen.textDark,
-              fontWeight: FontWeight.w700,
+              color:
+                  ProfileScreen.textDark,
+              fontWeight:
+                  FontWeight.w700,
             ),
           ),
           content: const Text(
             'Are you sure you want to sign out from your account?',
             style: TextStyle(
-              color: ProfileScreen.textMuted,
+              color:
+                  ProfileScreen.textMuted,
             ),
           ),
           actions: [
@@ -389,15 +512,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   false,
                 );
               },
-              style: TextButton.styleFrom(
+              style:
+                  TextButton.styleFrom(
                 foregroundColor:
-                    ProfileScreen.primaryGreen,
+                    ProfileScreen
+                        .primaryGreen,
               ),
               child: const Text(
                 'Cancel',
                 style: TextStyle(
-                  color: ProfileScreen.primaryGreen,
-                  fontWeight: FontWeight.w700,
+                  color:
+                      ProfileScreen
+                          .primaryGreen,
+                  fontWeight:
+                      FontWeight.w700,
                 ),
               ),
             ),
@@ -409,17 +537,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   true,
                 );
               },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red,
-                foregroundColor: Colors.white,
+              style:
+                  ElevatedButton.styleFrom(
+                backgroundColor:
+                    Colors.red,
+                foregroundColor:
+                    Colors.white,
                 elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+                shape:
+                    RoundedRectangleBorder(
+                  borderRadius:
+                      BorderRadius.circular(
+                    8,
+                  ),
                 ),
               ),
-              child: const Text(
-                'Logout',
-              ),
+              child:
+                  const Text('Logout'),
             ),
           ],
         );
@@ -428,8 +562,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     if (shouldLogout == true &&
         context.mounted) {
-      await StorageService.clearSession();
-      ProfileImageNotifier.instance.clearMemory();
+      await StorageService
+          .clearSession();
+
+      ProfileImageNotifier.instance
+          .clearMemory();
 
       if (!context.mounted) return;
 
@@ -440,11 +577,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   // =========================================================
-  // UI
+  // MAIN UI
   // =========================================================
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(
+    BuildContext context,
+  ) {
     return Scaffold(
       backgroundColor:
           ProfileScreen.pageBackground,
@@ -452,18 +591,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
       body: SafeArea(
         child: Column(
           children: [
+            // =================================================
+            // GREEN PROFILE HEADER
+            // =================================================
+
             _buildTopBar(),
 
             Expanded(
               child: RefreshIndicator(
-                color: ProfileScreen.primaryGreen,
-                onRefresh: _loadFarmerData,
-                child: SingleChildScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(
-                    parent: BouncingScrollPhysics(),
+                color:
+                    ProfileScreen.primaryGreen,
+
+                onRefresh:
+                    _loadFarmerData,
+
+                child:
+                    SingleChildScrollView(
+                  physics:
+                      const AlwaysScrollableScrollPhysics(
+                    parent:
+                        BouncingScrollPhysics(),
                   ),
 
-                  padding: const EdgeInsets.fromLTRB(
+                  padding:
+                      const EdgeInsets.fromLTRB(
                     14,
                     6,
                     14,
@@ -471,127 +622,160 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
 
                   child: Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
+                    crossAxisAlignment:
+                        CrossAxisAlignment
+                            .start,
 
-                  children: [
-                    // =================================================
-                    // PROFILE HEADER
-                    // =================================================
+                    children: [
+                      // =======================================
+                      // PROFILE HEADER
+                      // =======================================
 
-                    _buildProfileHeader(),
+                      _buildProfileHeader(),
 
-                    const SizedBox(height: 20),
-
-                    // =================================================
-                    // PERSONAL INFORMATION
-                    // =================================================
-
-                    const Text(
-                      'Personal Information',
-                      style: TextStyle(
-                        color:
-                            ProfileScreen.textDark,
-                        fontSize: 11,
-                        fontWeight:
-                            FontWeight.w700,
+                      const SizedBox(
+                        height: 20,
                       ),
-                    ),
 
-                    const SizedBox(height: 8),
+                      // =======================================
+                      // PERSONAL INFORMATION
+                      // =======================================
 
-                    _buildPersonalInformation(),
-
-                    const SizedBox(height: 16),
-
-                    // =================================================
-                    // COLLECTION ASSIGNMENT
-                    // =================================================
-
-                    const Text(
-                      'Collection Assignment',
-                      style: TextStyle(
-                        color:
-                            ProfileScreen.textDark,
-                        fontSize: 11,
-                        fontWeight:
-                            FontWeight.w700,
+                      const Text(
+                        'Personal Information',
+                        style: TextStyle(
+                          color:
+                              ProfileScreen
+                                  .textDark,
+                          fontSize: 11,
+                          fontWeight:
+                              FontWeight.w700,
+                        ),
                       ),
-                    ),
 
-                    const SizedBox(height: 8),
+                      const SizedBox(
+                        height: 8,
+                      ),
 
-                    _buildCollectionAssignment(),
+                      _buildPersonalInformation(),
 
-                    if (_profileLoadFailed) ...[
-                      const SizedBox(height: 8),
-                      _buildAssignmentWarning(),
+                      const SizedBox(
+                        height: 16,
+                      ),
+
+                      // =======================================
+                      // COLLECTION ASSIGNMENT
+                      // =======================================
+
+                      const Text(
+                        'Collection Assignment',
+                        style: TextStyle(
+                          color:
+                              ProfileScreen
+                                  .textDark,
+                          fontSize: 11,
+                          fontWeight:
+                              FontWeight.w700,
+                        ),
+                      ),
+
+                      const SizedBox(
+                        height: 8,
+                      ),
+
+                      _buildCollectionAssignment(),
+
+                      if (_profileLoadFailed) ...[
+                        const SizedBox(
+                          height: 8,
+                        ),
+                        _buildAssignmentWarning(),
+                      ],
+
+                      const SizedBox(
+                        height: 16,
+                      ),
+
+                      // =======================================
+                      // ACCOUNT SETTINGS
+                      // =======================================
+
+                      const Text(
+                        'Account & Settings',
+                        style: TextStyle(
+                          color:
+                              ProfileScreen
+                                  .textDark,
+                          fontSize: 11,
+                          fontWeight:
+                              FontWeight.w700,
+                        ),
+                      ),
+
+                      const SizedBox(
+                        height: 8,
+                      ),
+
+                      _buildSettingsCard(
+                        context,
+                      ),
+
+                      const SizedBox(
+                        height: 14,
+                      ),
+
+                      // =======================================
+                      // LOGOUT
+                      // =======================================
+
+                      _buildLogoutCard(
+                        context,
+                      ),
                     ],
-
-                    const SizedBox(height: 16),
-
-                    // =================================================
-                    // ACCOUNT & SETTINGS
-                    // =================================================
-
-                    const Text(
-                      'Account & Settings',
-                      style: TextStyle(
-                        color:
-                            ProfileScreen.textDark,
-                        fontSize: 11,
-                        fontWeight:
-                            FontWeight.w700,
-                      ),
-                    ),
-
-                    const SizedBox(height: 8),
-
-                    _buildSettingsCard(context),
-
-                    const SizedBox(height: 14),
-
-                    _buildLogoutCard(context),
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
       ),
     );
   }
 
   // =========================================================
   // TOP BAR
-  // BACK ARROW REMOVED
+  // GREEN - SAME LOGIN SCREEN GREEN
   // =========================================================
 
   Widget _buildTopBar() {
     return Container(
       height: 54,
-      color: Colors.white,
+      width: double.infinity,
+
+      color: ProfileScreen.primaryGreen,
 
       child: const Row(
         children: [
-          // Empty space to keep title perfectly centered
+          // Left spacing
           SizedBox(width: 48),
 
           Expanded(
             child: Text(
               'Profile',
-              textAlign: TextAlign.center,
+
+              textAlign:
+                  TextAlign.center,
 
               style: TextStyle(
                 fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: ProfileScreen.textDark,
+                fontWeight:
+                    FontWeight.w700,
+                color: Colors.white,
               ),
             ),
           ),
 
-          // Same width as left side
+          // Right spacing
           SizedBox(width: 48),
         ],
       ),
@@ -605,39 +789,68 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _buildProfileHeader() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
+
+      padding:
+          const EdgeInsets.symmetric(
         horizontal: 16,
         vertical: 16,
       ),
+
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+
+        borderRadius:
+            BorderRadius.circular(12),
+
         border: Border.all(
-          color: ProfileScreen.borderColor,
+          color:
+              ProfileScreen.borderColor,
         ),
       ),
+
       child: Row(
         children: [
           ValueListenableBuilder<String?>(
-            valueListenable: ProfileImageNotifier.instance,
-            builder: (context, imagePath, child) {
+            valueListenable:
+                ProfileImageNotifier
+                    .instance,
+
+            builder: (
+              context,
+              imagePath,
+              child,
+            ) {
               return Container(
                 width: 68,
                 height: 68,
-                decoration: BoxDecoration(
-                  color: ProfileScreen.lightGreen,
+
+                decoration:
+                    BoxDecoration(
+                  color:
+                      ProfileScreen
+                          .lightGreen,
+
                   shape: BoxShape.circle,
-                  image: imagePath != null && imagePath.isNotEmpty
+
+                  image: imagePath != null &&
+                          imagePath.isNotEmpty
                       ? DecorationImage(
-                          image: FileImage(File(imagePath)),
+                          image: FileImage(
+                            File(imagePath),
+                          ),
                           fit: BoxFit.cover,
                         )
                       : null,
                 ),
-                child: imagePath == null || imagePath.isEmpty
+
+                child: imagePath == null ||
+                        imagePath.isEmpty
                     ? const Icon(
-                        Icons.person_rounded,
-                        color: ProfileScreen.primaryGreen,
+                        Icons
+                            .person_rounded,
+                        color:
+                            ProfileScreen
+                                .primaryGreen,
                         size: 42,
                       )
                     : null,
@@ -645,28 +858,44 @@ class _ProfileScreenState extends State<ProfileScreen> {
             },
           ),
 
-          const SizedBox(width: 14),
+          const SizedBox(
+            width: 14,
+          ),
 
           Expanded(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment:
+                  CrossAxisAlignment.start,
+
               children: [
                 Text(
-                  _isLoading ? '...' : _userName,
-                  style: const TextStyle(
+                  _isLoading
+                      ? '...'
+                      : _userName,
+
+                  style:
+                      const TextStyle(
                     fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: ProfileScreen.textDark,
+                    fontWeight:
+                        FontWeight.w700,
+                    color:
+                        ProfileScreen
+                            .textDark,
                   ),
                 ),
 
-                const SizedBox(height: 5),
+                const SizedBox(
+                  height: 5,
+                ),
 
                 const Text(
                   'Farmer',
+
                   style: TextStyle(
                     fontSize: 10.5,
-                    color: ProfileScreen.textMuted,
+                    color:
+                        ProfileScreen
+                            .textMuted,
                   ),
                 ),
               ],
@@ -678,7 +907,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   // =========================================================
-  // PERSONAL INFORMATION CARD
+  // PERSONAL INFORMATION
   // =========================================================
 
   Widget _buildPersonalInformation() {
@@ -718,7 +947,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             value: _isLoading
                 ? '...'
                 : _phoneNumber,
-
             showDivider: false,
           ),
         ],
@@ -766,7 +994,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
 
           _AssignmentRow(
-            icon: Icons.person_pin_rounded,
+            icon:
+                Icons.person_pin_rounded,
             label: 'Assigned Collector',
             value: _isLoading
                 ? '...'
@@ -793,6 +1022,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
     );
   }
+
+  // =========================================================
+  // ASSIGNMENT WARNING
+  // =========================================================
 
   Widget _buildAssignmentWarning() {
     return Container(
@@ -867,6 +1100,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
       child: Column(
         children: [
+          // PERSONAL INFORMATION
           _SettingsTile(
             icon:
                 Icons.person_outline_rounded,
@@ -878,7 +1112,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 'View and update your personal details',
 
             onTap: () =>
-                _openPersonalInfo(context),
+                _openPersonalInfo(
+              context,
+            ),
           ),
 
           const Divider(
@@ -887,18 +1123,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ProfileScreen.borderColor,
           ),
 
+          // LANGUAGE
           _SettingsTile(
             icon:
                 Icons.language_rounded,
 
-            title:
-                'Language',
+            title: 'Language',
 
             subtitle:
                 'Change app language',
 
-            trailingText:
-                'English',
+            trailingText: 'English',
 
             onTap: () =>
                 _showLanguageSelector(
@@ -912,12 +1147,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ProfileScreen.borderColor,
           ),
 
+          // NOTIFICATIONS
           _SettingsTile(
-            icon:
-                Icons.notifications_none_rounded,
+            icon: Icons
+                .notifications_none_rounded,
 
-            title:
-                'Notifications',
+            title: 'Notifications',
 
             subtitle:
                 'View notifications from admin',
@@ -926,7 +1161,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => const NotificationScreen(),
+                  builder: (_) =>
+                      const NotificationScreen(),
                 ),
               );
             },
@@ -938,6 +1174,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ProfileScreen.borderColor,
           ),
 
+          // PRIVACY
           _SettingsTile(
             icon:
                 Icons.shield_outlined,
@@ -1003,7 +1240,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Color(0xffD92D20),
             ),
 
-            SizedBox(width: 10),
+            SizedBox(
+              width: 10,
+            ),
 
             Expanded(
               child: Text(
@@ -1013,7 +1252,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   fontSize: 11,
                   fontWeight:
                       FontWeight.w700,
-
                   color:
                       Color(0xffD92D20),
                 ),
@@ -1021,9 +1259,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
 
             Icon(
-              Icons.chevron_right_rounded,
+              Icons
+                  .chevron_right_rounded,
               size: 18,
-
               color:
                   Color(0xffD92D20),
             ),
@@ -1034,11 +1272,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 }
 
-// =========================================================
+// ============================================================
 // INFO ROW
-// =========================================================
+// ============================================================
 
-class _InfoRow extends StatelessWidget {
+class _InfoRow
+    extends StatelessWidget {
   final String label;
   final String value;
   final bool showDivider;
@@ -1084,27 +1323,24 @@ class _InfoRow extends StatelessWidget {
 
             style: const TextStyle(
               fontSize: 8.5,
-
               color:
-                  ProfileScreen
-                      .textMuted,
+                  ProfileScreen.textMuted,
             ),
           ),
 
-          const SizedBox(height: 3),
+          const SizedBox(
+            height: 3,
+          ),
 
           Text(
             value,
 
             style: const TextStyle(
               fontSize: 10.5,
-
               fontWeight:
                   FontWeight.w700,
-
               color:
-                  ProfileScreen
-                      .textDark,
+                  ProfileScreen.textDark,
             ),
           ),
         ],
@@ -1113,11 +1349,12 @@ class _InfoRow extends StatelessWidget {
   }
 }
 
-// =========================================================
+// ============================================================
 // ASSIGNMENT ROW
-// =========================================================
+// ============================================================
 
-class _AssignmentRow extends StatelessWidget {
+class _AssignmentRow
+    extends StatelessWidget {
   final IconData icon;
   final String label;
   final String value;
@@ -1185,7 +1422,9 @@ class _AssignmentRow extends StatelessWidget {
             ),
           ),
 
-          const SizedBox(width: 10),
+          const SizedBox(
+            width: 10,
+          ),
 
           Expanded(
             child: Column(
@@ -1196,6 +1435,7 @@ class _AssignmentRow extends StatelessWidget {
               children: [
                 Text(
                   label,
+
                   style:
                       const TextStyle(
                     fontSize: 8.5,
@@ -1211,12 +1451,12 @@ class _AssignmentRow extends StatelessWidget {
 
                 Text(
                   value,
+
                   style:
                       const TextStyle(
                     fontSize: 10.5,
                     fontWeight:
-                        FontWeight
-                            .w700,
+                        FontWeight.w700,
                     color:
                         ProfileScreen
                             .textDark,
@@ -1231,9 +1471,9 @@ class _AssignmentRow extends StatelessWidget {
   }
 }
 
-// =========================================================
+// ============================================================
 // SETTINGS TILE
-// =========================================================
+// ============================================================
 
 class _SettingsTile
     extends StatelessWidget {
@@ -1269,20 +1509,21 @@ class _SettingsTile
           children: [
             Icon(
               icon,
-
               size: 18,
-
               color:
                   ProfileScreen
                       .primaryGreen,
             ),
 
-            const SizedBox(width: 11),
+            const SizedBox(
+              width: 11,
+            ),
 
             Expanded(
               child: Column(
                 crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                    CrossAxisAlignment
+                        .start,
 
                 children: [
                   Text(
@@ -1291,10 +1532,8 @@ class _SettingsTile
                     style:
                         const TextStyle(
                       fontSize: 10.5,
-
                       fontWeight:
                           FontWeight.w700,
-
                       color:
                           ProfileScreen
                               .textDark,
@@ -1311,7 +1550,6 @@ class _SettingsTile
                     style:
                         const TextStyle(
                       fontSize: 8.5,
-
                       color:
                           ProfileScreen
                               .textMuted,
@@ -1328,24 +1566,23 @@ class _SettingsTile
                 style:
                     const TextStyle(
                   fontSize: 9,
-
                   fontWeight:
                       FontWeight.w600,
-
                   color:
                       ProfileScreen
                           .primaryGreen,
                 ),
               ),
 
-              const SizedBox(width: 4),
+              const SizedBox(
+                width: 4,
+              ),
             ],
 
             const Icon(
-              Icons.chevron_right_rounded,
-
+              Icons
+                  .chevron_right_rounded,
               size: 18,
-
               color:
                   Color(0xff98A2B3),
             ),

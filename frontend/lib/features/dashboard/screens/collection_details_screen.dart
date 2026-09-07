@@ -33,8 +33,13 @@ class CollectionDetailsScreen extends StatelessWidget {
 
   final String status;
 
+  // =========================================================
+  // COLORS
+  // =========================================================
+
+  // Same green used throughout the app.
   static const Color primaryGreen =
-      Color(0xFF1B6237);
+      Color(0xFF0B6B2D);
 
   static const Color pageBg =
       Color(0xFFF7F9F7);
@@ -53,6 +58,10 @@ class CollectionDetailsScreen extends StatelessWidget {
 
   String get fullDate =>
       '$day $month $year';
+
+  // =========================================================
+  // BUILD
+  // =========================================================
 
   @override
   Widget build(BuildContext context) {
@@ -79,25 +88,25 @@ class CollectionDetailsScreen extends StatelessWidget {
 
                 child: Column(
                   children: [
-                    /* =========================================
-                       DATE CARD
-                    ========================================= */
+                    // =================================================
+                    // DATE CARD
+                    // =================================================
 
                     _buildDateHeader(),
 
                     const SizedBox(height: 10),
 
-                    /* =========================================
-                       DETAILS CARD
-                    ========================================= */
+                    // =================================================
+                    // DETAILS CARD
+                    // =================================================
 
                     _buildDetailsCard(),
 
                     const SizedBox(height: 12),
 
-                    /* =========================================
-                       STATUS CARD
-                    ========================================= */
+                    // =================================================
+                    // STATUS CARD
+                    // =================================================
 
                     _buildStatusSection(),
                   ],
@@ -110,19 +119,26 @@ class CollectionDetailsScreen extends StatelessWidget {
     );
   }
 
-  /* =========================================================
-     TOP BAR
-  ========================================================= */
+  // =========================================================
+  // TOP BAR
+  // =========================================================
 
   Widget _buildTopBar(
     BuildContext context,
   ) {
     return Container(
       height: 54,
-      color: Colors.white,
+      width: double.infinity,
+
+      // Same green as login / collections screen.
+      color: primaryGreen,
 
       child: Row(
         children: [
+          // =====================================================
+          // BACK BUTTON
+          // =====================================================
+
           SizedBox(
             width: 48,
 
@@ -132,13 +148,16 @@ class CollectionDetailsScreen extends StatelessWidget {
               },
 
               icon: const Icon(
-                Icons
-                    .arrow_back_ios_new_rounded,
+                Icons.arrow_back_ios_new_rounded,
                 size: 17,
-                color: textDark,
+                color: Colors.white,
               ),
             ),
           ),
+
+          // =====================================================
+          // TITLE
+          // =====================================================
 
           const Expanded(
             child: Text(
@@ -151,20 +170,21 @@ class CollectionDetailsScreen extends StatelessWidget {
                 fontSize: 15,
                 fontWeight:
                     FontWeight.w700,
-                color: textDark,
+                color: Colors.white,
               ),
             ),
           ),
 
+          // Keeps title perfectly centered.
           const SizedBox(width: 48),
         ],
       ),
     );
   }
 
-  /* =========================================================
-     DATE CARD
-  ========================================================= */
+  // =========================================================
+  // DATE CARD
+  // =========================================================
 
   Widget _buildDateHeader() {
     return Container(
@@ -198,6 +218,10 @@ class CollectionDetailsScreen extends StatelessWidget {
 
       child: Row(
         children: [
+          // =====================================================
+          // CALENDAR ICON
+          // =====================================================
+
           Container(
             width: 42,
             height: 42,
@@ -207,9 +231,7 @@ class CollectionDetailsScreen extends StatelessWidget {
               color: Colors.white,
 
               borderRadius:
-                  BorderRadius.circular(
-                9,
-              ),
+                  BorderRadius.circular(9),
 
               border: Border.all(
                 color:
@@ -219,15 +241,17 @@ class CollectionDetailsScreen extends StatelessWidget {
             ),
 
             child: const Icon(
-              Icons
-                  .calendar_month_outlined,
-
+              Icons.calendar_month_outlined,
               color: primaryGreen,
               size: 24,
             ),
           ),
 
           const SizedBox(width: 12),
+
+          // =====================================================
+          // DATE + DAY
+          // =====================================================
 
           Column(
             crossAxisAlignment:
@@ -246,9 +270,7 @@ class CollectionDetailsScreen extends StatelessWidget {
                 ),
               ),
 
-              const SizedBox(
-                height: 4,
-              ),
+              const SizedBox(height: 4),
 
               Text(
                 dayName,
@@ -268,9 +290,9 @@ class CollectionDetailsScreen extends StatelessWidget {
     );
   }
 
-  /* =========================================================
-     DETAILS CARD
-  ========================================================= */
+  // =========================================================
+  // DETAILS CARD
+  // =========================================================
 
   Widget _buildDetailsCard() {
     return Container(
@@ -308,49 +330,67 @@ class CollectionDetailsScreen extends StatelessWidget {
 
       child: Column(
         children: [
+          // =====================================================
+          // COLLECTION CENTER
+          // =====================================================
+
           _buildTextDetail(
-            label:
-                'Collection Center',
-            value:
-                collectionCenter,
+            label: 'Collection Center',
+            value: collectionCenter,
           ),
+
+          // =====================================================
+          // COLLECTOR
+          // =====================================================
 
           _buildTextDetail(
             label: 'Collector',
             value: collector,
           ),
 
+          // =====================================================
+          // WEIGHT
+          // =====================================================
+
           _buildAmountRow(
             label: 'Weight',
             value: weight,
           ),
 
-          _buildAmountRow(
-            label:
-                'Rate (LKR/kg)',
-            value:
-                _cleanRate(rate),
-          ),
+          // =====================================================
+          // RATE
+          // =====================================================
 
           _buildAmountRow(
-            label:
-                'Gross Amount',
-            value:
-                grossAmount,
+            label: 'Rate (LKR/kg)',
+            value: _cleanRate(rate),
           ),
 
-          _buildAmountRow(
-            label:
-                'Deductions',
-            value:
-                deductions,
-          ),
+          // =====================================================
+          // GROSS AMOUNT
+          // =====================================================
 
           _buildAmountRow(
-            label:
-                'Net Earnings',
-            value:
-                earnings,
+            label: 'Gross Amount',
+            value: grossAmount,
+          ),
+
+          // =====================================================
+          // DEDUCTIONS
+          // =====================================================
+
+          _buildAmountRow(
+            label: 'Deductions',
+            value: deductions,
+          ),
+
+          // =====================================================
+          // NET EARNINGS
+          // =====================================================
+
+          _buildAmountRow(
+            label: 'Net Earnings',
+            value: earnings,
             highlight: true,
             showDivider: false,
           ),
@@ -359,9 +399,9 @@ class CollectionDetailsScreen extends StatelessWidget {
     );
   }
 
-  /* =========================================================
-     TEXT DETAIL
-  ========================================================= */
+  // =========================================================
+  // TEXT DETAIL
+  // =========================================================
 
   Widget _buildTextDetail({
     required String label,
@@ -401,9 +441,7 @@ class CollectionDetailsScreen extends StatelessWidget {
             ),
           ),
 
-          const SizedBox(
-            height: 4,
-          ),
+          const SizedBox(height: 4),
 
           Text(
             value,
@@ -421,9 +459,9 @@ class CollectionDetailsScreen extends StatelessWidget {
     );
   }
 
-  /* =========================================================
-     VALUE ROW
-  ========================================================= */
+  // =========================================================
+  // VALUE ROW
+  // =========================================================
 
   Widget _buildAmountRow({
     required String label,
@@ -454,6 +492,10 @@ class CollectionDetailsScreen extends StatelessWidget {
 
       child: Row(
         children: [
+          // =====================================================
+          // LABEL
+          // =====================================================
+
           Expanded(
             child: Text(
               label,
@@ -463,10 +505,8 @@ class CollectionDetailsScreen extends StatelessWidget {
 
                 fontWeight:
                     highlight
-                        ? FontWeight
-                            .w700
-                        : FontWeight
-                            .w600,
+                        ? FontWeight.w700
+                        : FontWeight.w600,
 
                 color:
                     highlight
@@ -476,19 +516,28 @@ class CollectionDetailsScreen extends StatelessWidget {
             ),
           ),
 
-          Text(
-            value,
+          // =====================================================
+          // VALUE
+          // =====================================================
 
-            style: TextStyle(
-              fontSize: 10.5,
+          Flexible(
+            child: Text(
+              value,
 
-              fontWeight:
-                  FontWeight.w700,
+              textAlign:
+                  TextAlign.end,
 
-              color:
-                  highlight
-                      ? primaryGreen
-                      : textDark,
+              style: TextStyle(
+                fontSize: 10.5,
+
+                fontWeight:
+                    FontWeight.w700,
+
+                color:
+                    highlight
+                        ? primaryGreen
+                        : textDark,
+              ),
             ),
           ),
         ],
@@ -496,11 +545,33 @@ class CollectionDetailsScreen extends StatelessWidget {
     );
   }
 
-  /* =========================================================
-     STATUS CARD
-  ========================================================= */
+  // =========================================================
+  // STATUS CARD
+  // =========================================================
 
   Widget _buildStatusSection() {
+    final bool isVerified =
+        status.toLowerCase() ==
+            'verified';
+
+    final bool isRejected =
+        status.toLowerCase() ==
+            'rejected';
+
+    final Color statusColor =
+        isRejected
+            ? const Color(0xFFD92D20)
+            : isVerified
+                ? primaryGreen
+                : const Color(0xFFD97706);
+
+    final IconData statusIcon =
+        isRejected
+            ? Icons.cancel_outlined
+            : isVerified
+                ? Icons.check_rounded
+                : Icons.schedule_rounded;
+
     return Container(
       width: double.infinity,
 
@@ -511,20 +582,28 @@ class CollectionDetailsScreen extends StatelessWidget {
       ),
 
       decoration: BoxDecoration(
-        color: lightGreen,
+        color:
+            isRejected
+                ? const Color(0xFFFFF1F0)
+                : lightGreen,
 
         borderRadius:
             BorderRadius.circular(12),
 
         border: Border.all(
           color:
-              primaryGreen
-                  .withOpacity(0.08),
+              statusColor.withOpacity(
+            0.10,
+          ),
         ),
       ),
 
       child: Row(
         children: [
+          // =====================================================
+          // STATUS ICON
+          // =====================================================
+
           Container(
             width: 34,
             height: 34,
@@ -536,25 +615,24 @@ class CollectionDetailsScreen extends StatelessWidget {
               shape:
                   BoxShape.circle,
 
-              border:
-                  Border.all(
-                color:
-                    primaryGreen,
+              border: Border.all(
+                color: statusColor,
                 width: 1.4,
               ),
             ),
 
-            child:
-                const Icon(
-              Icons
-                  .check_rounded,
+            child: Icon(
+              statusIcon,
               size: 19,
-              color:
-                  primaryGreen,
+              color: statusColor,
             ),
           ),
 
           const SizedBox(width: 12),
+
+          // =====================================================
+          // STATUS TEXT
+          // =====================================================
 
           Column(
             crossAxisAlignment:
@@ -571,20 +649,17 @@ class CollectionDetailsScreen extends StatelessWidget {
                 ),
               ),
 
-              const SizedBox(
-                height: 3,
-              ),
+              const SizedBox(height: 3),
 
               Text(
                 status,
 
                 style:
-                    const TextStyle(
+                    TextStyle(
                   fontSize: 11,
                   fontWeight:
                       FontWeight.w800,
-                  color:
-                      primaryGreen,
+                  color: statusColor,
                 ),
               ),
             ],
@@ -594,9 +669,9 @@ class CollectionDetailsScreen extends StatelessWidget {
     );
   }
 
-  /* =========================================================
-     RATE
-  ========================================================= */
+  // =========================================================
+  // RATE CLEANER
+  // =========================================================
 
   String _cleanRate(
     String value,
