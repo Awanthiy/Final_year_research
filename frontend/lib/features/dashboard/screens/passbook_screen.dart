@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/services/farmer_service.dart';
+import '../../../core/services/language_service.dart';
 
 class PassbookScreen extends StatefulWidget {
   final VoidCallback? onCollectionTap;
@@ -39,6 +40,14 @@ class _PassbookScreenState extends State<PassbookScreen> {
   String? _errorMessage;
 
   // =========================================================
+  // LANGUAGE
+  // =========================================================
+
+  LanguageService get languageService => LanguageService.instance;
+
+  bool get isSinhala => languageService.isSinhala;
+
+  // =========================================================
   // INIT
   // =========================================================
 
@@ -70,7 +79,9 @@ class _PassbookScreenState extends State<PassbookScreen> {
           _isLoading = false;
           _errorMessage =
               result['message']?.toString() ??
-              'Failed to load collections.';
+              (isSinhala
+                  ? 'එකතු කිරීම් පූරණය කිරීමට නොහැකි විය.'
+                  : 'Failed to load collections.');
         });
 
         return;
@@ -99,7 +110,9 @@ class _PassbookScreenState extends State<PassbookScreen> {
 
       setState(() {
         _isLoading = false;
-        _errorMessage = 'Could not connect to server.';
+        _errorMessage = isSinhala
+            ? 'සේවාදායකයට සම්බන්ධ විය නොහැක.'
+            : 'Could not connect to server.';
       });
 
       debugPrint(
@@ -238,6 +251,7 @@ class _PassbookScreenState extends State<PassbookScreen> {
 
           return _CollectionCard(
             item: item,
+            isSinhala: isSinhala,
             onTap: () {
               widget.onCollectionTap?.call();
             },
@@ -257,9 +271,9 @@ class _PassbookScreenState extends State<PassbookScreen> {
       width: double.infinity,
       color: primaryGreen,
       alignment: Alignment.center,
-      child: const Text(
-        'My Passbook',
-        style: TextStyle(
+      child: Text(
+        isSinhala ? 'මගේ ගනුදෙනු පොත' : 'My Passbook',
+        style: const TextStyle(
           fontSize: 15,
           fontWeight: FontWeight.w700,
           color: Colors.white,
@@ -278,15 +292,15 @@ class _PassbookScreenState extends State<PassbookScreen> {
       child: Row(
         children: [
           _buildTab(
-            title: 'All',
+            title: isSinhala ? 'සියල්ල' : 'All',
             index: 0,
           ),
           _buildTab(
-            title: 'This Week',
+            title: isSinhala ? 'මෙම සතිය' : 'This Week',
             index: 1,
           ),
           _buildTab(
-            title: 'This Month',
+            title: isSinhala ? 'මෙම මාසය' : 'This Month',
             index: 2,
           ),
         ],
@@ -302,8 +316,7 @@ class _PassbookScreenState extends State<PassbookScreen> {
     required String title,
     required int index,
   }) {
-    final bool isSelected =
-        _selectedTab == index;
+    final bool isSelected = _selectedTab == index;
 
     return Expanded(
       child: InkWell(
@@ -362,8 +375,8 @@ class _PassbookScreenState extends State<PassbookScreen> {
             Container(
               width: 64,
               height: 64,
-              decoration: BoxDecoration(
-                color: const Color(0xFFFDECEC),
+              decoration: const BoxDecoration(
+                color: Color(0xFFFDECEC),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
@@ -375,9 +388,11 @@ class _PassbookScreenState extends State<PassbookScreen> {
 
             const SizedBox(height: 12),
 
-            const Text(
-              'Unable to load collections',
-              style: TextStyle(
+            Text(
+              isSinhala
+                  ? 'එකතු කිරීම් පූරණය කළ නොහැක'
+                  : 'Unable to load collections',
+              style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: textDark,
@@ -388,7 +403,9 @@ class _PassbookScreenState extends State<PassbookScreen> {
 
             Text(
               _errorMessage ??
-                  'Something went wrong. Please try again.',
+                  (isSinhala
+                      ? 'යම් දෝෂයක් සිදුවී ඇත. කරුණාකර නැවත උත්සාහ කරන්න.'
+                      : 'Something went wrong. Please try again.'),
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 10.5,
@@ -404,9 +421,9 @@ class _PassbookScreenState extends State<PassbookScreen> {
                 Icons.refresh_rounded,
                 size: 16,
               ),
-              label: const Text(
-                'Retry',
-                style: TextStyle(
+              label: Text(
+                isSinhala ? 'නැවත උත්සාහ කරන්න' : 'Retry',
+                style: const TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
                 ),
@@ -420,8 +437,7 @@ class _PassbookScreenState extends State<PassbookScreen> {
                   vertical: 9,
                 ),
                 shape: RoundedRectangleBorder(
-                  borderRadius:
-                      BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(8),
                 ),
               ),
             ),
@@ -439,11 +455,17 @@ class _PassbookScreenState extends State<PassbookScreen> {
     String message;
 
     if (_selectedTab == 0) {
-      message = 'No collections found';
+      message = isSinhala
+          ? 'එකතු කිරීම් හමු නොවීය'
+          : 'No collections found';
     } else if (_selectedTab == 1) {
-      message = 'No collections found this week';
+      message = isSinhala
+          ? 'මෙම සතියේ එකතු කිරීම් හමු නොවීය'
+          : 'No collections found this week';
     } else {
-      message = 'No collections found this month';
+      message = isSinhala
+          ? 'මෙම මාසයේ එකතු කිරීම් හමු නොවීය'
+          : 'No collections found this month';
     }
 
     return RefreshIndicator(
@@ -468,8 +490,7 @@ class _PassbookScreenState extends State<PassbookScreen> {
             ),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius:
-                  BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: borderColor,
               ),
@@ -479,7 +500,7 @@ class _PassbookScreenState extends State<PassbookScreen> {
                 Container(
                   width: 64,
                   height: 64,
-                  decoration: BoxDecoration(
+                  decoration: const BoxDecoration(
                     color: lightGreen,
                     shape: BoxShape.circle,
                   ),
@@ -504,10 +525,12 @@ class _PassbookScreenState extends State<PassbookScreen> {
 
                 const SizedBox(height: 4),
 
-                const Text(
-                  'Your collection records will appear here.',
+                Text(
+                  isSinhala
+                      ? 'ඔබගේ එකතු කිරීමේ වාර්තා මෙහි දිස්වනු ඇත.'
+                      : 'Your collection records will appear here.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 9.5,
                     color: textGrey,
                   ),
@@ -526,20 +549,19 @@ class _PassbookScreenState extends State<PassbookScreen> {
 // ============================================================
 
 class _CollectionCard extends StatelessWidget {
-  static const Color primaryGreen =
-      Color(0xFF0B6B2D);
+  static const Color primaryGreen = Color(0xFF0B6B2D);
 
-  static const Color borderColor =
-      Color(0xFFE4E9E5);
+  static const Color borderColor = Color(0xFFE4E9E5);
 
-  static const Color lightGreen =
-      Color(0xFFEAF3EC);
+  static const Color lightGreen = Color(0xFFEAF3EC);
 
   final _CollectionItem item;
+  final bool isSinhala;
   final VoidCallback? onTap;
 
   const _CollectionCard({
     required this.item,
+    required this.isSinhala,
     this.onTap,
   });
 
@@ -584,13 +606,19 @@ class _CollectionCard extends StatelessWidget {
   String _statusText(String status) {
     switch (status.toLowerCase()) {
       case 'verified':
-        return 'Verified';
+        return isSinhala
+            ? 'තහවුරු කර ඇත'
+            : 'Verified';
 
       case 'rejected':
-        return 'Rejected';
+        return isSinhala
+            ? 'ප්‍රතික්ෂේප කර ඇත'
+            : 'Rejected';
 
       default:
-        return 'Pending';
+        return isSinhala
+            ? 'අපේක්ෂිතයි'
+            : 'Pending';
     }
   }
 
@@ -613,20 +641,17 @@ class _CollectionCard extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius:
-            BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(10),
         child: Ink(
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius:
-                BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: borderColor,
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black
-                    .withOpacity(0.025),
+                color: Colors.black.withOpacity(0.025),
                 blurRadius: 5,
                 offset: const Offset(0, 2),
               ),
@@ -640,16 +665,13 @@ class _CollectionCard extends StatelessWidget {
 
               Container(
                 width: double.infinity,
-                padding:
-                    const EdgeInsets.symmetric(
+                padding: const EdgeInsets.symmetric(
                   horizontal: 14,
                   vertical: 9,
                 ),
-                decoration:
-                    const BoxDecoration(
+                decoration: const BoxDecoration(
                   color: lightGreen,
-                  borderRadius:
-                      BorderRadius.vertical(
+                  borderRadius: BorderRadius.vertical(
                     top: Radius.circular(10),
                   ),
                 ),
@@ -668,11 +690,9 @@ class _CollectionCard extends StatelessWidget {
                         const SizedBox(width: 6),
                         Text(
                           '${item.day} ${item.month} ${item.year}',
-                          style:
-                              const TextStyle(
+                          style: const TextStyle(
                             fontSize: 11,
-                            fontWeight:
-                                FontWeight.w700,
+                            fontWeight: FontWeight.w700,
                             color: primaryGreen,
                           ),
                         ),
@@ -681,26 +701,19 @@ class _CollectionCard extends StatelessWidget {
 
                     // STATUS
                     Container(
-                      padding:
-                          const EdgeInsets.symmetric(
+                      padding: const EdgeInsets.symmetric(
                         horizontal: 8,
                         vertical: 3,
                       ),
-                      decoration:
-                          BoxDecoration(
-                        color:
-                            statusBackground,
-                        borderRadius:
-                            BorderRadius.circular(
-                          4,
-                        ),
+                      decoration: BoxDecoration(
+                        color: statusBackground,
+                        borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
                         statusText,
                         style: TextStyle(
                           fontSize: 8.5,
-                          fontWeight:
-                              FontWeight.w700,
+                          fontWeight: FontWeight.w700,
                           color: statusColor,
                         ),
                       ),
@@ -714,8 +727,7 @@ class _CollectionCard extends StatelessWidget {
               // =================================================
 
               Padding(
-                padding:
-                    const EdgeInsets.fromLTRB(
+                padding: const EdgeInsets.fromLTRB(
                   14,
                   10,
                   14,
@@ -724,22 +736,30 @@ class _CollectionCard extends StatelessWidget {
                 child: Column(
                   children: [
                     _RecordRow(
-                      label: 'Gross Weight',
+                      label: isSinhala
+                          ? 'මුළු බර'
+                          : 'Gross Weight',
                       value: item.grossAmount,
                     ),
 
                     _RecordRow(
-                      label: 'Deductions',
+                      label: isSinhala
+                          ? 'අඩු කිරීම්'
+                          : 'Deductions',
                       value: item.deductions,
                     ),
 
                     _RecordRow(
-                      label: 'Net Weight',
+                      label: isSinhala
+                          ? 'ශුද්ධ බර'
+                          : 'Net Weight',
                       value: item.weight,
                     ),
 
                     _RecordRow(
-                      label: 'Rate',
+                      label: isSinhala
+                          ? 'කිලෝවකට මිල'
+                          : 'Rate',
                       value: item.rate,
                     ),
 
@@ -747,15 +767,15 @@ class _CollectionCard extends StatelessWidget {
 
                     Container(
                       height: 1,
-                      color: const Color(
-                        0xFFF0F2F0,
-                      ),
+                      color: const Color(0xFFF0F2F0),
                     ),
 
                     const SizedBox(height: 2),
 
                     _RecordRow(
-                      label: 'Amount',
+                      label: isSinhala
+                          ? 'මුදල'
+                          : 'Amount',
                       value: item.earnings,
                       highlight: true,
                     ),
@@ -788,8 +808,7 @@ class _RecordRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding:
-          const EdgeInsets.symmetric(
+      padding: const EdgeInsets.symmetric(
         vertical: 3,
       ),
       child: Row(

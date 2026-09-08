@@ -4,66 +4,47 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/services/language_service.dart';
 import 'features/auth/screens/welcome_screen.dart';
 
-class MyApp extends StatefulWidget {
+class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
   @override
-  State<MyApp> createState() => _MyAppState();
-}
-
-class _MyAppState extends State<MyApp> {
-  final LanguageService languageService = LanguageService.instance;
-
-  @override
-  void initState() {
-    super.initState();
-
-    languageService.addListener(_onLanguageChanged);
-  }
-
-  void _onLanguageChanged() {
-    if (mounted) {
-      setState(() {});
-    }
-  }
-
-  @override
-  void dispose() {
-    languageService.removeListener(_onLanguageChanged);
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
+    return ListenableBuilder(
+      listenable: LanguageService.instance,
+      builder: (context, child) {
+        final bool isSinhala = LanguageService.instance.isSinhala;
 
-      // ==========================================================
-      // LOCALIZATION
-      // ==========================================================
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
 
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
+          // ==========================================================
+          // LOCALIZATION
+          // ==========================================================
 
-      supportedLocales: const [
-        Locale('en'),
-        Locale('si'),
-      ],
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
 
-      // ==========================================================
-      // DYNAMIC APP LANGUAGE
-      // ==========================================================
+          supportedLocales: const [
+            Locale('en'),
+            Locale('si'),
+          ],
 
-      locale: Locale(languageService.language),
+          // This makes Flutter's built-in widgets follow the
+          // selected language as well.
+          locale: Locale(
+            isSinhala ? 'si' : 'en',
+          ),
 
-      // ==========================================================
-      // APP
-      // ==========================================================
+          // ==========================================================
+          // APP
+          // ==========================================================
 
-      home: const WelcomeScreen(),
+          home: const WelcomeScreen(),
+        );
+      },
     );
   }
 }

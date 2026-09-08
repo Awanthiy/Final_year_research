@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../core/services/farmer_service.dart';
+import '../../../core/services/language_service.dart';
 import 'earnings_details_screen.dart';
 
 class EarningsScreen extends StatefulWidget {
@@ -25,6 +26,14 @@ class _EarningsScreenState extends State<EarningsScreen> {
   static const Color textDark = Color(0xFF26302A);
   static const Color textGrey = Color(0xFF7A837D);
   static const Color border = Color(0xFFE5EAE6);
+
+  // ============================================================
+  // LANGUAGE
+  // ============================================================
+
+  LanguageService get languageService => LanguageService.instance;
+
+  bool get isSinhala => languageService.isSinhala;
 
   // ============================================================
   // STATE
@@ -91,7 +100,9 @@ class _EarningsScreenState extends State<EarningsScreen> {
           _loading = false;
           _error =
               result['message']?.toString() ??
-              'Failed to load earnings';
+              (isSinhala
+                  ? 'ආදායම් පූරණය කිරීමට නොහැකි විය.'
+                  : 'Failed to load earnings');
         });
       }
     } catch (_) {
@@ -99,8 +110,9 @@ class _EarningsScreenState extends State<EarningsScreen> {
 
       setState(() {
         _loading = false;
-        _error =
-            'Something went wrong while loading earnings.';
+        _error = isSinhala
+            ? 'ආදායම් පූරණය කිරීමේදී දෝෂයක් සිදුවිය.'
+            : 'Something went wrong while loading earnings.';
       });
     }
   }
@@ -195,8 +207,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
       for (final item in rawMonthly) {
         if (item is! Map) continue;
 
-        final map =
-            Map<String, dynamic>.from(item);
+        final map = Map<String, dynamic>.from(item);
 
         final date = _parseMonth(
           map['month'] ??
@@ -431,11 +442,13 @@ class _EarningsScreenState extends State<EarningsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final bool sinhala = isSinhala;
+
     return Scaffold(
       backgroundColor: pageBg,
 
       // ========================================================
-      // PASSBOOK STYLE HEADER
+      // HEADER
       // ========================================================
 
       appBar: AppBar(
@@ -443,12 +456,10 @@ class _EarningsScreenState extends State<EarningsScreen> {
         elevation: 0,
         centerTitle: true,
         automaticallyImplyLeading: false,
-
         toolbarHeight: 54,
-
-        title: const Text(
-          'Earnings',
-          style: TextStyle(
+        title: Text(
+          sinhala ? 'ආදායම්' : 'Earnings',
+          style: const TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w700,
             color: Colors.white,
@@ -505,10 +516,12 @@ class _EarningsScreenState extends State<EarningsScreen> {
 
                       const SizedBox(height: 10),
 
-                      const Text(
-                        '* Earnings are calculated from your collection records.',
+                      Text(
+                        sinhala
+                            ? '* ආදායම් ඔබගේ තේ එකතු කිරීමේ වාර්තා මත ගණනය කර ඇත.'
+                            : '* Earnings are calculated from your collection records.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 9,
                           color: textGrey,
                         ),
@@ -540,7 +553,6 @@ class _EarningsScreenState extends State<EarningsScreen> {
 
     return Container(
       padding: const EdgeInsets.all(15),
-
       decoration: BoxDecoration(
         color: lightGreen,
         borderRadius: BorderRadius.circular(12),
@@ -548,7 +560,6 @@ class _EarningsScreenState extends State<EarningsScreen> {
           color: softGreen,
         ),
       ),
-
       child: Column(
         crossAxisAlignment:
             CrossAxisAlignment.start,
@@ -572,23 +583,27 @@ class _EarningsScreenState extends State<EarningsScreen> {
 
               const SizedBox(width: 10),
 
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment:
                       CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'This Month Earnings',
-                      style: TextStyle(
+                      isSinhala
+                          ? 'මෙම මාසයේ ආදායම'
+                          : 'This Month Earnings',
+                      style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: Color(0xFF5F7065),
                       ),
                     ),
-                    SizedBox(height: 3),
+                    const SizedBox(height: 3),
                     Text(
-                      'Your earnings for this month',
-                      style: TextStyle(
+                      isSinhala
+                          ? 'මෙම මාසය සඳහා ඔබගේ ආදායම'
+                          : 'Your earnings for this month',
+                      style: const TextStyle(
                         fontSize: 8.5,
                         color: Color(0xFF7A887F),
                       ),
@@ -649,7 +664,9 @@ class _EarningsScreenState extends State<EarningsScreen> {
               Expanded(
                 child: _MainStat(
                   icon: Icons.scale_outlined,
-                  label: 'Tea Leaves',
+                  label: isSinhala
+                      ? 'තේ කොළ'
+                      : 'Tea Leaves',
                   value:
                       '${_number(weight).toStringAsFixed(1)} kg',
                 ),
@@ -665,7 +682,9 @@ class _EarningsScreenState extends State<EarningsScreen> {
                 child: _MainStat(
                   icon:
                       Icons.calendar_today_outlined,
-                  label: 'Collection Days',
+                  label: isSinhala
+                      ? 'එකතු කළ දින'
+                      : 'Collection Days',
                   value: '${days ?? 0}',
                 ),
               ),
@@ -681,7 +700,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
   // ============================================================
 
   String _currentMonthLabel() {
-    const months = [
+    const englishMonths = [
       'January',
       'February',
       'March',
@@ -696,9 +715,30 @@ class _EarningsScreenState extends State<EarningsScreen> {
       'December',
     ];
 
+    const sinhalaMonths = [
+      'ජනවාරි',
+      'පෙබරවාරි',
+      'මාර්තු',
+      'අප්‍රේල්',
+      'මැයි',
+      'ජූනි',
+      'ජූලි',
+      'අගෝස්තු',
+      'සැප්තැම්බර්',
+      'ඔක්තෝබර්',
+      'නොවැම්බර්',
+      'දෙසැම්බර්',
+    ];
+
     final now = DateTime.now();
 
-    return '${months[now.month - 1]} ${now.year} earnings';
+    final month = isSinhala
+        ? sinhalaMonths[now.month - 1]
+        : englishMonths[now.month - 1];
+
+    return isSinhala
+        ? '$month ${now.year} ආදායම'
+        : '$month ${now.year} earnings';
   }
 
   // ============================================================
@@ -734,7 +774,6 @@ class _EarningsScreenState extends State<EarningsScreen> {
         13,
         12,
       ),
-
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
@@ -749,30 +788,33 @@ class _EarningsScreenState extends State<EarningsScreen> {
           ),
         ],
       ),
-
       child: Column(
         crossAxisAlignment:
             CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment:
                       CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Monthly Earnings',
-                      style: TextStyle(
+                      isSinhala
+                          ? 'මාසික ආදායම'
+                          : 'Monthly Earnings',
+                      style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
                         color: textDark,
                       ),
                     ),
-                    SizedBox(height: 3),
+                    const SizedBox(height: 3),
                     Text(
-                      'Your earnings over recent months',
-                      style: TextStyle(
+                      isSinhala
+                          ? 'පසුගිය මාසවල ඔබගේ ආදායම'
+                          : 'Your earnings over recent months',
+                      style: const TextStyle(
                         fontSize: 8.5,
                         color: textGrey,
                       ),
@@ -792,17 +834,17 @@ class _EarningsScreenState extends State<EarningsScreen> {
                   borderRadius:
                       BorderRadius.circular(6),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.bar_chart_rounded,
                       size: 12,
                       color: primaryGreen,
                     ),
-                    SizedBox(width: 3),
+                    const SizedBox(width: 3),
                     Text(
-                      'Trend',
-                      style: TextStyle(
+                      isSinhala ? 'ප්‍රවණතාව' : 'Trend',
+                      style: const TextStyle(
                         fontSize: 7.5,
                         fontWeight: FontWeight.w700,
                         color: primaryGreen,
@@ -823,6 +865,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
               painter:
                   _EarningsBarChartPainter(
                 data: _monthly,
+                isSinhala: isSinhala,
               ),
             ),
           ),
@@ -840,7 +883,9 @@ class _EarningsScreenState extends State<EarningsScreen> {
               const SizedBox(width: 3),
 
               Text(
-                'Highest: ${_money(highest)}',
+                isSinhala
+                    ? 'ඉහළම: ${_money(highest)}'
+                    : 'Highest: ${_money(highest)}',
                 style: const TextStyle(
                   fontSize: 8.5,
                   fontWeight: FontWeight.w700,
@@ -851,7 +896,9 @@ class _EarningsScreenState extends State<EarningsScreen> {
               const Spacer(),
 
               Text(
-                '${_monthly.length} months',
+                isSinhala
+                    ? '${_monthly.length} මාස'
+                    : '${_monthly.length} months',
                 style: const TextStyle(
                   fontSize: 8.5,
                   color: textGrey,
@@ -863,7 +910,9 @@ class _EarningsScreenState extends State<EarningsScreen> {
           const SizedBox(height: 6),
 
           Text(
-            'Average: ${_money(average)} / month',
+            isSinhala
+                ? 'සාමාන්‍යය: ${_money(average)} / මාසය'
+                : 'Average: ${_money(average)} / month',
             style: const TextStyle(
               fontSize: 8,
               color: textGrey,
@@ -889,18 +938,20 @@ class _EarningsScreenState extends State<EarningsScreen> {
           color: border,
         ),
       ),
-      child: const Column(
+      child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
+          const Icon(
             Icons.bar_chart_rounded,
             size: 29,
             color: Color(0xFFB4BCB7),
           ),
-          SizedBox(height: 6),
+          const SizedBox(height: 6),
           Text(
-            'Monthly earnings will appear here',
-            style: TextStyle(
+            isSinhala
+                ? 'මාසික ආදායම මෙහි දිස්වනු ඇත'
+                : 'Monthly earnings will appear here',
+            style: const TextStyle(
               fontSize: 9.5,
               color: textGrey,
             ),
@@ -934,9 +985,11 @@ class _EarningsScreenState extends State<EarningsScreen> {
       crossAxisAlignment:
           CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Earnings Overview',
-          style: TextStyle(
+        Text(
+          isSinhala
+              ? 'ආදායම් සාරාංශය'
+              : 'Earnings Overview',
+          style: const TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w800,
             color: textDark,
@@ -950,7 +1003,9 @@ class _EarningsScreenState extends State<EarningsScreen> {
             Expanded(
               child: _OverviewCard(
                 icon: Icons.scale_outlined,
-                title: 'Tea Leaves',
+                title: isSinhala
+                    ? 'තේ කොළ'
+                    : 'Tea Leaves',
                 value:
                     '${_number(weight).toStringAsFixed(1)} kg',
               ),
@@ -961,7 +1016,9 @@ class _EarningsScreenState extends State<EarningsScreen> {
             Expanded(
               child: _OverviewCard(
                 icon: Icons.sell_outlined,
-                title: 'Average Rate',
+                title: isSinhala
+                    ? 'සාමාන්‍ය මිල'
+                    : 'Average Rate',
                 value:
                     '${_money(rate)} / kg',
               ),
@@ -977,12 +1034,14 @@ class _EarningsScreenState extends State<EarningsScreen> {
   // ============================================================
 
   Widget _buildRecentTitle() {
-    return const Row(
+    return Row(
       children: [
         Expanded(
           child: Text(
-            'Recent Earnings',
-            style: TextStyle(
+            isSinhala
+                ? 'මෑත ආදායම්'
+                : 'Recent Earnings',
+            style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,
               color: textDark,
@@ -991,8 +1050,10 @@ class _EarningsScreenState extends State<EarningsScreen> {
         ),
 
         Text(
-          'Latest collections',
-          style: TextStyle(
+          isSinhala
+              ? 'නවතම එකතු කිරීම්'
+              : 'Latest collections',
+          style: const TextStyle(
             fontSize: 8.5,
             color: textGrey,
           ),
@@ -1017,10 +1078,12 @@ class _EarningsScreenState extends State<EarningsScreen> {
             color: border,
           ),
         ),
-        child: const Center(
+        child: Center(
           child: Text(
-            'No earnings records found.',
-            style: TextStyle(
+            isSinhala
+                ? 'ආදායම් වාර්තා හමු නොවීය.'
+                : 'No earnings records found.',
+            style: const TextStyle(
               fontSize: 9.5,
               color: textGrey,
             ),
@@ -1055,6 +1118,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
             child:
                 _RecentEarningCard(
               collection: collection,
+              isSinhala: isSinhala,
               onTap: () {
                 Navigator.push(
                   context,
@@ -1106,9 +1170,11 @@ class _EarningsScreenState extends State<EarningsScreen> {
                 BorderRadius.circular(8),
           ),
         ),
-        child: const Text(
-          'View All Earnings History',
-          style: TextStyle(
+        child: Text(
+          isSinhala
+              ? 'සියලුම ආදායම් ඉතිහාසය බලන්න'
+              : 'View All Earnings History',
+          style: const TextStyle(
             fontSize: 10,
             fontWeight: FontWeight.w700,
             color: primaryGreen,
@@ -1145,10 +1211,12 @@ class _EarningsScreenState extends State<EarningsScreen> {
 
             const SizedBox(height: 12),
 
-            const Text(
-              'Could not load earnings',
+            Text(
+              isSinhala
+                  ? 'ආදායම් පූරණය කළ නොහැක'
+                  : 'Could not load earnings',
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w800,
                 color: textDark,
@@ -1159,7 +1227,9 @@ class _EarningsScreenState extends State<EarningsScreen> {
 
             Text(
               _error ??
-                  'Something went wrong.',
+                  (isSinhala
+                      ? 'දෝෂයක් සිදුවී ඇත.'
+                      : 'Something went wrong.'),
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 10,
@@ -1175,9 +1245,11 @@ class _EarningsScreenState extends State<EarningsScreen> {
                 Icons.refresh_rounded,
                 size: 16,
               ),
-              label: const Text(
-                'Try Again',
-                style: TextStyle(
+              label: Text(
+                isSinhala
+                    ? 'නැවත උත්සාහ කරන්න'
+                    : 'Try Again',
+                style: const TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
                 ),
@@ -1233,6 +1305,29 @@ class _MonthlyEarning {
       'Oct',
       'Nov',
       'Dec',
+    ];
+
+    if (month < 1 || month > 12) {
+      return '-';
+    }
+
+    return months[month - 1];
+  }
+
+  String get sinhalaShortMonth {
+    const months = [
+      'ජන',
+      'පෙබ',
+      'මාර්',
+      'අප්‍රේ',
+      'මැයි',
+      'ජූනි',
+      'ජූලි',
+      'අගෝ',
+      'සැප්',
+      'ඔක්',
+      'නොවැ',
+      'දෙසැ',
     ];
 
     if (month < 1 || month > 12) {
@@ -1415,10 +1510,12 @@ class _RecentEarningCard
     extends StatelessWidget {
   final Map<String, dynamic> collection;
   final VoidCallback onTap;
+  final bool isSinhala;
 
   const _RecentEarningCard({
     required this.collection,
     required this.onTap,
+    required this.isSinhala,
   });
 
   double _number(dynamic value) {
@@ -1449,7 +1546,7 @@ class _RecentEarningCard
       final date =
           DateTime.parse(value.toString());
 
-      const months = [
+      const englishMonths = [
         'Jan',
         'Feb',
         'Mar',
@@ -1463,6 +1560,26 @@ class _RecentEarningCard
         'Nov',
         'Dec',
       ];
+
+      const sinhalaMonths = [
+        'ජන',
+        'පෙබ',
+        'මාර්',
+        'අප්‍රේ',
+        'මැයි',
+        'ජූනි',
+        'ජූලි',
+        'අගෝ',
+        'සැප්',
+        'ඔක්',
+        'නොවැ',
+        'දෙසැ',
+      ];
+
+      final months =
+          isSinhala
+              ? sinhalaMonths
+              : englishMonths;
 
       return '${date.day} ${months[date.month - 1]} ${date.year}';
     } catch (_) {
@@ -1493,6 +1610,35 @@ class _RecentEarningCard
 
       default:
         return const Color(0xFFFFF4D6);
+    }
+  }
+
+  String _formatStatus(String status) {
+    if (status.trim().isEmpty) {
+      return isSinhala
+          ? 'අපේක්ෂිතයි'
+          : 'Pending';
+    }
+
+    switch (status.toLowerCase()) {
+      case 'verified':
+        return isSinhala
+            ? 'තහවුරු කර ඇත'
+            : 'Verified';
+
+      case 'rejected':
+        return isSinhala
+            ? 'ප්‍රතික්ෂේප කර ඇත'
+            : 'Rejected';
+
+      case 'pending':
+        return isSinhala
+            ? 'අපේක්ෂිතයි'
+            : 'Pending';
+
+      default:
+        return status[0].toUpperCase() +
+            status.substring(1).toLowerCase();
     }
   }
 
@@ -1592,7 +1738,7 @@ class _RecentEarningCard
                     const SizedBox(height: 3),
 
                     Text(
-                      '${_number(weight).toStringAsFixed(1)} kg Tea Leaves',
+                      '${_number(weight).toStringAsFixed(1)} kg ${isSinhala ? 'තේ කොළ' : 'Tea Leaves'}',
                       style:
                           const TextStyle(
                         fontSize: 8,
@@ -1666,15 +1812,6 @@ class _RecentEarningCard
       ),
     );
   }
-
-  String _formatStatus(String status) {
-    if (status.trim().isEmpty) {
-      return 'Pending';
-    }
-
-    return status[0].toUpperCase() +
-        status.substring(1).toLowerCase();
-  }
 }
 
 // ============================================================
@@ -1684,9 +1821,11 @@ class _RecentEarningCard
 class _EarningsBarChartPainter
     extends CustomPainter {
   final List<_MonthlyEarning> data;
+  final bool isSinhala;
 
   _EarningsBarChartPainter({
     required this.data,
+    required this.isSinhala,
   });
 
   static const Color barColor =
@@ -1942,8 +2081,9 @@ class _EarningsBarChartPainter
 
       textPainter.text =
           TextSpan(
-        text:
-            item.shortMonth,
+        text: isSinhala
+            ? item.sinhalaShortMonth
+            : item.shortMonth,
         style:
             const TextStyle(
           fontSize: 8,
@@ -2032,7 +2172,8 @@ class _EarningsBarChartPainter
         _EarningsBarChartPainter
             oldDelegate,
   ) {
-    return oldDelegate.data != data;
+    return oldDelegate.data != data ||
+        oldDelegate.isSinhala != isSinhala;
   }
 }
 
@@ -2051,6 +2192,9 @@ class EarningsHistoryScreen
 
   @override
   Widget build(BuildContext context) {
+    final bool isSinhala =
+        LanguageService.instance.isSinhala;
+
     return Scaffold(
       backgroundColor:
           const Color(0xFFF7F9F7),
@@ -2067,9 +2211,11 @@ class EarningsHistoryScreen
           color: Colors.white,
         ),
 
-        title: const Text(
-          'Earnings History',
-          style: TextStyle(
+        title: Text(
+          isSinhala
+              ? 'ආදායම් ඉතිහාසය'
+              : 'Earnings History',
+          style: const TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w700,
             color: Colors.white,
@@ -2078,10 +2224,12 @@ class EarningsHistoryScreen
       ),
 
       body: collections.isEmpty
-          ? const Center(
+          ? Center(
               child: Text(
-                'No earnings records found.',
-                style: TextStyle(
+                isSinhala
+                    ? 'ආදායම් වාර්තා හමු නොවීය.'
+                    : 'No earnings records found.',
+                style: const TextStyle(
                   fontSize: 10,
                   color:
                       Color(0xFF7A837D),
@@ -2125,6 +2273,7 @@ class EarningsHistoryScreen
                 return _RecentEarningCard(
                   collection:
                       collection,
+                  isSinhala: isSinhala,
                   onTap: () {
                     Navigator.push(
                       context,

@@ -5,32 +5,26 @@ import 'package:flutter/material.dart';
 import '../../../core/services/farmer_service.dart';
 import '../../../core/services/storage_service.dart';
 import '../../../core/services/profile_image_notifier.dart';
+import '../../../core/services/language_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
-  static const Color primaryGreen =
-      Color(0xFF1E7A3F);
+  static const Color primaryGreen = Color(0xFF1E7A3F);
 
-  static const Color darkGreen =
-      Color(0xFF0C5E33);
+  static const Color darkGreen = Color(0xFF0C5E33);
 
-  static const Color iconBg =
-      Color(0xFFEBF5EE);
+  static const Color iconBg = Color(0xFFEBF5EE);
 
-  static const Color pageBg =
-      Color(0xFFF7F9F7);
+  static const Color pageBg = Color(0xFFF7F9F7);
 
-  static const Color textDark =
-      Color(0xFF18211D);
+  static const Color textDark = Color(0xFF18211D);
 
   @override
-  State<HomeScreen> createState() =>
-      _HomeScreenState();
+  State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState
-    extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> {
   String _farmerName = '';
   String _farmerId = '';
 
@@ -53,6 +47,14 @@ class _HomeScreenState
   int _pendingCount = 0;
 
   // ==========================================================
+  // LANGUAGE
+  // ==========================================================
+
+  LanguageService get languageService => LanguageService.instance;
+
+  bool get isSinhala => languageService.isSinhala;
+
+  // ==========================================================
   // INIT
   // ==========================================================
 
@@ -62,9 +64,7 @@ class _HomeScreenState
 
     _loadHomeData();
 
-    if (!ProfileImageNotifier
-        .instance
-        .hasLoaded) {
+    if (!ProfileImageNotifier.instance.hasLoaded) {
       ProfileImageNotifier.instance.load();
     }
   }
@@ -93,8 +93,7 @@ class _HomeScreenState
       // PROFILE
       // ------------------------------------------------------
 
-      final farmer =
-          await StorageService.getFarmer();
+      final farmer = await StorageService.getFarmer();
 
       // ------------------------------------------------------
       // COLLECTIONS
@@ -118,7 +117,7 @@ class _HomeScreenState
 
       String farmerName =
           farmer?['full_name']?.toString() ??
-              'Farmer';
+              (isSinhala ? 'ගොවි මහතා/මහත්මිය' : 'Farmer');
 
       String farmerId =
           farmer?['farmer_id']?.toString() ??
@@ -131,9 +130,7 @@ class _HomeScreenState
       final collections =
           collectionResult['success'] == true
               ? List<dynamic>.from(
-                  collectionResult[
-                          'collections'] ??
-                      [],
+                  collectionResult['collections'] ?? [],
                 )
               : <dynamic>[];
 
@@ -144,8 +141,7 @@ class _HomeScreenState
       final summary =
           earningsResult['success'] == true
               ? Map<String, dynamic>.from(
-                  earningsResult['summary'] ??
-                      {},
+                  earningsResult['summary'] ?? {},
                 )
               : <String, dynamic>{};
 
@@ -171,7 +167,9 @@ class _HomeScreenState
           _errorMessage =
               collectionResult['message'] ??
                   earningsResult['message'] ??
-                  'Could not load dashboard data';
+                  (isSinhala
+                      ? 'මුල් පිටුවේ දත්ත පූරණය කළ නොහැක'
+                      : 'Could not load dashboard data');
         });
 
         return;
@@ -213,7 +211,9 @@ class _HomeScreenState
         _isLoading = false;
         _isRefreshing = false;
         _errorMessage =
-            'Could not load dashboard data';
+            isSinhala
+                ? 'මුල් පිටුවේ දත්ත පූරණය කළ නොහැක'
+                : 'Could not load dashboard data';
       });
     }
   }
@@ -241,8 +241,7 @@ class _HomeScreenState
     // SUMMARY FALLBACKS
     // --------------------------------------------------------
 
-    final summaryWeight =
-        _number(
+    final summaryWeight = _number(
       _firstValue(
         summary,
         [
@@ -254,8 +253,7 @@ class _HomeScreenState
       ),
     );
 
-    final summaryEarnings =
-        _number(
+    final summaryEarnings = _number(
       _firstValue(
         summary,
         [
@@ -285,13 +283,11 @@ class _HomeScreenState
       final date =
           _parseDate(dateValue);
 
-      final netWeight =
-          _number(
+      final netWeight = _number(
         collection['net_weight'],
       );
 
-      final estimatedValue =
-          _number(
+      final estimatedValue = _number(
         collection['estimated_value'],
       );
 
@@ -417,8 +413,19 @@ class _HomeScreenState
   // ==========================================================
 
   String _greeting() {
-    final hour =
-        DateTime.now().hour;
+    final hour = DateTime.now().hour;
+
+    if (isSinhala) {
+      if (hour < 12) {
+        return 'සුභ උදෑසනක්,';
+      }
+
+      if (hour < 17) {
+        return 'සුභ දහවලක්,';
+      }
+
+      return 'සුභ සන්ධ්‍යාවක්,';
+    }
 
     if (hour < 12) {
       return 'Good morning,';
@@ -438,22 +445,18 @@ class _HomeScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor:
-          HomeScreen.pageBg,
+      backgroundColor: HomeScreen.pageBg,
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
-          color:
-              HomeScreen.primaryGreen,
-          onRefresh: () =>
-              _loadHomeData(
+          color: HomeScreen.primaryGreen,
+          onRefresh: () => _loadHomeData(
             refresh: true,
           ),
           child: SingleChildScrollView(
             physics:
                 const AlwaysScrollableScrollPhysics(
-              parent:
-                  BouncingScrollPhysics(),
+              parent: BouncingScrollPhysics(),
             ),
             padding:
                 const EdgeInsets.fromLTRB(
@@ -553,8 +556,11 @@ class _HomeScreenState
               ),
 
               Text(
-                'Farmer ID: '
-                '${_isLoading ? '...' : _farmerId}',
+                isSinhala
+                    ? 'ගොවි අංකය: '
+                      '${_isLoading ? '...' : _farmerId}'
+                    : 'Farmer ID: '
+                      '${_isLoading ? '...' : _farmerId}',
                 style:
                     const TextStyle(
                   fontSize: 10,
@@ -578,8 +584,7 @@ class _HomeScreenState
 
         ValueListenableBuilder<String?>(
           valueListenable:
-              ProfileImageNotifier
-                  .instance,
+              ProfileImageNotifier.instance,
           builder:
               (
             context,
@@ -669,8 +674,7 @@ class _HomeScreenState
       child: Row(
         children: [
           const Icon(
-            Icons
-                .cloud_off_outlined,
+            Icons.cloud_off_outlined,
             size: 18,
             color:
                 Color(0xFFB42318),
@@ -683,7 +687,9 @@ class _HomeScreenState
           Expanded(
             child: Text(
               _errorMessage ??
-                  'Could not load data',
+                  (isSinhala
+                      ? 'දත්ත පූරණය කළ නොහැක'
+                      : 'Could not load data'),
               style:
                   const TextStyle(
                 fontSize: 9,
@@ -699,8 +705,7 @@ class _HomeScreenState
               refresh: true,
             ),
             child: const Icon(
-              Icons
-                  .refresh_rounded,
+              Icons.refresh_rounded,
               size: 18,
               color:
                   Color(0xFFB42318),
@@ -782,9 +787,9 @@ class _HomeScreenState
             ),
           ),
 
-          const Padding(
+          Padding(
             padding:
-                EdgeInsets.symmetric(
+                const EdgeInsets.symmetric(
               horizontal: 17,
               vertical: 18,
             ),
@@ -795,9 +800,11 @@ class _HomeScreenState
                   MainAxisAlignment.center,
               children: [
                 Text(
-                  'Fresh leaves,',
+                  isSinhala
+                      ? 'නැවුම් දළු,'
+                      : 'Fresh leaves,',
                   style:
-                      TextStyle(
+                      const TextStyle(
                     fontSize: 17,
                     height: 1.1,
                     fontWeight:
@@ -807,14 +814,16 @@ class _HomeScreenState
                   ),
                 ),
 
-                SizedBox(
+                const SizedBox(
                   height: 2,
                 ),
 
                 Text(
-                  'Better future.',
+                  isSinhala
+                      ? 'වඩා හොඳ අනාගතයක්.'
+                      : 'Better future.',
                   style:
-                      TextStyle(
+                      const TextStyle(
                     fontSize: 17,
                     height: 1.1,
                     fontWeight:
@@ -824,14 +833,16 @@ class _HomeScreenState
                   ),
                 ),
 
-                SizedBox(
+                const SizedBox(
                   height: 8,
                 ),
 
                 Text(
-                  'Thank you for your hard work!',
+                  isSinhala
+                      ? 'ඔබගේ මහන්සියට ස්තුතියි!'
+                      : 'Thank you for your hard work!',
                   style:
-                      TextStyle(
+                      const TextStyle(
                     fontSize: 9,
                     fontWeight:
                         FontWeight.w400,
@@ -889,10 +900,12 @@ class _HomeScreenState
                   crossAxisAlignment:
                       CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Total collection',
+                    Text(
+                      isSinhala
+                          ? 'මුළු එකතුව'
+                          : 'Total collection',
                       style:
-                          TextStyle(
+                          const TextStyle(
                         fontSize: 9.5,
                         fontWeight:
                             FontWeight.w600,
@@ -928,10 +941,12 @@ class _HomeScreenState
                 crossAxisAlignment:
                     CrossAxisAlignment.end,
                 children: [
-                  const Text(
-                    'Estimated earnings',
+                  Text(
+                    isSinhala
+                        ? 'ඇස්තමේන්තුගත ආදායම'
+                        : 'Estimated earnings',
                     style:
-                        TextStyle(
+                        const TextStyle(
                       fontSize: 9,
                       fontWeight:
                           FontWeight.w600,
@@ -975,10 +990,12 @@ class _HomeScreenState
 
           Row(
             children: [
-              const Text(
-                'Monthly collection',
+              Text(
+                isSinhala
+                    ? 'මාසික එකතුව'
+                    : 'Monthly collection',
                 style:
-                    TextStyle(
+                    const TextStyle(
                   fontSize: 9,
                   fontWeight:
                       FontWeight.w600,
@@ -1052,10 +1069,12 @@ class _HomeScreenState
       crossAxisAlignment:
           CrossAxisAlignment.start,
       children: [
-        const Text(
-          'This Month',
+        Text(
+          isSinhala
+              ? 'මෙම මාසය'
+              : 'This Month',
           style:
-              TextStyle(
+              const TextStyle(
             fontSize: 13,
             fontWeight:
                 FontWeight.w800,
@@ -1097,7 +1116,9 @@ class _HomeScreenState
                 icon:
                     Icons.eco_outlined,
                 label:
-                    'Collection',
+                    isSinhala
+                        ? 'එකතුව'
+                        : 'Collection',
                 value: _isLoading
                     ? '...'
                     : '${_monthlyWeight.toStringAsFixed(2)} kg',
@@ -1121,7 +1142,9 @@ class _HomeScreenState
                 icon:
                     Icons.payments_outlined,
                 label:
-                    'Estimated Earnings',
+                    isSinhala
+                        ? 'ඇස්තමේන්තුගත ආදායම'
+                        : 'Estimated Earnings',
                 value: _isLoading
                     ? '...'
                     : _money(
@@ -1148,7 +1171,9 @@ class _HomeScreenState
                     Icons
                         .verified_outlined,
                 label:
-                    'Verified Collections',
+                    isSinhala
+                        ? 'තහවුරු කළ එකතු කිරීම්'
+                        : 'Verified Collections',
                 value: _isLoading
                     ? '...'
                     : '$_verifiedCount',
@@ -1176,7 +1201,9 @@ class _HomeScreenState
                 icon:
                     Icons.schedule_rounded,
                 label:
-                    'Pending Verification',
+                    isSinhala
+                        ? 'තහවුරු කිරීමට නියමිත'
+                        : 'Pending Verification',
                 value: _isLoading
                     ? '...'
                     : '$_pendingCount',
@@ -1201,15 +1228,17 @@ class _HomeScreenState
           height: 8,
         ),
 
-        const Padding(
+        Padding(
           padding:
-              EdgeInsets.symmetric(
+              const EdgeInsets.symmetric(
             horizontal: 3,
           ),
           child: Text(
-            'Estimated earnings are calculated from your collection records. Payment processing is not included.',
+            isSinhala
+                ? 'ඇස්තමේන්තුගත ආදායම ඔබගේ තේ එකතු කිරීමේ වාර්තා මත ගණනය කර ඇත. ගෙවීම් ක්‍රියාවලිය මෙයට ඇතුළත් නොවේ.'
+                : 'Estimated earnings are calculated from your collection records. Payment processing is not included.',
             style:
-                TextStyle(
+                const TextStyle(
               fontSize: 8.5,
               height: 1.35,
               color:

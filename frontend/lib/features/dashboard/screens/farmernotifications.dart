@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import '../../../core/services/storage_service.dart';
+import '../../../core/services/language_service.dart';
 
 class FarmerNotificationsScreen extends StatefulWidget {
   const FarmerNotificationsScreen({
@@ -27,6 +28,14 @@ class _FarmerNotificationsScreenState
   static const Color textDark = Color(0xFF252B28);
   static const Color textGrey = Color(0xFF667085);
   static const Color borderColor = Color(0xFFE7ECE8);
+
+  // =========================================================
+  // LANGUAGE
+  // =========================================================
+
+  LanguageService get languageService => LanguageService.instance;
+
+  bool get isSinhala => languageService.isSinhala;
 
   // =========================================================
   // API BASE URL
@@ -131,8 +140,9 @@ class _FarmerNotificationsScreenState
         setState(() {
           _isLoading = false;
           _isRefreshing = false;
-          _errorMessage =
-              'Authentication token not found. Please login again.';
+          _errorMessage = isSinhala
+              ? 'සත්‍යාපන ටෝකනය සොයාගත නොහැක. කරුණාකර නැවත පිවිසෙන්න.'
+              : 'Authentication token not found. Please login again.';
         });
 
         return;
@@ -165,19 +175,22 @@ class _FarmerNotificationsScreenState
 
         if (decoded is! Map) {
           throw Exception(
-            'Invalid notifications response.',
+            isSinhala
+                ? 'දැනුම්දීම් ප්‍රතිචාරය වලංගු නොවේ.'
+                : 'Invalid notifications response.',
           );
         }
 
-        final data =
-            Map<String, dynamic>.from(decoded);
+        final data = Map<String, dynamic>.from(decoded);
 
         final rawNotifications =
             data['notifications'] ?? [];
 
         if (rawNotifications is! List) {
           throw Exception(
-            'Invalid notifications list.',
+            isSinhala
+                ? 'දැනුම්දීම් ලැයිස්තුව වලංගු නොවේ.'
+                : 'Invalid notifications list.',
           );
         }
 
@@ -214,8 +227,9 @@ class _FarmerNotificationsScreenState
         setState(() {
           _isLoading = false;
           _isRefreshing = false;
-          _errorMessage =
-              'Your session has expired. Please login again.';
+          _errorMessage = isSinhala
+              ? 'ඔබගේ සැසිය කල් ඉකුත් වී ඇත. කරුණාකර නැවත පිවිසෙන්න.'
+              : 'Your session has expired. Please login again.';
         });
 
         return;
@@ -225,16 +239,15 @@ class _FarmerNotificationsScreenState
       // OTHER SERVER ERRORS
       // =====================================================
 
-      String message =
-          'Failed to load notifications.';
+      String message = isSinhala
+          ? 'දැනුම්දීම් පූරණය කිරීමට නොහැක.'
+          : 'Failed to load notifications.';
 
       try {
         final body = jsonDecode(response.body);
 
-        if (body is Map &&
-            body['message'] != null) {
-          message =
-              body['message'].toString();
+        if (body is Map && body['message'] != null) {
+          message = body['message'].toString();
         }
       } catch (_) {}
 
@@ -249,11 +262,12 @@ class _FarmerNotificationsScreenState
       setState(() {
         _isLoading = false;
         _isRefreshing = false;
-        _errorMessage =
-            e.toString().replaceFirst(
-                  'Exception: ',
-                  '',
-                );
+        _errorMessage = e
+            .toString()
+            .replaceFirst(
+              'Exception: ',
+              '',
+            );
       });
     }
   }
@@ -386,7 +400,9 @@ class _FarmerNotificationsScreenState
 
     if (token == null) {
       _showSnackBar(
-        'Authentication token not found.',
+        isSinhala
+            ? 'සත්‍යාපන ටෝකනය සොයාගත නොහැක.'
+            : 'Authentication token not found.',
         isError: true,
       );
       return;
@@ -439,7 +455,9 @@ class _FarmerNotificationsScreenState
       } else {
         if (mounted) {
           _showSnackBar(
-            'All notifications marked as read.',
+            isSinhala
+                ? 'සියලුම දැනුම්දීම් කියවූ ලෙස සලකුණු කරන ලදී.'
+                : 'All notifications marked as read.',
           );
         }
       }
@@ -479,16 +497,12 @@ class _FarmerNotificationsScreenState
               fontWeight: FontWeight.w500,
             ),
           ),
-          backgroundColor:
-              isError
-                  ? Colors.red.shade700
-                  : primaryGreen,
-          behavior:
-              SnackBarBehavior.floating,
-          margin:
-              const EdgeInsets.all(16),
-          shape:
-              RoundedRectangleBorder(
+          backgroundColor: isError
+              ? Colors.red.shade700
+              : primaryGreen,
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.all(16),
+          shape: RoundedRectangleBorder(
             borderRadius:
                 BorderRadius.circular(8),
           ),
@@ -555,11 +569,13 @@ class _FarmerNotificationsScreenState
           // EXACT CENTER TITLE
           // ===================================================
 
-          const Positioned.fill(
+          Positioned.fill(
             child: Center(
               child: Text(
-                'Notifications',
-                style: TextStyle(
+                isSinhala
+                    ? 'දැනුම්දීම්'
+                    : 'Notifications',
+                style: const TextStyle(
                   fontSize: 15,
                   fontWeight:
                       FontWeight.w700,
@@ -599,7 +615,9 @@ class _FarmerNotificationsScreenState
                     child: IconButton(
                       padding:
                           EdgeInsets.zero,
-                      tooltip: 'Refresh',
+                      tooltip: isSinhala
+                          ? 'නැවුම් කරන්න'
+                          : 'Refresh',
                       onPressed: () {
                         _loadNotifications(
                           refresh: true,
@@ -649,9 +667,12 @@ class _FarmerNotificationsScreenState
                                   Colors.white,
                             ),
                           )
-                        : const Text(
-                            'Mark all as read',
-                            style: TextStyle(
+                        : Text(
+                            isSinhala
+                                ? 'සියල්ල කියවූ ලෙස'
+                                : 'Mark all as read',
+                            style:
+                                const TextStyle(
                               fontSize: 9,
                               fontWeight:
                                   FontWeight.w600,
@@ -759,18 +780,11 @@ class _FarmerNotificationsScreenState
         padding:
             const EdgeInsets.all(13),
         decoration: BoxDecoration(
-          // =================================================
-          // UNREAD = LIGHT GREEN
-          // READ = WHITE
-          // =================================================
-
           color: notification.isRead
               ? Colors.white
               : const Color(0xFFF0F8F2),
-
           borderRadius:
               BorderRadius.circular(11),
-
           border: Border.all(
             color: notification.isRead
                 ? borderColor
@@ -863,9 +877,8 @@ class _FarmerNotificationsScreenState
                               const BoxDecoration(
                             color:
                                 primaryGreen,
-                            shape:
-                                BoxShape
-                                    .circle,
+                            shape: BoxShape
+                                .circle,
                           ),
                         ),
                     ],
@@ -1003,11 +1016,13 @@ class _FarmerNotificationsScreenState
               height: 14,
             ),
 
-            const Text(
-              'Unable to load notifications',
+            Text(
+              isSinhala
+                  ? 'දැනුම්දීම් පූරණය කළ නොහැක'
+                  : 'Unable to load notifications',
               textAlign:
                   TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 13,
                 fontWeight:
                     FontWeight.w700,
@@ -1021,7 +1036,9 @@ class _FarmerNotificationsScreenState
 
             Text(
               _errorMessage ??
-                  'Please check your connection and try again.',
+                  (isSinhala
+                      ? 'ඔබගේ සම්බන්ධතාවය පරීක්ෂා කර නැවත උත්සාහ කරන්න.'
+                      : 'Please check your connection and try again.'),
               textAlign:
                   TextAlign.center,
               style:
@@ -1064,10 +1081,12 @@ class _FarmerNotificationsScreenState
                   ),
                 ),
                 child:
-                    const Text(
-                  'Try again',
+                    Text(
+                  isSinhala
+                      ? 'නැවත උත්සාහ කරන්න'
+                      : 'Try again',
                   style:
-                      TextStyle(
+                      const TextStyle(
                     fontSize: 9,
                     fontWeight:
                         FontWeight.w600,
@@ -1137,9 +1156,14 @@ class _FarmerNotificationsScreenState
                       height: 14,
                     ),
 
-                    const Text(
-                      'No notifications yet',
-                      style: TextStyle(
+                    Text(
+                      isSinhala
+                          ? 'තවමත් දැනුම්දීම් නැත'
+                          : 'No notifications yet',
+                      textAlign:
+                          TextAlign.center,
+                      style:
+                          const TextStyle(
                         fontSize: 13,
                         fontWeight:
                             FontWeight.w700,
@@ -1152,11 +1176,14 @@ class _FarmerNotificationsScreenState
                       height: 5,
                     ),
 
-                    const Text(
-                      'Important collection and payment updates will appear here.',
+                    Text(
+                      isSinhala
+                          ? 'වැදගත් එකතු කිරීම් සහ ගෙවීම් යාවත්කාලීන කිරීම් මෙහි දිස්වනු ඇත.'
+                          : 'Important collection and payment updates will appear here.',
                       textAlign:
                           TextAlign.center,
-                      style: TextStyle(
+                      style:
+                          const TextStyle(
                         fontSize: 9.5,
                         height: 1.4,
                         color:
@@ -1190,16 +1217,24 @@ class _FarmerNotificationsScreenState
         now.difference(dateTime);
 
     if (difference.isNegative) {
-      return 'Just now';
+      return isSinhala
+          ? 'දැන්'
+          : 'Just now';
     }
 
     if (difference.inSeconds < 60) {
-      return 'Just now';
+      return isSinhala
+          ? 'දැන්'
+          : 'Just now';
     }
 
     if (difference.inMinutes < 60) {
       final minutes =
           difference.inMinutes;
+
+      if (isSinhala) {
+        return '$minutes ${minutes == 1 ? 'මිනිත්තුවකට' : 'මිනිත්තු'} පෙර';
+      }
 
       return '$minutes '
           '${minutes == 1 ? 'min' : 'mins'} ago';
@@ -1208,6 +1243,10 @@ class _FarmerNotificationsScreenState
     if (difference.inHours < 24) {
       final hours =
           difference.inHours;
+
+      if (isSinhala) {
+        return '$hours ${hours == 1 ? 'පැයකට' : 'පැය'} පෙර';
+      }
 
       return '$hours '
           '${hours == 1 ? 'hour' : 'hours'} ago';
@@ -1229,11 +1268,15 @@ class _FarmerNotificationsScreenState
 
     if (notificationDay ==
         yesterday) {
-      return 'Yesterday';
+      return isSinhala
+          ? 'ඊයේ'
+          : 'Yesterday';
     }
 
     if (difference.inDays < 7) {
-      return '${difference.inDays} days ago';
+      return isSinhala
+          ? '${difference.inDays} දිනකට පෙර'
+          : '${difference.inDays} days ago';
     }
 
     final day = dateTime.day

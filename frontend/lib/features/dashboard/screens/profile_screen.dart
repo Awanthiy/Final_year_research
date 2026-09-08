@@ -8,7 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../auth/screens/personal_info_screen.dart';
 import '../../../core/services/storage_service.dart';
 import '../../../core/services/profile_image_notifier.dart';
-import 'notification_screen.dart';
+import '../../../core/services/language_service.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
@@ -19,10 +19,6 @@ class ProfileScreen extends StatefulWidget {
 
   final int currentIndex;
   final ValueChanged<int>? onBottomNavTap;
-
-  // =========================================================
-  // COLORS
-  // =========================================================
 
   static const Color primaryGreen = Color(0xff0B6B2D);
   static const Color darkGreen = Color(0xff084F23);
@@ -37,18 +33,14 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  // =========================================================
-  // FARMER DATA
-  // =========================================================
+  LanguageService get languageService => LanguageService.instance;
+
+  bool get isSinhala => languageService.isSinhala;
 
   String _userName = 'Farmer';
   String _farmerId = '---';
   String _nicNumber = '---';
   String _phoneNumber = '---';
-
-  // =========================================================
-  // COLLECTION ASSIGNMENT
-  // =========================================================
 
   String _routeName = 'Not Assigned';
   String _collectorName = 'Not Assigned';
@@ -58,19 +50,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _isLoading = true;
   bool _profileLoadFailed = false;
 
-  // =========================================================
-  // BACKEND
-  // =========================================================
-
   static const String _baseUrl = 'http://localhost:5000';
-
-  // =========================================================
-  // INIT
-  // =========================================================
 
   @override
   void initState() {
     super.initState();
+
+    languageService.addListener(_onLanguageChanged);
 
     _loadFarmerData();
 
@@ -79,9 +65,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  // =========================================================
-  // CHANGE PROFILE PHOTO
-  // =========================================================
+  @override
+  void dispose() {
+    languageService.removeListener(_onLanguageChanged);
+    super.dispose();
+  }
+
+  void _onLanguageChanged() {
+    if (!mounted) return;
+
+    setState(() {});
+  }
+
+  // ============================================================
+  // PROFILE PHOTO
+  // ============================================================
 
   Future<void> _changeProfilePhoto() async {
     try {
@@ -100,10 +98,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Profile photo updated'),
+        SnackBar(
+          content: Text(
+            isSinhala
+                ? 'පැතිකඩ ඡායාරූපය යාවත්කාලීන කරන ලදී'
+                : 'Profile photo updated',
+          ),
           backgroundColor: ProfileScreen.primaryGreen,
-          duration: Duration(seconds: 2),
+          duration: const Duration(seconds: 2),
         ),
       );
     } catch (error) {
@@ -112,17 +114,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not update profile photo'),
+        SnackBar(
+          content: Text(
+            isSinhala
+                ? 'පැතිකඩ ඡායාරූපය යාවත්කාලීන කළ නොහැක'
+                : 'Could not update profile photo',
+          ),
           backgroundColor: Colors.red,
         ),
       );
     }
   }
 
-  // =========================================================
-  // BACKEND DATA
-  // =========================================================
+  // ============================================================
+  // LOAD FARMER DATA
+  // ============================================================
 
   Future<void> _loadFarmerData() async {
     if (mounted) {
@@ -141,9 +147,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
 
       final response = await http.get(
-        Uri.parse(
-          '$_baseUrl/api/farmers/profile',
-        ),
+        Uri.parse('$_baseUrl/api/farmers/profile'),
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $token',
@@ -155,34 +159,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (response.statusCode == 200 &&
           data['success'] == true &&
           data['profile'] != null) {
-        final profile = Map<String, dynamic>.from(
-          data['profile'],
-        );
+        final profile = Map<String, dynamic>.from(data['profile']);
 
         await StorageService.updateFarmer(profile);
 
         if (!mounted) return;
 
         setState(() {
-          _userName =
-              profile['full_name']?.toString() ?? 'Farmer';
-
-          _farmerId =
-              profile['farmer_id']?.toString() ?? '---';
-
-          _nicNumber =
-              profile['nic_number']?.toString() ?? '---';
-
-          _phoneNumber =
-              profile['phone_number']?.toString() ?? '---';
+          _userName = profile['full_name']?.toString() ?? 'Farmer';
+          _farmerId = profile['farmer_id']?.toString() ?? '---';
+          _nicNumber = profile['nic_number']?.toString() ?? '---';
+          _phoneNumber = profile['phone_number']?.toString() ?? '---';
 
           _routeName =
-              profile['route_name']?.toString() ??
-                  'Not Assigned';
+              profile['route_name']?.toString() ?? 'Not Assigned';
 
           _collectorName =
-              profile['collector_name']?.toString() ??
-                  'Not Assigned';
+              profile['collector_name']?.toString() ?? 'Not Assigned';
 
           _collectorId =
               profile['collector_id']?.toString() ?? '---';
@@ -197,23 +190,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
         return;
       }
 
-      await _loadCachedFarmerData(
-        failed: true,
-      );
+      await _loadCachedFarmerData(failed: true);
     } catch (error) {
-      debugPrint(
-        'Profile load error: $error',
-      );
+      debugPrint('Profile load error: $error');
 
-      await _loadCachedFarmerData(
-        failed: true,
-      );
+      await _loadCachedFarmerData(failed: true);
     }
   }
 
-  // =========================================================
-  // CACHED FARMER DATA
-  // =========================================================
+  // ============================================================
+  // LOAD CACHED DATA
+  // ============================================================
 
   Future<void> _loadCachedFarmerData({
     bool failed = false,
@@ -236,12 +223,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           farmer?['phone_number']?.toString() ?? '---';
 
       _routeName =
-          farmer?['route_name']?.toString() ??
-              'Not Assigned';
+          farmer?['route_name']?.toString() ?? 'Not Assigned';
 
       _collectorName =
-          farmer?['collector_name']?.toString() ??
-              'Not Assigned';
+          farmer?['collector_name']?.toString() ?? 'Not Assigned';
 
       _collectorId =
           farmer?['collector_id']?.toString() ?? '---';
@@ -254,13 +239,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
   }
 
-  // =========================================================
+  // ============================================================
   // PERSONAL INFORMATION
-  // =========================================================
+  // ============================================================
 
-  Future<void> _openPersonalInfo(
-    BuildContext context,
-  ) async {
+  Future<void> _openPersonalInfo(BuildContext context) async {
     await Navigator.push(
       context,
       MaterialPageRoute(
@@ -271,106 +254,152 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _loadFarmerData();
   }
 
-  // =========================================================
+  // ============================================================
   // LANGUAGE
-  // =========================================================
+  // ============================================================
 
-  Future<void> _showLanguageSelector(
-    BuildContext context,
-  ) async {
-    final selected = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(20),
-        ),
-      ),
-      builder: (bottomSheetContext) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Padding(
-                padding: EdgeInsets.all(18),
-                child: Text(
-                  'Select Language',
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    color: ProfileScreen.textDark,
-                  ),
-                ),
-              ),
+  void _selectLanguage(String language) {
+    languageService.setLanguage(language);
 
-              ListTile(
-                leading: const Icon(
-                  Icons.language_rounded,
-                  color: ProfileScreen.primaryGreen,
-                ),
-                title: const Text(
-                  'English',
-                  style: TextStyle(
-                    color: ProfileScreen.textDark,
-                  ),
-                ),
-                trailing: const Icon(
-                  Icons.check_circle,
-                  color: ProfileScreen.primaryGreen,
-                ),
-                onTap: () {
-                  Navigator.pop(
-                    bottomSheetContext,
-                    'English',
-                  );
-                },
-              ),
+    if (!mounted) return;
 
-              ListTile(
-                leading: const Icon(
-                  Icons.language_rounded,
-                  color: ProfileScreen.primaryGreen,
-                ),
-                title: const Text(
-                  'සිංහල (Sinhala)',
-                  style: TextStyle(
-                    color: ProfileScreen.textDark,
-                  ),
-                ),
-                onTap: () {
-                  Navigator.pop(
-                    bottomSheetContext,
-                    'Sinhala',
-                  );
-                },
-              ),
-
-              const SizedBox(height: 12),
-            ],
-          ),
-        );
-      },
-    );
-
-    if (selected != null && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Language set to $selected',
-          ),
-          backgroundColor: ProfileScreen.primaryGreen,
-        ),
-      );
-    }
+    setState(() {});
   }
 
-  // =========================================================
-  // PRIVACY POLICY
-  // =========================================================
+  Widget _buildLanguageSelector() {
+    final bool sinhalaSelected = languageService.isSinhala;
 
-  Future<void> _showPrivacyPolicy(
-    BuildContext context,
-  ) async {
+    return PopupMenuButton<String>(
+      onSelected: _selectLanguage,
+
+      offset: const Offset(0, 48),
+
+      color: Colors.white,
+
+      elevation: 8,
+
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+      ),
+
+      itemBuilder: (context) => [
+        PopupMenuItem<String>(
+          value: 'si',
+          child: Row(
+            children: [
+              const Text(
+                '🇱🇰',
+                style: TextStyle(
+                  fontSize: 19,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                'සිංහල',
+                style: TextStyle(
+                  color: sinhalaSelected
+                      ? ProfileScreen.primaryGreen
+                      : Colors.black87,
+                  fontSize: 15,
+                  fontWeight: sinhalaSelected
+                      ? FontWeight.w700
+                      : FontWeight.w500,
+                ),
+              ),
+              const Spacer(),
+              if (sinhalaSelected)
+                const Icon(
+                  Icons.check_circle,
+                  color: ProfileScreen.primaryGreen,
+                  size: 19,
+                ),
+            ],
+          ),
+        ),
+
+        PopupMenuItem<String>(
+          value: 'en',
+          child: Row(
+            children: [
+              const Text(
+                '🇬🇧',
+                style: TextStyle(
+                  fontSize: 19,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                'English',
+                style: TextStyle(
+                  color: !sinhalaSelected
+                      ? ProfileScreen.primaryGreen
+                      : Colors.black87,
+                  fontSize: 15,
+                  fontWeight: !sinhalaSelected
+                      ? FontWeight.w700
+                      : FontWeight.w500,
+                ),
+              ),
+              const Spacer(),
+              if (!sinhalaSelected)
+                const Icon(
+                  Icons.check_circle,
+                  color: ProfileScreen.primaryGreen,
+                  size: 19,
+                ),
+            ],
+          ),
+        ),
+      ],
+
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 13,
+          vertical: 9,
+        ),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: ProfileScreen.borderColor,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.language_rounded,
+              size: 15,
+              color: ProfileScreen.primaryGreen,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              sinhalaSelected ? 'සිංහල' : 'English',
+              style: const TextStyle(
+                fontSize: 9.5,
+                fontWeight: FontWeight.w700,
+                color: ProfileScreen.primaryGreen,
+              ),
+            ),
+            const SizedBox(width: 3),
+            const Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 17,
+              color: ProfileScreen.primaryGreen,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ============================================================
+  // PRIVACY POLICY
+  // ============================================================
+
+  Future<void> _showPrivacyPolicy(BuildContext context) async {
+    final bool sinhala = isSinhala;
+
     showDialog(
       context: context,
       builder: (dialogContext) {
@@ -380,27 +409,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
-          title: const Text(
-            'Privacy Policy',
-            style: TextStyle(
+          title: Text(
+            sinhala
+                ? 'පෞද්ගලිකත්ව ප්‍රතිපත්තිය'
+                : 'Privacy Policy',
+            style: const TextStyle(
               color: ProfileScreen.textDark,
               fontWeight: FontWeight.w700,
             ),
           ),
-          content: const SingleChildScrollView(
+          content: SingleChildScrollView(
             child: Text(
-              'Tea Collection Management Platform respects your privacy and is '
-              'committed to protecting your personal data.\n\n'
-              '• Your name, NIC, phone number, and address are collected only '
-              'for account verification and collection record-keeping.\n\n'
-              '• Your data is not shared with third parties without your consent.\n\n'
-              '• Your password is securely encrypted and never stored in plain text.\n\n'
-              '• Collection and payment records are used solely to calculate your '
-              'earnings and generate reports.\n\n'
-              '• You can request account data updates or removal by contacting '
-              'system support.\n\n'
-              'By using this app, you agree to this privacy policy.',
-              style: TextStyle(
+              sinhala
+                  ? 'තේ එකතු කිරීමේ කළමනාකරණ පද්ධතිය ඔබගේ පෞද්ගලිකත්වයට ගරු කරන අතර ඔබගේ පෞද්ගලික දත්ත ආරක්ෂා කිරීමට කැපවී සිටී.\n\n'
+                    '• ඔබගේ නම, ජාතික හැඳුනුම්පත් අංකය, දුරකථන අංකය සහ ලිපිනය ගිණුම් සත්‍යාපනය සහ තේ එකතු කිරීමේ වාර්තා පවත්වාගෙන යාම සඳහා පමණක් භාවිතා කරයි.\n\n'
+                    '• ඔබගේ අවසරයකින් තොරව ඔබගේ දත්ත තෙවන පාර්ශවයන් සමඟ බෙදා නොගනී.\n\n'
+                    '• ඔබගේ මුරපදය ආරක්ෂිතව සංකේතනය කර ඇති අතර සාමාන්‍ය පෙළක් ලෙස ගබඩා නොකරයි.\n\n'
+                    '• තේ එකතු කිරීමේ සහ ගෙවීම් වාර්තා ඔබගේ ආදායම ගණනය කිරීමට සහ වාර්තා සකස් කිරීමට පමණක් භාවිතා කරයි.\n\n'
+                    '• පද්ධති සහාය අමතා ඔබගේ ගිණුම් දත්ත යාවත්කාලීන කිරීම හෝ ඉවත් කිරීම ඉල්ලා සිටිය හැක.\n\n'
+                    'මෙම යෙදුම භාවිතා කිරීමෙන් ඔබ මෙම පෞද්ගලිකත්ව ප්‍රතිපත්තියට එකඟ වේ.'
+                  : 'Tea Collection Management Platform respects your privacy and is committed to protecting your personal data.\n\n'
+                    '• Your name, NIC, phone number, and address are collected only for account verification and collection record-keeping.\n\n'
+                    '• Your data is not shared with third parties without your consent.\n\n'
+                    '• Your password is securely encrypted and never stored in plain text.\n\n'
+                    '• Collection and payment records are used solely to calculate your earnings and generate reports.\n\n'
+                    '• You can request account data updates or removal by contacting system support.\n\n'
+                    'By using this app, you agree to this privacy policy.',
+              style: const TextStyle(
                 fontSize: 13.5,
                 height: 1.5,
                 color: ProfileScreen.textMuted,
@@ -409,16 +444,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-              },
+              onPressed: () => Navigator.pop(dialogContext),
               style: TextButton.styleFrom(
-                foregroundColor:
-                    ProfileScreen.primaryGreen,
+                foregroundColor: ProfileScreen.primaryGreen,
               ),
-              child: const Text(
-                'Close',
-                style: TextStyle(
+              child: Text(
+                sinhala ? 'වසන්න' : 'Close',
+                style: const TextStyle(
                   color: ProfileScreen.primaryGreen,
                   fontWeight: FontWeight.w700,
                 ),
@@ -430,13 +462,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  // =========================================================
+  // ============================================================
   // LOGOUT
-  // =========================================================
+  // ============================================================
 
-  Future<void> _showLogoutDialog(
-    BuildContext context,
-  ) async {
+  Future<void> _showLogoutDialog(BuildContext context) async {
+    final bool sinhala = isSinhala;
+
     final shouldLogout = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
@@ -446,43 +478,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
-          title: const Text(
-            'Logout',
-            style: TextStyle(
+          title: Text(
+            sinhala ? 'ඉවත් වන්න' : 'Logout',
+            style: const TextStyle(
               color: ProfileScreen.textDark,
               fontWeight: FontWeight.w700,
             ),
           ),
-          content: const Text(
-            'Are you sure you want to sign out from your account?',
-            style: TextStyle(
+          content: Text(
+            sinhala
+                ? 'ඔබගේ ගිණුමෙන් ඉවත් වීමට අවශ්‍ය බව විශ්වාසද?'
+                : 'Are you sure you want to sign out from your account?',
+            style: const TextStyle(
               color: ProfileScreen.textMuted,
             ),
           ),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.pop(
-                  dialogContext,
-                  false,
-                );
-              },
-              child: const Text(
-                'Cancel',
-                style: TextStyle(
+              onPressed: () =>
+                  Navigator.pop(dialogContext, false),
+              child: Text(
+                sinhala ? 'අවලංගු කරන්න' : 'Cancel',
+                style: const TextStyle(
                   color: ProfileScreen.primaryGreen,
                   fontWeight: FontWeight.w700,
                 ),
               ),
             ),
-
             ElevatedButton(
-              onPressed: () {
-                Navigator.pop(
-                  dialogContext,
-                  true,
-                );
-              },
+              onPressed: () =>
+                  Navigator.pop(dialogContext, true),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.red,
                 foregroundColor: Colors.white,
@@ -491,7 +516,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   borderRadius: BorderRadius.circular(8),
                 ),
               ),
-              child: const Text('Logout'),
+              child: Text(
+                sinhala ? 'ඉවත් වන්න' : 'Logout',
+              ),
             ),
           ],
         );
@@ -511,9 +538,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  // =========================================================
-  // MAIN UI
-  // =========================================================
+  // ============================================================
+  // BUILD
+  // ============================================================
 
   @override
   Widget build(BuildContext context) {
@@ -542,15 +569,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     crossAxisAlignment:
                         CrossAxisAlignment.start,
                     children: [
-                      // PROFILE
                       _buildProfileHeader(),
 
                       const SizedBox(height: 20),
 
-                      // PERSONAL INFORMATION
-                      const Text(
-                        'Personal Information',
-                        style: TextStyle(
+                      Text(
+                        isSinhala
+                            ? 'පෞද්ගලික තොරතුරු'
+                            : 'Personal Information',
+                        style: const TextStyle(
                           color: ProfileScreen.textDark,
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -563,10 +590,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                       const SizedBox(height: 16),
 
-                      // COLLECTION ASSIGNMENT
-                      const Text(
-                        'Collection Assignment',
-                        style: TextStyle(
+                      Text(
+                        isSinhala
+                            ? 'එකතු කිරීමේ පැවරීම'
+                            : 'Collection Assignment',
+                        style: const TextStyle(
                           color: ProfileScreen.textDark,
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -584,10 +612,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                       const SizedBox(height: 16),
 
-                      // ACCOUNT SETTINGS
-                      const Text(
-                        'Account & Settings',
-                        style: TextStyle(
+                      Text(
+                        isSinhala
+                            ? 'ගිණුම සහ සැකසුම්'
+                            : 'Account & Settings',
+                        style: const TextStyle(
                           color: ProfileScreen.textDark,
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -600,7 +629,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                       const SizedBox(height: 14),
 
-                      // LOGOUT
                       _buildLogoutCard(context),
                     ],
                   ),
@@ -613,24 +641,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  // =========================================================
+  // ============================================================
   // TOP BAR
-  // =========================================================
+  // ============================================================
 
   Widget _buildTopBar() {
     return Container(
       height: 54,
       width: double.infinity,
       color: ProfileScreen.primaryGreen,
-      child: const Row(
+      child: Row(
         children: [
-          SizedBox(width: 48),
+          const SizedBox(width: 48),
 
           Expanded(
             child: Text(
-              'Profile',
+              isSinhala ? 'පැතිකඩ' : 'Profile',
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
                 color: Colors.white,
@@ -638,15 +666,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
 
-          SizedBox(width: 48),
+          const SizedBox(width: 48),
         ],
       ),
     );
   }
 
-  // =========================================================
+  // ============================================================
   // PROFILE HEADER
-  // =========================================================
+  // ============================================================
 
   Widget _buildProfileHeader() {
     return Container(
@@ -704,10 +732,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 },
               ),
 
-              // =================================================
-              // CAMERA BUTTON
-              // =================================================
-
               Positioned(
                 right: -3,
                 bottom: -2,
@@ -717,7 +741,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     width: 30,
                     height: 30,
                     decoration: BoxDecoration(
-                      color: ProfileScreen.primaryGreen,
+                      color:
+                          ProfileScreen.primaryGreen,
                       shape: BoxShape.circle,
                       border: Border.all(
                         color: Colors.white,
@@ -753,9 +778,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                 const SizedBox(height: 5),
 
-                const Text(
-                  'Farmer',
-                  style: TextStyle(
+                Text(
+                  isSinhala ? 'ගොවියා' : 'Farmer',
+                  style: const TextStyle(
                     fontSize: 10.5,
                     color: ProfileScreen.textMuted,
                   ),
@@ -765,8 +790,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                 Text(
                   _isLoading
-                      ? 'Farmer ID: ...'
-                      : 'Farmer ID: $_farmerId',
+                      ? (isSinhala
+                          ? 'ගොවි ID: ...'
+                          : 'Farmer ID: ...')
+                      : (isSinhala
+                          ? 'ගොවි ID: $_farmerId'
+                          : 'Farmer ID: $_farmerId'),
                   style: const TextStyle(
                     fontSize: 9,
                     color: Color(0xff8A96A5),
@@ -780,9 +809,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  // =========================================================
+  // ============================================================
   // PERSONAL INFORMATION
-  // =========================================================
+  // ============================================================
 
   Widget _buildPersonalInformation() {
     return Container(
@@ -798,20 +827,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
         children: [
           _InfoRow(
             icon: Icons.badge_outlined,
-            label: 'Farmer ID',
-            value: _isLoading ? '...' : _farmerId,
+            label: isSinhala
+                ? 'ගොවි ID'
+                : 'Farmer ID',
+            value: _isLoading
+                ? '...'
+                : _farmerId,
           ),
 
           _InfoRow(
             icon: Icons.credit_card_outlined,
-            label: 'NIC',
-            value: _isLoading ? '...' : _nicNumber,
+            label: isSinhala
+                ? 'ජා.හැ.අංකය'
+                : 'NIC',
+            value: _isLoading
+                ? '...'
+                : _nicNumber,
           ),
 
           _InfoRow(
             icon: Icons.phone_outlined,
-            label: 'Phone Number',
-            value: _isLoading ? '...' : _phoneNumber,
+            label: isSinhala
+                ? 'දුරකථන අංකය'
+                : 'Phone Number',
+            value: _isLoading
+                ? '...'
+                : _phoneNumber,
             showDivider: false,
           ),
         ],
@@ -819,10 +860,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  // =========================================================
+  // ============================================================
   // COLLECTION ASSIGNMENT
-  // NO COLLECTION CENTER
-  // =========================================================
+  // ============================================================
 
   Widget _buildCollectionAssignment() {
     return Container(
@@ -838,23 +878,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
         children: [
           _AssignmentRow(
             icon: Icons.route_rounded,
-            label: 'Collection Route',
+            label: isSinhala
+                ? 'එකතු කිරීමේ මාර්ගය'
+                : 'Collection Route',
             value: _isLoading
                 ? '...'
-                : _routeName,
+                : (_routeName == 'Not Assigned'
+                    ? (isSinhala
+                        ? 'පවරා නැත'
+                        : 'Not Assigned')
+                    : _routeName),
           ),
 
           _AssignmentRow(
             icon: Icons.person_pin_rounded,
-            label: 'Assigned Collector',
+            label: isSinhala
+                ? 'පවරා ඇති එකතුකරු'
+                : 'Assigned Collector',
             value: _isLoading
                 ? '...'
-                : _collectorName,
+                : (_collectorName == 'Not Assigned'
+                    ? (isSinhala
+                        ? 'පවරා නැත'
+                        : 'Not Assigned')
+                    : _collectorName),
           ),
 
           _AssignmentRow(
             icon: Icons.badge_outlined,
-            label: 'Collector ID',
+            label: isSinhala
+                ? 'එකතුකරුගේ ID'
+                : 'Collector ID',
             value: _isLoading
                 ? '...'
                 : _collectorId,
@@ -862,7 +916,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
           _AssignmentRow(
             icon: Icons.phone_outlined,
-            label: 'Collector Contact',
+            label: isSinhala
+                ? 'එකතුකරුගේ සම්බන්ධතා අංකය'
+                : 'Collector Contact',
             value: _isLoading
                 ? '...'
                 : _collectorPhone,
@@ -873,9 +929,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  // =========================================================
+  // ============================================================
   // ASSIGNMENT WARNING
-  // =========================================================
+  // ============================================================
 
   Widget _buildAssignmentWarning() {
     return Container(
@@ -891,20 +947,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
           color: const Color(0xffF4D99C),
         ),
       ),
-      child: const Row(
+      child: Row(
         children: [
-          Icon(
+          const Icon(
             Icons.info_outline_rounded,
             size: 16,
             color: Color(0xffB76E00),
           ),
 
-          SizedBox(width: 8),
+          const SizedBox(width: 8),
 
           Expanded(
             child: Text(
-              'Could not refresh the collection assignment. Please check your connection and reopen this page.',
-              style: TextStyle(
+              isSinhala
+                  ? 'එකතු කිරීමේ පැවරීම යාවත්කාලීන කළ නොහැක. කරුණාකර ඔබගේ සම්බන්ධතාවය පරීක්ෂා කර මෙම පිටුව නැවත විවෘත කරන්න.'
+                  : 'Could not refresh the collection assignment. Please check your connection and reopen this page.',
+              style: const TextStyle(
                 fontSize: 9,
                 color: Color(0xff8A5A00),
                 fontWeight: FontWeight.w600,
@@ -916,13 +974,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  // =========================================================
+  // ============================================================
   // SETTINGS CARD
-  // =========================================================
+  // ============================================================
 
-  Widget _buildSettingsCard(
-    BuildContext context,
-  ) {
+  Widget _buildSettingsCard(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -935,9 +991,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
         children: [
           _SettingsTile(
             icon: Icons.person_outline_rounded,
-            title: 'Personal Information',
-            subtitle:
-                'View and update your personal details',
+            title: isSinhala
+                ? 'පෞද්ගලික තොරතුරු'
+                : 'Personal Information',
+            subtitle: isSinhala
+                ? 'ඔබගේ පෞද්ගලික තොරතුරු බලන්න සහ යාවත්කාලීන කරන්න'
+                : 'View and update your personal details',
             onTap: () => _openPersonalInfo(context),
           ),
 
@@ -946,34 +1005,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
             color: ProfileScreen.borderColor,
           ),
 
-          _SettingsTile(
-            icon: Icons.language_rounded,
-            title: 'Language',
-            subtitle: 'Change app language',
-            trailingText: 'English',
-            onTap: () =>
-                _showLanguageSelector(context),
-          ),
-
-          const Divider(
-            height: 1,
-            color: ProfileScreen.borderColor,
-          ),
-
-          _SettingsTile(
-            icon: Icons.notifications_none_rounded,
-            title: 'Notifications',
-            subtitle:
-                'View notifications from admin',
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) =>
-                      const NotificationScreen(),
-                ),
-              );
-            },
+          _LanguageTile(
+            isSinhala: isSinhala,
+            languageSelector: _buildLanguageSelector(),
           ),
 
           const Divider(
@@ -983,23 +1017,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
           _SettingsTile(
             icon: Icons.shield_outlined,
-            title: 'Privacy Policy',
-            subtitle: 'View our privacy policy',
-            onTap: () =>
-                _showPrivacyPolicy(context),
+            title: isSinhala
+                ? 'පෞද්ගලිකත්ව ප්‍රතිපත්තිය'
+                : 'Privacy Policy',
+            subtitle: isSinhala
+                ? 'අපගේ පෞද්ගලිකත්ව ප්‍රතිපත්තිය බලන්න'
+                : 'View our privacy policy',
+            onTap: () => _showPrivacyPolicy(context),
           ),
         ],
       ),
     );
   }
 
-  // =========================================================
+  // ============================================================
   // LOGOUT CARD
-  // =========================================================
+  // ============================================================
 
-  Widget _buildLogoutCard(
-    BuildContext context,
-  ) {
+  Widget _buildLogoutCard(BuildContext context) {
     return InkWell(
       onTap: () => _showLogoutDialog(context),
       borderRadius: BorderRadius.circular(9),
@@ -1016,20 +1051,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
             color: const Color(0xffFECACA),
           ),
         ),
-        child: const Row(
+        child: Row(
           children: [
-            Icon(
+            const Icon(
               Icons.logout_rounded,
               size: 18,
               color: Color(0xffD92D20),
             ),
 
-            SizedBox(width: 10),
+            const SizedBox(width: 10),
 
             Expanded(
               child: Text(
-                'Logout',
-                style: TextStyle(
+                isSinhala ? 'ඉවත් වන්න' : 'Logout',
+                style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   color: Color(0xffD92D20),
@@ -1037,13 +1072,87 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
 
-            Icon(
+            const Icon(
               Icons.chevron_right_rounded,
               size: 18,
               color: Color(0xffD92D20),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+// ============================================================
+// LANGUAGE TILE
+// ============================================================
+
+class _LanguageTile extends StatelessWidget {
+  final bool isSinhala;
+  final Widget languageSelector;
+
+  const _LanguageTile({
+    required this.isSinhala,
+    required this.languageSelector,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 11,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: ProfileScreen.lightGreen,
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: const Icon(
+              Icons.language_rounded,
+              size: 18,
+              color: ProfileScreen.primaryGreen,
+            ),
+          ),
+
+          const SizedBox(width: 11),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment:
+                  CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isSinhala ? 'භාෂාව' : 'Language',
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: ProfileScreen.textDark,
+                  ),
+                ),
+
+                const SizedBox(height: 2),
+
+                Text(
+                  isSinhala
+                      ? 'යෙදුමේ භාෂාව වෙනස් කරන්න'
+                      : 'Change app language',
+                  style: const TextStyle(
+                    fontSize: 8.5,
+                    color: ProfileScreen.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          languageSelector,
+        ],
       ),
     );
   }
@@ -1085,10 +1194,6 @@ class _InfoRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // =================================================
-          // ICON
-          // =================================================
-
           Container(
             width: 30,
             height: 30,
@@ -1104,10 +1209,6 @@ class _InfoRow extends StatelessWidget {
           ),
 
           const SizedBox(width: 10),
-
-          // =================================================
-          // TEXT
-          // =================================================
 
           Expanded(
             child: Column(
@@ -1177,10 +1278,6 @@ class _AssignmentRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // =================================================
-          // ICON
-          // =================================================
-
           Container(
             width: 30,
             height: 30,
@@ -1196,10 +1293,6 @@ class _AssignmentRow extends StatelessWidget {
           ),
 
           const SizedBox(width: 10),
-
-          // =================================================
-          // TEXT
-          // =================================================
 
           Expanded(
             child: Column(
@@ -1243,14 +1336,12 @@ class _SettingsTile extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
-    this.trailingText,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
-  final String? trailingText;
 
   @override
   Widget build(BuildContext context) {
@@ -1297,19 +1388,6 @@ class _SettingsTile extends StatelessWidget {
                 ],
               ),
             ),
-
-            if (trailingText != null) ...[
-              Text(
-                trailingText!,
-                style: const TextStyle(
-                  fontSize: 9,
-                  fontWeight: FontWeight.w600,
-                  color: ProfileScreen.primaryGreen,
-                ),
-              ),
-
-              const SizedBox(width: 4),
-            ],
 
             const Icon(
               Icons.chevron_right_rounded,

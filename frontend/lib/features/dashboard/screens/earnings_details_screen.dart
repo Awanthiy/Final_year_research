@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/services/language_service.dart';
+
 class EarningsDetailsScreen
     extends StatelessWidget {
   final Map<String, dynamic> collection;
@@ -21,6 +23,20 @@ class EarningsDetailsScreen
   static const Color borderColor =
       Color(0xFFE5EAE7);
 
+  // ==========================================================
+  // LANGUAGE
+  // ==========================================================
+
+  LanguageService get languageService =>
+      LanguageService.instance;
+
+  bool get isSinhala =>
+      languageService.isSinhala;
+
+  // ==========================================================
+  // NUMBER
+  // ==========================================================
+
   double _number(dynamic value) {
     if (value == null) return 0;
 
@@ -34,17 +50,48 @@ class EarningsDetailsScreen
         0;
   }
 
+  // ==========================================================
+  // MONEY
+  // ==========================================================
+
   String _money(dynamic value) {
     return 'LKR ${_number(value).toStringAsFixed(2)}';
   }
 
+  // ==========================================================
+  // DATE
+  // ==========================================================
+
   String _date(dynamic value) {
-    final raw = value?.toString() ?? '';
+    final raw =
+        value?.toString() ?? '';
 
     if (raw.isEmpty) return '-';
 
     try {
-      final date = DateTime.parse(raw);
+      final date =
+          DateTime.parse(raw);
+
+      if (isSinhala) {
+        const months = [
+          'ජනවාරි',
+          'පෙබරවාරි',
+          'මාර්තු',
+          'අප්‍රේල්',
+          'මැයි',
+          'ජූනි',
+          'ජූලි',
+          'අගෝස්තු',
+          'සැප්තැම්බර්',
+          'ඔක්තෝබර්',
+          'නොවැම්බර්',
+          'දෙසැම්බර්',
+        ];
+
+        return '${date.day} '
+            '${months[date.month - 1]} '
+            '${date.year}';
+      }
 
       const months = [
         'January',
@@ -69,6 +116,10 @@ class EarningsDetailsScreen
     }
   }
 
+  // ==========================================================
+  // STATUS COLOR
+  // ==========================================================
+
   Color _statusColor(
     String status,
   ) {
@@ -86,6 +137,10 @@ class EarningsDetailsScreen
         return const Color(0xFF707A74);
     }
   }
+
+  // ==========================================================
+  // STATUS BACKGROUND
+  // ==========================================================
 
   Color _statusBackground(
     String status,
@@ -105,12 +160,45 @@ class EarningsDetailsScreen
     }
   }
 
-  String _capitalize(String value) {
-    if (value.isEmpty) return 'Pending';
+  // ==========================================================
+  // STATUS LABEL
+  // ==========================================================
+
+  String _capitalize(
+    String value,
+  ) {
+    if (value.isEmpty) {
+      return isSinhala
+          ? 'අපේක්ෂිතයි'
+          : 'Pending';
+    }
+
+    final normalized =
+        value.toLowerCase();
+
+    if (isSinhala) {
+      switch (normalized) {
+        case 'verified':
+          return 'තහවුරු කර ඇත';
+
+        case 'pending':
+          return 'අපේක්ෂිතයි';
+
+        case 'rejected':
+          return 'ප්‍රතික්ෂේප කර ඇත';
+
+        default:
+          return value;
+      }
+    }
 
     return value[0].toUpperCase() +
         value.substring(1).toLowerCase();
   }
+
+  // ==========================================================
+  // BUILD
+  // ==========================================================
 
   @override
   Widget build(BuildContext context) {
@@ -153,6 +241,7 @@ class EarningsDetailsScreen
 
     return Scaffold(
       backgroundColor: pageBg,
+
       body: SafeArea(
         child: Column(
           children: [
@@ -171,7 +260,9 @@ class EarningsDetailsScreen
                 children: [
                   IconButton(
                     onPressed: () {
-                      Navigator.pop(context);
+                      Navigator.pop(
+                        context,
+                      );
                     },
                     icon: const Icon(
                       Icons
@@ -181,12 +272,16 @@ class EarningsDetailsScreen
                           Color(0xFF252B28),
                     ),
                   ),
-                  const Expanded(
+
+                  Expanded(
                     child: Text(
-                      'Collection Earnings',
+                      isSinhala
+                          ? 'එකතු කිරීමේ ආදායම්'
+                          : 'Collection Earnings',
                       textAlign:
                           TextAlign.center,
-                      style: TextStyle(
+                      style:
+                          const TextStyle(
                         fontSize: 15,
                         fontWeight:
                             FontWeight.w700,
@@ -195,7 +290,10 @@ class EarningsDetailsScreen
                       ),
                     ),
                   ),
-                  const SizedBox(width: 48),
+
+                  const SizedBox(
+                    width: 48,
+                  ),
                 ],
               ),
             ),
@@ -222,14 +320,18 @@ class EarningsDetailsScreen
                           BorderRadius.circular(
                         11,
                       ),
-                      border: Border.all(
+                      border:
+                          Border.all(
                         color:
                             borderColor,
                       ),
                     ),
                     child: Column(
                       children: [
+                        // =====================================
                         // GREEN HEADER
+                        // =====================================
+
                         Container(
                           width:
                               double.infinity,
@@ -261,10 +363,12 @@ class EarningsDetailsScreen
                                       CrossAxisAlignment
                                           .start,
                                   children: [
-                                    const Text(
-                                      'Collection Earnings',
+                                    Text(
+                                      isSinhala
+                                          ? 'එකතු කිරීමේ ආදායම'
+                                          : 'Collection Earnings',
                                       style:
-                                          TextStyle(
+                                          const TextStyle(
                                         fontSize:
                                             10,
                                         fontWeight:
@@ -275,8 +379,11 @@ class EarningsDetailsScreen
                                                 .white70,
                                       ),
                                     ),
+
                                     const SizedBox(
-                                        height: 3),
+                                      height: 3,
+                                    ),
+
                                     Text(
                                       _money(
                                         estimatedValue,
@@ -296,6 +403,7 @@ class EarningsDetailsScreen
                                   ],
                                 ),
                               ),
+
                               Container(
                                 padding:
                                     const EdgeInsets
@@ -316,18 +424,21 @@ class EarningsDetailsScreen
                                     5,
                                   ),
                                 ),
-                                child: Text(
+                                child:
+                                    Text(
                                   _capitalize(
                                     status,
                                   ),
                                   style:
                                       const TextStyle(
-                                    fontSize: 9,
+                                    fontSize:
+                                        9,
                                     fontWeight:
                                         FontWeight
                                             .w700,
                                     color:
-                                        Colors.white,
+                                        Colors
+                                            .white,
                                   ),
                                 ),
                               ),
@@ -335,7 +446,10 @@ class EarningsDetailsScreen
                           ),
                         ),
 
+                        // =====================================
                         // DETAILS
+                        // =====================================
+
                         Padding(
                           padding:
                               const EdgeInsets
@@ -346,62 +460,92 @@ class EarningsDetailsScreen
                             children: [
                               _DetailRow(
                                 label:
-                                    'Collection ID',
+                                    isSinhala
+                                        ? 'එකතු කිරීමේ අංකය'
+                                        : 'Collection ID',
                                 value:
                                     collectionId,
                               ),
+
                               _DetailRow(
                                 label:
-                                    'Collection Date',
+                                    isSinhala
+                                        ? 'එකතු කළ දිනය'
+                                        : 'Collection Date',
                                 value:
                                     _date(
                                   collectionDate,
                                 ),
                               ),
+
                               _DetailRow(
                                 label:
-                                    'Gross Weight',
+                                    isSinhala
+                                        ? 'මුළු බර'
+                                        : 'Gross Weight',
                                 value:
                                     '${_number(grossWeight).toStringAsFixed(2)} kg',
                               ),
+
                               _DetailRow(
                                 label:
-                                    'Bag Count',
+                                    isSinhala
+                                        ? 'බෑග් ගණන'
+                                        : 'Bag Count',
                                 value:
                                     '${bagCount ?? 0}',
                               ),
+
                               _DetailRow(
                                 label:
-                                    'Bag Deduction',
+                                    isSinhala
+                                        ? 'බෑග් අඩු කිරීම'
+                                        : 'Bag Deduction',
                                 value:
                                     '${_number(bagDeduction).toStringAsFixed(2)} kg',
                               ),
+
                               _DetailRow(
                                 label:
-                                    'Other Deduction',
+                                    isSinhala
+                                        ? 'වෙනත් අඩු කිරීම'
+                                        : 'Other Deduction',
                                 value:
                                     '${_number(otherDeduction).toStringAsFixed(2)} kg',
                               ),
+
                               _DetailRow(
                                 label:
-                                    'Total Deduction',
+                                    isSinhala
+                                        ? 'මුළු අඩු කිරීම'
+                                        : 'Total Deduction',
                                 value:
                                     '${_number(totalDeduction).toStringAsFixed(2)} kg',
                               ),
+
                               _DetailRow(
                                 label:
-                                    'Net Weight',
+                                    isSinhala
+                                        ? 'ශුද්ධ බර'
+                                        : 'Net Weight',
                                 value:
                                     '${_number(netWeight).toStringAsFixed(2)} kg',
                               ),
+
                               _DetailRow(
-                                label: 'Rate',
+                                label:
+                                    isSinhala
+                                        ? 'කිලෝවකට මිල'
+                                        : 'Rate',
                                 value:
                                     '${_money(rate)} / kg',
                               ),
+
                               _DetailRow(
                                 label:
-                                    'Estimated Value',
+                                    isSinhala
+                                        ? 'ඇස්තමේන්තුගත වටිනාකම'
+                                        : 'Estimated Value',
                                 value:
                                     _money(
                                   estimatedValue,
@@ -416,9 +560,14 @@ class EarningsDetailsScreen
                     ),
                   ),
 
-                  const SizedBox(height: 14),
+                  const SizedBox(
+                    height: 14,
+                  ),
 
+                  // =================================================
                   // STATUS
+                  // =================================================
+
                   Container(
                     padding:
                         const EdgeInsets
@@ -436,7 +585,8 @@ class EarningsDetailsScreen
                           BorderRadius.circular(
                         10,
                       ),
-                      border: Border.all(
+                      border:
+                          Border.all(
                         color:
                             _statusColor(
                           status,
@@ -467,7 +617,11 @@ class EarningsDetailsScreen
                             status,
                           ),
                         ),
-                        const SizedBox(width: 10),
+
+                        const SizedBox(
+                          width: 10,
+                        ),
+
                         Expanded(
                           child: Text(
                             _statusMessage(
@@ -496,21 +650,33 @@ class EarningsDetailsScreen
     );
   }
 
+  // ==========================================================
+  // STATUS MESSAGE
+  // ==========================================================
+
   String _statusMessage(
     String status,
   ) {
     switch (status.toLowerCase()) {
       case 'verified':
-        return 'This collection has been verified. The estimated value is included in your earnings summary.';
+        return isSinhala
+            ? 'මෙම තේ එකතු කිරීම තහවුරු කර ඇත. ඇස්තමේන්තුගත වටිනාකම ඔබගේ ආදායම් සාරාංශයට ඇතුළත් කර ඇත.'
+            : 'This collection has been verified. The estimated value is included in your earnings summary.';
 
       case 'rejected':
-        return 'This collection has been rejected and is not included in your earnings summary.';
+        return isSinhala
+            ? 'මෙම තේ එකතු කිරීම ප්‍රතික්ෂේප කර ඇති අතර එය ඔබගේ ආදායම් සාරාංශයට ඇතුළත් නොවේ.'
+            : 'This collection has been rejected and is not included in your earnings summary.';
 
       case 'pending':
-        return 'This collection is currently pending verification. It will be included in your earnings after verification.';
+        return isSinhala
+            ? 'මෙම තේ එකතු කිරීම දැනට තහවුරු කිරීම සඳහා අපේක්ෂාවෙන් පවතී. තහවුරු කිරීමෙන් පසු එය ඔබගේ ආදායමට ඇතුළත් වේ.'
+            : 'This collection is currently pending verification. It will be included in your earnings after verification.';
 
       default:
-        return 'Collection status: $status';
+        return isSinhala
+            ? 'තේ එකතු කිරීමේ තත්ත්වය: $status'
+            : 'Collection status: $status';
     }
   }
 }
@@ -537,11 +703,14 @@ class _DetailRow
   ) {
     return Container(
       width: double.infinity,
+
       padding:
           const EdgeInsets.symmetric(
         vertical: 11,
       ),
-      decoration: BoxDecoration(
+
+      decoration:
+          BoxDecoration(
         border:
             showDivider
                 ? const Border(
@@ -552,6 +721,7 @@ class _DetailRow
                   )
                 : null,
       ),
+
       child: Column(
         crossAxisAlignment:
             CrossAxisAlignment.start,
@@ -566,7 +736,11 @@ class _DetailRow
                   Color(0xFF7A837E),
             ),
           ),
-          const SizedBox(height: 3),
+
+          const SizedBox(
+            height: 3,
+          ),
+
           Text(
             value,
             style: const TextStyle(

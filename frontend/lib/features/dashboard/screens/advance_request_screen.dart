@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/services/farmer_service.dart';
+import '../../../core/services/language_service.dart';
 
 class AdvanceRequestScreen extends StatefulWidget {
   const AdvanceRequestScreen({super.key});
@@ -29,6 +30,16 @@ class _AdvanceRequestScreenState
 
   static const Color borderColor =
       Color(0xFFE7ECE9);
+
+  // ==========================================================
+  // LANGUAGE
+  // ==========================================================
+
+  LanguageService get languageService =>
+      LanguageService.instance;
+
+  bool get isSinhala =>
+      languageService.isSinhala;
 
   // ==========================================================
   // CONTROLLERS
@@ -64,6 +75,33 @@ class _AdvanceRequestScreenState
     'Farm expenses',
     'Other',
   ];
+
+  // ==========================================================
+  // REASON TRANSLATION
+  // ==========================================================
+
+  String _getReasonLabel(String reason) {
+    if (!isSinhala) {
+      return reason;
+    }
+
+    switch (reason) {
+      case 'Personal needs':
+        return 'පෞද්ගලික අවශ්‍යතා';
+      case 'Medical expenses':
+        return 'වෛද්‍ය වියදම්';
+      case 'Education':
+        return 'අධ්‍යාපන කටයුතු';
+      case 'Family expenses':
+        return 'පවුලේ වියදම්';
+      case 'Farm expenses':
+        return 'ගොවිපළ වියදම්';
+      case 'Other':
+        return 'වෙනත්';
+      default:
+        return reason;
+    }
+  }
 
   // ==========================================================
   // INIT
@@ -158,7 +196,9 @@ class _AdvanceRequestScreenState
 
     if (amountText.isEmpty) {
       _showMessage(
-        'Please enter the advance amount.',
+        isSinhala
+            ? 'කරුණාකර අත්තිකාරම් මුදල ඇතුළත් කරන්න.'
+            : 'Please enter the advance amount.',
       );
       return;
     }
@@ -172,7 +212,9 @@ class _AdvanceRequestScreenState
 
     if (amount == null || amount <= 0) {
       _showMessage(
-        'Please enter a valid amount.',
+        isSinhala
+            ? 'කරුණාකර වලංගු මුදලක් ඇතුළත් කරන්න.'
+            : 'Please enter a valid amount.',
       );
       return;
     }
@@ -184,7 +226,9 @@ class _AdvanceRequestScreenState
     if (!_isLoadingEarnings &&
         _availableEarnings <= 0) {
       _showMessage(
-        'You do not have any available earnings for this month.',
+        isSinhala
+            ? 'මෙම මාසය සඳහා ඔබට ලබාගත හැකි ආදායමක් නොමැත.'
+            : 'You do not have any available earnings for this month.',
       );
       return;
     }
@@ -196,7 +240,9 @@ class _AdvanceRequestScreenState
     if (!_isLoadingEarnings &&
         amount > _availableEarnings) {
       _showMessage(
-        'Advance amount cannot exceed your current month earnings.',
+        isSinhala
+            ? 'අත්තිකාරම් මුදල වත්මන් මාසයේ ආදායම ඉක්මවා යා නොහැක.'
+            : 'Advance amount cannot exceed your current month earnings.',
       );
       return;
     }
@@ -234,14 +280,18 @@ class _AdvanceRequestScreenState
       else {
         _showMessage(
           result['message']?.toString() ??
-              'Failed to submit advance request.',
+              (isSinhala
+                  ? 'අත්තිකාරම් ඉල්ලීම ඉදිරිපත් කිරීමට නොහැකි විය.'
+                  : 'Failed to submit advance request.'),
         );
       }
     } catch (e) {
       if (!mounted) return;
 
       _showMessage(
-        'Something went wrong. Please try again.',
+        isSinhala
+            ? 'යම් දෝෂයක් සිදුවී ඇත. කරුණාකර නැවත උත්සාහ කරන්න.'
+            : 'Something went wrong. Please try again.',
       );
     } finally {
       if (mounted) {
@@ -293,32 +343,39 @@ class _AdvanceRequestScreenState
             12,
           ),
 
-          title: const Row(
+          title: Row(
             children: [
-              Icon(
+              const Icon(
                 Icons.check_circle_rounded,
                 color: primaryGreen,
                 size: 25,
               ),
 
-              SizedBox(width: 10),
+              const SizedBox(width: 10),
 
-              Text(
-                'Request Submitted',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight:
-                      FontWeight.w800,
-                  color: textDark,
+              Expanded(
+                child: Text(
+                  isSinhala
+                      ? 'ඉල්ලීම සාර්ථකයි'
+                      : 'Request Submitted',
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight:
+                        FontWeight.w800,
+                    color: textDark,
+                  ),
                 ),
               ),
             ],
           ),
 
-          content: const Text(
-            'Your advance request has been submitted successfully.\n\n'
-            'The admin will review your request before approval.',
-            style: TextStyle(
+          content: Text(
+            isSinhala
+                ? 'ඔබගේ අත්තිකාරම් ඉල්ලීම සාර්ථකව ඉදිරිපත් කර ඇත.\n\n'
+                  'අනුමත කිරීමට පෙර පරිපාලකවරයා විසින් ඔබගේ ඉල්ලීම පරීක්ෂා කරනු ඇත.'
+                : 'Your advance request has been submitted successfully.\n\n'
+                  'The admin will review your request before approval.',
+            style: const TextStyle(
               fontSize: 12,
               height: 1.5,
               color: mutedText,
@@ -337,9 +394,11 @@ class _AdvanceRequestScreenState
                 }
               },
 
-              child: const Text(
-                'Done',
-                style: TextStyle(
+              child: Text(
+                isSinhala
+                    ? 'අවසන්'
+                    : 'Done',
+                style: const TextStyle(
                   color: primaryGreen,
                   fontSize: 12,
                   fontWeight:
@@ -396,6 +455,8 @@ class _AdvanceRequestScreenState
 
   @override
   Widget build(BuildContext context) {
+    final bool sinhala = isSinhala;
+
     return Scaffold(
       backgroundColor: pageBg,
 
@@ -426,9 +487,11 @@ class _AdvanceRequestScreenState
           ),
         ),
 
-        title: const Text(
-          'Advance Request',
-          style: TextStyle(
+        title: Text(
+          sinhala
+              ? 'අත්තිකාරම් ඉල්ලීම'
+              : 'Advance Request',
+          style: const TextStyle(
             fontSize: 18,
             fontWeight:
                 FontWeight.w800,
@@ -466,7 +529,9 @@ class _AdvanceRequestScreenState
               const SizedBox(height: 20),
 
               _buildSectionTitle(
-                'Available Earnings',
+                sinhala
+                    ? 'ලබාගත හැකි ආදායම'
+                    : 'Available Earnings',
               ),
 
               const SizedBox(height: 8),
@@ -476,7 +541,9 @@ class _AdvanceRequestScreenState
               const SizedBox(height: 20),
 
               _buildSectionTitle(
-                'Advance Amount',
+                sinhala
+                    ? 'අත්තිකාරම් මුදල'
+                    : 'Advance Amount',
               ),
 
               const SizedBox(height: 8),
@@ -486,7 +553,9 @@ class _AdvanceRequestScreenState
               const SizedBox(height: 18),
 
               _buildSectionTitle(
-                'Reason',
+                sinhala
+                    ? 'හේතුව'
+                    : 'Reason',
               ),
 
               const SizedBox(height: 8),
@@ -496,7 +565,9 @@ class _AdvanceRequestScreenState
               const SizedBox(height: 18),
 
               _buildSectionTitle(
-                'Additional Note',
+                sinhala
+                    ? 'අමතර සටහන'
+                    : 'Additional Note',
               ),
 
               const SizedBox(height: 8),
@@ -513,10 +584,13 @@ class _AdvanceRequestScreenState
 
               const SizedBox(height: 10),
 
-              const Center(
+              Center(
                 child: Text(
-                  'Your request will be reviewed before approval.',
-                  style: TextStyle(
+                  sinhala
+                      ? 'ඔබගේ ඉල්ලීම අනුමත කිරීමට පෙර පරීක්ෂා කරනු ඇත.'
+                      : 'Your request will be reviewed before approval.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
                     fontSize: 8.5,
                     color:
                         Color(0xFF98A2B3),
@@ -596,10 +670,12 @@ class _AdvanceRequestScreenState
 
               const SizedBox(width: 12),
 
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Need an Advance?',
-                  style: TextStyle(
+                  isSinhala
+                      ? 'අත්තිකාරමක් අවශ්‍යද?'
+                      : 'Need an Advance?',
+                  style: const TextStyle(
                     color:
                         Colors.white,
                     fontSize: 16,
@@ -623,9 +699,11 @@ class _AdvanceRequestScreenState
 
           const SizedBox(height: 12),
 
-          const Text(
-            'Request an advance from your available earnings when you need financial support.',
-            style: TextStyle(
+          Text(
+            isSinhala
+                ? 'මූල්‍ය සහාය අවශ්‍ය අවස්ථාවලදී ඔබට ලබාගත හැකි ආදායමෙන් අත්තිකාරමක් ඉල්ලා සිටින්න.'
+                : 'Request an advance from your available earnings when you need financial support.',
+            style: const TextStyle(
               color:
                   Color(0xE0FFFFFF),
               fontSize: 10.5,
@@ -718,15 +796,17 @@ class _AdvanceRequestScreenState
 
           const SizedBox(width: 11),
 
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment:
                   CrossAxisAlignment.start,
 
               children: [
                 Text(
-                  'Current available balance',
-                  style: TextStyle(
+                  isSinhala
+                      ? 'දැනට ලබාගත හැකි ශේෂය'
+                      : 'Current available balance',
+                  style: const TextStyle(
                     fontSize: 10.5,
                     fontWeight:
                         FontWeight.w600,
@@ -735,11 +815,13 @@ class _AdvanceRequestScreenState
                   ),
                 ),
 
-                SizedBox(height: 3),
+                const SizedBox(height: 3),
 
                 Text(
-                  'Based on your current month earnings',
-                  style: TextStyle(
+                  isSinhala
+                      ? 'වත්මන් මාසයේ ආදායම මත පදනම් වේ'
+                      : 'Based on your current month earnings',
+                  style: const TextStyle(
                     fontSize: 8.5,
                     color:
                         Color(0xFF98A2B3),
@@ -808,7 +890,9 @@ class _AdvanceRequestScreenState
       decoration:
           InputDecoration(
         hintText:
-            'Enter amount',
+            isSinhala
+                ? 'මුදල ඇතුළත් කරන්න'
+                : 'Enter amount',
 
         prefixText:
             'LKR  ',
@@ -949,7 +1033,9 @@ class _AdvanceRequestScreenState
                 value: reason,
 
                 child:
-                    Text(reason),
+                    Text(
+                  _getReasonLabel(reason),
+                ),
               );
             },
           ).toList(),
@@ -993,7 +1079,9 @@ class _AdvanceRequestScreenState
       decoration:
           InputDecoration(
         hintText:
-            'Add any additional information...',
+            isSinhala
+                ? 'අමතර තොරතුරු ඇතුළත් කරන්න...'
+                : 'Add any additional information...',
 
         hintStyle:
             const TextStyle(
@@ -1116,15 +1204,17 @@ class _AdvanceRequestScreenState
 
           const SizedBox(width: 9),
 
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment:
                   CrossAxisAlignment.start,
 
               children: [
                 Text(
-                  'Request approval',
-                  style: TextStyle(
+                  isSinhala
+                      ? 'ඉල්ලීම අනුමත කිරීම'
+                      : 'Request approval',
+                  style: const TextStyle(
                     fontSize: 10,
                     fontWeight:
                         FontWeight.w800,
@@ -1133,11 +1223,13 @@ class _AdvanceRequestScreenState
                   ),
                 ),
 
-                SizedBox(height: 3),
+                const SizedBox(height: 3),
 
                 Text(
-                  'Advance requests are subject to approval. The requested amount may be reviewed based on your available earnings.',
-                  style: TextStyle(
+                  isSinhala
+                      ? 'අත්තිකාරම් ඉල්ලීම් අනුමැතියට යටත් වේ. ඔබට ලබාගත හැකි ආදායම අනුව ඉල්ලූ මුදල පරීක්ෂා කළ හැක.'
+                      : 'Advance requests are subject to approval. The requested amount may be reviewed based on your available earnings.',
+                  style: const TextStyle(
                     fontSize: 9,
                     height: 1.4,
                     color:
@@ -1207,10 +1299,14 @@ class _AdvanceRequestScreenState
                   ),
                 ),
               )
-            : const Text(
-                'Submit Advance Request',
+            : Text(
+                isSinhala
+                    ? 'අත්තිකාරම් ඉල්ලීම ඉදිරිපත් කරන්න'
+                    : 'Submit Advance Request',
 
-                style: TextStyle(
+                textAlign: TextAlign.center,
+
+                style: const TextStyle(
                   fontSize: 12,
                   fontWeight:
                       FontWeight.w800,
