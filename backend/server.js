@@ -11,9 +11,12 @@ require("dotenv").config();
 
 const authRoutes = require("./routes/authRoutes");
 const farmerRoutes = require("./routes/farmerRoutes");
+
 const adminAuthRoutes = require("./routes/adminAuthRoutes");
 const adminFarmerRoutes = require("./routes/adminFarmerRoutes");
 const adminCollectorRoutes = require("./routes/adminCollectorRoutes");
+const adminSearchRoutes = require("./routes/adminSearchRoutes");
+
 const collectorAuthRoutes = require("./routes/collectorAuthRoutes");
 const collectionRoutes = require("./routes/collectionRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
@@ -122,6 +125,15 @@ app.use(
 app.use(
   "/api/admin/collectors",
   adminCollectorRoutes
+);
+
+// ==========================================================
+// ADMIN SEARCH
+// ==========================================================
+
+app.use(
+  "/api/admin",
+  adminSearchRoutes
 );
 
 app.use(

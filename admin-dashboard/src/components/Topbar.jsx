@@ -1,4 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+
 import {
   useLocation,
   useNavigate,
@@ -11,32 +16,73 @@ import {
   Settings,
   LogOut,
   UserRound,
+  Users,
+  Truck,
+  Leaf,
+  Loader2,
+  X,
 } from "lucide-react";
 
 import AdminNotifications from "./AdminNotifications";
 
-const API_BASE_URL = "http://localhost:5000";
+const API_BASE_URL =
+  "http://localhost:5000";
 
 const Topbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
+  // ==========================================================
+  // PROFILE
+  // ==========================================================
+
   const [profileOpen, setProfileOpen] =
     useState(false);
 
-  const [notificationOpen, setNotificationOpen] =
-    useState(false);
-
-  const [admin, setAdmin] = useState(null);
+  const [admin, setAdmin] =
+    useState(null);
 
   const [profileImageError, setProfileImageError] =
+    useState(false);
+
+  // ==========================================================
+  // NOTIFICATIONS
+  // ==========================================================
+
+  const [notificationOpen, setNotificationOpen] =
     useState(false);
 
   const [unreadCount, setUnreadCount] =
     useState(0);
 
-  const dropdownRef = useRef(null);
-  const notificationRef = useRef(null);
+  // ==========================================================
+  // SEARCH
+  // ==========================================================
+
+  const [searchQuery, setSearchQuery] =
+    useState("");
+
+  const [searchResults, setSearchResults] =
+    useState([]);
+
+  const [searchLoading, setSearchLoading] =
+    useState(false);
+
+  const [searchOpen, setSearchOpen] =
+    useState(false);
+
+  // ==========================================================
+  // REFS
+  // ==========================================================
+
+  const dropdownRef =
+    useRef(null);
+
+  const notificationRef =
+    useRef(null);
+
+  const searchRef =
+    useRef(null);
 
   // ==========================================================
   // GET TOKEN
@@ -52,18 +98,24 @@ const Topbar = () => {
   };
 
   // ==========================================================
-  // LOAD + LISTEN FOR ADMIN DATA UPDATES
+  // LOAD + LISTEN ADMIN DATA
   // ==========================================================
 
   useEffect(() => {
     const loadStoredAdmin = () => {
       try {
         const storedAdmin =
-          localStorage.getItem("adminData") ||
-          sessionStorage.getItem("adminData");
+          localStorage.getItem(
+            "adminData"
+          ) ||
+          sessionStorage.getItem(
+            "adminData"
+          );
 
         if (storedAdmin) {
-          setAdmin(JSON.parse(storedAdmin));
+          setAdmin(
+            JSON.parse(storedAdmin)
+          );
         }
       } catch (error) {
         console.error(
@@ -73,12 +125,11 @@ const Topbar = () => {
       }
     };
 
-    // Initial load
     loadStoredAdmin();
 
-    // Settings page fires this event after profile changes.
-    // This updates the Topbar immediately without a refresh.
-    const handleAdminDataUpdated = (event) => {
+    const handleAdminDataUpdated = (
+      event
+    ) => {
       if (event.detail) {
         setAdmin((prev) => ({
           ...prev,
@@ -91,9 +142,12 @@ const Topbar = () => {
       }
     };
 
-    // Also support updates made in another browser tab.
-    const handleStorage = (event) => {
-      if (event.key === "adminData") {
+    const handleStorage = (
+      event
+    ) => {
+      if (
+        event.key === "adminData"
+      ) {
         setProfileImageError(false);
         loadStoredAdmin();
       }
@@ -126,61 +180,216 @@ const Topbar = () => {
   // LOAD UNREAD COUNT
   // ==========================================================
 
-  const loadUnreadCount = async () => {
-    try {
-      const token = getToken();
+  const loadUnreadCount =
+    async () => {
+      try {
+        const token =
+          getToken();
 
-      if (!token) {
-        setUnreadCount(0);
-        return;
-      }
-
-      const response = await fetch(
-        `${API_BASE_URL}/api/admin-notifications`,
-        {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
+        if (!token) {
+          setUnreadCount(0);
+          return;
         }
-      );
 
-      if (!response.ok) {
-        return;
-      }
+        const response =
+          await fetch(
+            `${API_BASE_URL}/api/admin-notifications`,
+            {
+              method: "GET",
+              headers: {
+                Authorization:
+                  `Bearer ${token}`,
+                "Content-Type":
+                  "application/json",
+              },
+            }
+          );
 
-      const data = await response.json();
+        if (!response.ok) {
+          return;
+        }
 
-      if (data.success) {
-        setUnreadCount(
-          Number(data.unread_count || 0)
+        const data =
+          await response.json();
+
+        if (data.success) {
+          setUnreadCount(
+            Number(
+              data.unread_count || 0
+            )
+          );
+        }
+      } catch (error) {
+        console.error(
+          "Unread count error:",
+          error
         );
       }
-    } catch (error) {
-      console.error(
-        "Unread count error:",
-        error
-      );
-    }
-  };
-
-  // ==========================================================
-  // LOAD COUNT
-  // ==========================================================
+    };
 
   useEffect(() => {
     loadUnreadCount();
 
-    const interval = setInterval(
-      loadUnreadCount,
-      30000
-    );
+    const interval =
+      setInterval(
+        loadUnreadCount,
+        30000
+      );
 
     return () => {
-      clearInterval(interval);
+      clearInterval(
+        interval
+      );
     };
   }, []);
+
+  // ==========================================================
+  // GLOBAL SEARCH
+  // ==========================================================
+
+  useEffect(() => {
+    const query =
+      searchQuery.trim();
+
+    if (!query) {
+      setSearchResults([]);
+      setSearchLoading(false);
+      setSearchOpen(false);
+      return;
+    }
+
+    setSearchOpen(true);
+    setSearchLoading(true);
+
+    const timer =
+      setTimeout(
+        async () => {
+          try {
+            const token =
+              getToken();
+
+            const response =
+              await fetch(
+                `${API_BASE_URL}/api/admin/search?q=${encodeURIComponent(
+                  query
+                )}`,
+                {
+                  method: "GET",
+                  headers: {
+                    "Content-Type":
+                      "application/json",
+                    ...(token
+                      ? {
+                          Authorization:
+                            `Bearer ${token}`,
+                        }
+                      : {}),
+                  },
+                }
+              );
+
+            const data =
+              await response.json();
+
+            if (
+              response.ok &&
+              data.success
+            ) {
+              setSearchResults(
+                data.results || []
+              );
+            } else {
+              setSearchResults([]);
+            }
+          } catch (error) {
+            console.error(
+              "Global search error:",
+              error
+            );
+
+            setSearchResults([]);
+          } finally {
+            setSearchLoading(
+              false
+            );
+          }
+        },
+        250
+      );
+
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [searchQuery]);
+
+  // ==========================================================
+  // CLEAR SEARCH
+  // ==========================================================
+
+  const clearSearch = () => {
+    setSearchQuery("");
+    setSearchResults([]);
+    setSearchOpen(false);
+    setSearchLoading(false);
+  };
+
+  // ==========================================================
+  // SEARCH RESULT NAVIGATION
+  // ==========================================================
+
+  const handleSearchResultClick =
+    (result) => {
+      if (!result) {
+        return;
+      }
+
+      setSearchOpen(false);
+      setSearchQuery("");
+      setSearchResults([]);
+
+      if (
+        result.type ===
+        "farmer"
+      ) {
+        /*
+          Try farmer details route.
+          If your Farmers page uses a different
+          detail route, change only this line.
+        */
+
+        navigate(
+          `/farmers/${result.code}`
+        );
+
+        return;
+      }
+
+      if (
+        result.type ===
+        "collector"
+      ) {
+        /*
+          Try collector details route.
+        */
+
+        navigate(
+          `/collectors/${result.code}`
+        );
+
+        return;
+      }
+
+      if (
+        result.type ===
+        "collection"
+      ) {
+        navigate(
+          `/collections`
+        );
+
+        return;
+      }
+    };
 
   // ==========================================================
   // PAGE DETAILS
@@ -189,48 +398,61 @@ const Topbar = () => {
   const pageDetails = {
     "/": {
       title: "Dashboard",
-      subtitle: "Management System",
+      subtitle:
+        "Management System",
     },
 
     "/farmers": {
       title: "Farmers",
-      subtitle: "Management System",
+      subtitle:
+        "Management System",
     },
 
     "/collectors": {
       title: "Collectors",
-      subtitle: "Management System",
+      subtitle:
+        "Management System",
     },
 
     "/collections": {
       title: "Collections",
-      subtitle: "Management System",
+      subtitle:
+        "Management System",
     },
 
     "/verifications": {
       title: "Verifications",
-      subtitle: "Management System",
+      subtitle:
+        "Management System",
     },
-     "/notifications": {
-    title: "Notifications",
-    subtitle: "Management System",
-  },
+
+    "/notifications": {
+      title: "Notifications",
+      subtitle:
+        "Management System",
+    },
 
     "/reports": {
       title: "Reports",
-      subtitle: "Management System",
+      subtitle:
+        "Management System",
     },
 
     "/settings": {
       title: "Settings",
-      subtitle: "Management System",
+      subtitle:
+        "Management System",
     },
   };
 
   const currentPage =
-    pageDetails[location.pathname] || {
-      title: "Tea Collection",
-      subtitle: "Management System",
+    pageDetails[
+      location.pathname
+    ] || {
+      title:
+        "Tea Collection",
+      subtitle:
+        "Management System",
     };
 
   // ==========================================================
@@ -238,7 +460,9 @@ const Topbar = () => {
   // ==========================================================
 
   useEffect(() => {
-    const handleOutsideClick = (event) => {
+    const handleOutsideClick = (
+      event
+    ) => {
       if (
         dropdownRef.current &&
         !dropdownRef.current.contains(
@@ -254,7 +478,29 @@ const Topbar = () => {
           event.target
         )
       ) {
-        setNotificationOpen(false);
+        setNotificationOpen(
+          false
+        );
+      }
+
+      if (
+        searchRef.current &&
+        !searchRef.current.contains(
+          event.target
+        )
+      ) {
+        setSearchOpen(false);
+      }
+    };
+
+    const handleEscape = (
+      event
+    ) => {
+      if (
+        event.key ===
+        "Escape"
+      ) {
+        setSearchOpen(false);
       }
     };
 
@@ -263,10 +509,20 @@ const Topbar = () => {
       handleOutsideClick
     );
 
+    document.addEventListener(
+      "keydown",
+      handleEscape
+    );
+
     return () => {
       document.removeEventListener(
         "mousedown",
         handleOutsideClick
+      );
+
+      document.removeEventListener(
+        "keydown",
+        handleEscape
       );
     };
   }, []);
@@ -275,68 +531,96 @@ const Topbar = () => {
   // SETTINGS
   // ==========================================================
 
-  const handleSettings = () => {
-    setProfileOpen(false);
-    navigate("/settings");
-  };
+  const handleSettings =
+    () => {
+      setProfileOpen(false);
+      navigate("/settings");
+    };
 
   // ==========================================================
   // LOGOUT
   // ==========================================================
 
-  const handleLogout = () => {
-    setProfileOpen(false);
+  const handleLogout =
+    () => {
+      setProfileOpen(false);
 
-    // Local storage
-    localStorage.removeItem("adminToken");
-    localStorage.removeItem("adminData");
-    localStorage.removeItem("admin");
-    localStorage.removeItem("token");
+      localStorage.removeItem(
+        "adminToken"
+      );
 
-    // Session storage
-    sessionStorage.removeItem("adminToken");
-    sessionStorage.removeItem("adminData");
-    sessionStorage.removeItem("admin");
-    sessionStorage.removeItem("token");
+      localStorage.removeItem(
+        "adminData"
+      );
 
-    setAdmin(null);
-    setUnreadCount(0);
+      localStorage.removeItem(
+        "admin"
+      );
 
-    navigate("/login");
-  };
+      localStorage.removeItem(
+        "token"
+      );
+
+      sessionStorage.removeItem(
+        "adminToken"
+      );
+
+      sessionStorage.removeItem(
+        "adminData"
+      );
+
+      sessionStorage.removeItem(
+        "admin"
+      );
+
+      sessionStorage.removeItem(
+        "token"
+      );
+
+      setAdmin(null);
+      setUnreadCount(0);
+
+      navigate("/login");
+    };
 
   // ==========================================================
   // NOTIFICATION TOGGLE
   // ==========================================================
 
-  const handleNotificationToggle = () => {
-    setNotificationOpen(
-      (prev) => !prev
-    );
+  const handleNotificationToggle =
+    () => {
+      setNotificationOpen(
+        (prev) => !prev
+      );
 
-    setProfileOpen(false);
-  };
+      setProfileOpen(false);
+      setSearchOpen(false);
+    };
 
   // ==========================================================
   // NOTIFICATION CLOSE
   // ==========================================================
 
-  const handleNotificationClose = () => {
-    setNotificationOpen(false);
+  const handleNotificationClose =
+    () => {
+      setNotificationOpen(
+        false
+      );
 
-    // Refresh unread count after closing
-    loadUnreadCount();
-  };
+      loadUnreadCount();
+    };
 
   // ==========================================================
-  // ADMIN NAME
+  // ADMIN DETAILS
   // ==========================================================
 
   const adminName =
-    admin?.full_name || "Administrator";
+    admin?.full_name ||
+    "Administrator";
 
   const adminRole =
-    admin?.role || "Administrator";
+    admin?.role ||
+    "Administrator";
 
   const adminEmail =
     admin?.email || "";
@@ -345,31 +629,147 @@ const Topbar = () => {
     adminName
       ?.trim()
       ?.charAt(0)
-      ?.toUpperCase() || "A";
+      ?.toUpperCase() ||
+    "A";
 
   // ==========================================================
   // PROFILE IMAGE URL
   // ==========================================================
 
-  const getProfileImageUrl = (image) => {
-    if (!image) {
-      return "";
-    }
+  const getProfileImageUrl =
+    (image) => {
+      if (!image) {
+        return "";
+      }
 
-    if (
-      image.startsWith("http://") ||
-      image.startsWith("https://")
-    ) {
-      return image;
-    }
+      if (
+        image.startsWith(
+          "http://"
+        ) ||
+        image.startsWith(
+          "https://"
+        )
+      ) {
+        return image;
+      }
 
-    return `${API_BASE_URL}${
-      image.startsWith("/") ? "" : "/"
-    }${image}`;
-  };
+      return `${API_BASE_URL}${
+        image.startsWith("/")
+          ? ""
+          : "/"
+      }${image}`;
+    };
 
   const profileImage =
-    getProfileImageUrl(admin?.profile_image);
+    getProfileImageUrl(
+      admin?.profile_image
+    );
+
+  // ==========================================================
+  // SEARCH ICON
+  // ==========================================================
+
+  const getSearchIcon =
+    (type) => {
+      if (
+        type === "farmer"
+      ) {
+        return (
+          <Users
+            size={17}
+            strokeWidth={1.8}
+          />
+        );
+      }
+
+      if (
+        type === "collector"
+      ) {
+        return (
+          <Truck
+            size={17}
+            strokeWidth={1.8}
+          />
+        );
+      }
+
+      return (
+        <Leaf
+          size={17}
+          strokeWidth={1.8}
+        />
+      );
+    };
+
+  // ==========================================================
+  // SEARCH TYPE LABEL
+  // ==========================================================
+
+  const getSearchTypeLabel =
+    (type) => {
+      if (
+        type === "farmer"
+      ) {
+        return "Farmer";
+      }
+
+      if (
+        type === "collector"
+      ) {
+        return "Collector";
+      }
+
+      return "Collection";
+    };
+
+  // ==========================================================
+  // STATUS
+  // ==========================================================
+
+  const getStatusClass =
+    (status) => {
+      const normalized =
+        String(
+          status || ""
+        ).toLowerCase();
+
+      if (
+        normalized ===
+        "active"
+      ) {
+        return "bg-[#E8F6ED] text-[#087443]";
+      }
+
+      if (
+        normalized ===
+        "verified"
+      ) {
+        return "bg-[#E8F6ED] text-[#087443]";
+      }
+
+      if (
+        normalized ===
+        "approved"
+      ) {
+        return "bg-[#E8F6ED] text-[#087443]";
+      }
+
+      if (
+        normalized ===
+        "pending"
+      ) {
+        return "bg-[#FFF7E6] text-[#B54708]";
+      }
+
+      if (
+        normalized ===
+        "rejected"
+      ) {
+        return "bg-[#FFF1F0] text-[#D92D20]";
+      }
+
+      return "bg-[#F2F4F7] text-[#667085]";
+    };
 
   // ==========================================================
   // UI
@@ -383,20 +783,19 @@ const Topbar = () => {
         right-0
         top-0
         z-40
-
         flex
         h-[82px]
         items-center
         justify-between
-
         border-b
         border-[#E5EAE7]
-
         bg-white
         px-7
       "
     >
-      {/* LEFT */}
+      {/* ====================================================
+          LEFT
+      ==================================================== */}
 
       <div>
         <h1
@@ -422,49 +821,456 @@ const Topbar = () => {
         </p>
       </div>
 
-      {/* RIGHT */}
+      {/* ====================================================
+          RIGHT
+      ==================================================== */}
 
       <div className="flex items-center gap-3">
-        {/* SEARCH */}
+
+        {/* ==================================================
+            SEARCH
+        ================================================== */}
 
         <div
+          ref={searchRef}
           className="
+            relative
             hidden
-            h-[42px]
-            w-[260px]
-            items-center
-            gap-2.5
-            rounded-xl
-            border
-            border-[#E1E7E3]
-            bg-[#F9FBFA]
-            px-3.5
-            lg:flex
+            lg:block
           "
         >
-          <Search
-            size={16}
-            className="text-[#98A2B3]"
-          />
+          <div
+            className={`
+              flex
+              h-[42px]
+              w-[260px]
+              items-center
+              gap-2.5
+              rounded-xl
+              border
+              bg-[#F9FBFA]
+              px-3.5
+              transition-all
 
-          <input
-            type="text"
-            placeholder="Search..."
-            className="
-              w-full
-              bg-transparent
-              text-[10px]
-              text-[#344054]
-              outline-none
-              placeholder:text-[#98A2B3]
-            "
-          />
+              ${
+                searchOpen
+                  ? "border-[#BFD8C6] bg-white shadow-[0_6px_20px_rgba(16,24,40,0.06)]"
+                  : "border-[#E1E7E3]"
+              }
+            `}
+          >
+            {searchLoading ? (
+              <Loader2
+                size={16}
+                className="
+                  shrink-0
+                  animate-spin
+                  text-[#0B6B2D]
+                "
+              />
+            ) : (
+              <Search
+                size={16}
+                className="
+                  shrink-0
+                  text-[#98A2B3]
+                "
+              />
+            )}
+
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(event) => {
+                setSearchQuery(
+                  event.target.value
+                );
+
+                setSearchOpen(
+                  event.target.value.trim()
+                    .length > 0
+                );
+              }}
+              onFocus={() => {
+                if (
+                  searchQuery.trim()
+                ) {
+                  setSearchOpen(
+                    true
+                  );
+                }
+              }}
+              placeholder="Search farmers, collectors..."
+              className="
+                w-full
+                bg-transparent
+                text-[10px]
+                text-[#344054]
+                outline-none
+                placeholder:text-[#98A2B3]
+              "
+            />
+
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={
+                  clearSearch
+                }
+                className="
+                  flex
+                  h-5
+                  w-5
+                  shrink-0
+                  items-center
+                  justify-center
+                  rounded-full
+                  text-[#98A2B3]
+                  hover:bg-[#EAF1EC]
+                  hover:text-[#344054]
+                "
+              >
+                <X size={12} />
+              </button>
+            )}
+          </div>
+
+          {/* ================================================
+              SEARCH DROPDOWN
+          ================================================ */}
+
+          {searchOpen && (
+            <div
+              className="
+                absolute
+                right-0
+                top-[50px]
+                z-[100]
+                w-[390px]
+                overflow-hidden
+                rounded-2xl
+                border
+                border-[#E1E7E3]
+                bg-white
+                shadow-[0_18px_45px_rgba(16,24,40,0.14)]
+              "
+            >
+              {/* SEARCH HEADER */}
+
+              <div
+                className="
+                  border-b
+                  border-[#EDF1EE]
+                  px-4
+                  py-3
+                "
+              >
+                <p
+                  className="
+                    text-[9px]
+                    font-bold
+                    uppercase
+                    tracking-[0.08em]
+                    text-[#98A2B3]
+                  "
+                >
+                  Search results
+                </p>
+
+                {searchQuery && (
+                  <p
+                    className="
+                      mt-1
+                      truncate
+                      text-[11px]
+                      font-semibold
+                      text-[#17211C]
+                    "
+                  >
+                    “{searchQuery}”
+                  </p>
+                )}
+              </div>
+
+              {/* LOADING */}
+
+              {searchLoading && (
+                <div
+                  className="
+                    flex
+                    items-center
+                    justify-center
+                    gap-2
+                    px-4
+                    py-8
+                    text-[10px]
+                    text-[#98A2B3]
+                  "
+                >
+                  <Loader2
+                    size={15}
+                    className="
+                      animate-spin
+                      text-[#0B6B2D]
+                    "
+                  />
+
+                  Searching...
+                </div>
+              )}
+
+              {/* NO RESULTS */}
+
+              {!searchLoading &&
+                searchQuery.trim() &&
+                searchResults.length ===
+                  0 && (
+                  <div
+                    className="
+                      px-5
+                      py-9
+                      text-center
+                    "
+                  >
+                    <div
+                      className="
+                        mx-auto
+                        flex
+                        h-10
+                        w-10
+                        items-center
+                        justify-center
+                        rounded-full
+                        bg-[#F2F6F3]
+                        text-[#98A2B3]
+                      "
+                    >
+                      <Search
+                        size={17}
+                      />
+                    </div>
+
+                    <p
+                      className="
+                        mt-3
+                        text-[11px]
+                        font-bold
+                        text-[#344054]
+                      "
+                    >
+                      No results found
+                    </p>
+
+                    <p
+                      className="
+                        mt-1
+                        text-[9px]
+                        text-[#98A2B3]
+                      "
+                    >
+                      Try a farmer ID,
+                      collector ID,
+                      name or phone number.
+                    </p>
+                  </div>
+                )}
+
+              {/* RESULTS */}
+
+              {!searchLoading &&
+                searchResults.length >
+                  0 && (
+                  <div
+                    className="
+                      max-h-[420px]
+                      overflow-y-auto
+                      p-2
+                    "
+                  >
+                    {searchResults.map(
+                      (
+                        result,
+                        index
+                      ) => (
+                        <button
+                          key={`${result.type}-${result.id}-${index}`}
+                          type="button"
+                          onClick={() =>
+                            handleSearchResultClick(
+                              result
+                            )
+                          }
+                          className="
+                            flex
+                            w-full
+                            items-center
+                            gap-3
+                            rounded-xl
+                            px-3
+                            py-3
+                            text-left
+                            transition-colors
+                            hover:bg-[#F3F8F4]
+                          "
+                        >
+                          {/* ICON */}
+
+                          <div
+                            className="
+                              flex
+                              h-9
+                              w-9
+                              shrink-0
+                              items-center
+                              justify-center
+                              rounded-xl
+                              bg-[#EAF5ED]
+                              text-[#0B6B2D]
+                            "
+                          >
+                            {getSearchIcon(
+                              result.type
+                            )}
+                          </div>
+
+                          {/* DETAILS */}
+
+                          <div
+                            className="
+                              min-w-0
+                              flex-1
+                            "
+                          >
+                            <div
+                              className="
+                                flex
+                                items-center
+                                gap-2
+                              "
+                            >
+                              <p
+                                className="
+                                  truncate
+                                  text-[10px]
+                                  font-bold
+                                  text-[#17211C]
+                                "
+                              >
+                                {result.name}
+                              </p>
+
+                              <span
+                                className="
+                                  shrink-0
+                                  text-[7px]
+                                  font-semibold
+                                  text-[#98A2B3]
+                                "
+                              >
+                                {getSearchTypeLabel(
+                                  result.type
+                                )}
+                              </span>
+                            </div>
+
+                            <p
+                              className="
+                                mt-1
+                                truncate
+                                text-[8px]
+                                text-[#667085]
+                              "
+                            >
+                              {result.code}
+
+                              {result.subtitle &&
+                                ` • ${result.subtitle}`}
+                            </p>
+
+                            {result.route_name && (
+                              <p
+                                className="
+                                  mt-1
+                                  truncate
+                                  text-[7px]
+                                  font-medium
+                                  text-[#98A2B3]
+                                "
+                              >
+                                Route:{" "}
+                                {
+                                  result.route_name
+                                }
+                              </p>
+                            )}
+                          </div>
+
+                          {/* STATUS */}
+
+                          {result.status && (
+                            <span
+                              className={`
+                                shrink-0
+                                rounded-full
+                                px-2
+                                py-1
+                                text-[7px]
+                                font-bold
+                                capitalize
+                                ${getStatusClass(
+                                  result.status
+                                )}
+                              `}
+                            >
+                              {
+                                result.status
+                              }
+                            </span>
+                          )}
+                        </button>
+                      )
+                    )}
+                  </div>
+                )}
+
+              {/* FOOTER */}
+
+              {!searchLoading &&
+                searchResults.length >
+                  0 && (
+                  <div
+                    className="
+                      border-t
+                      border-[#EDF1EE]
+                      px-4
+                      py-2.5
+                    "
+                  >
+                    <p
+                      className="
+                        text-center
+                        text-[7px]
+                        font-medium
+                        text-[#98A2B3]
+                      "
+                    >
+                      Click a result to
+                      open it
+                    </p>
+                  </div>
+                )}
+            </div>
+          )}
         </div>
 
-        {/* NOTIFICATIONS */}
+        {/* ==================================================
+            NOTIFICATIONS
+        ================================================== */}
 
         <div
-          ref={notificationRef}
+          ref={
+            notificationRef
+          }
           className="relative"
         >
           <button
@@ -474,8 +1280,11 @@ const Topbar = () => {
             }
             className={`
               relative
-              flex h-[42px] w-[42px]
-              items-center justify-center
+              flex
+              h-[42px]
+              w-[42px]
+              items-center
+              justify-center
               rounded-xl
               border
               transition-all
@@ -496,8 +1305,6 @@ const Topbar = () => {
               strokeWidth={1.9}
             />
 
-            {/* UNREAD DOT */}
-
             {unreadCount > 0 && (
               <>
                 <span
@@ -513,8 +1320,6 @@ const Topbar = () => {
                     bg-[#E05252]
                   "
                 />
-
-                {/* COUNT */}
 
                 {unreadCount > 9 && (
                   <span
@@ -535,7 +1340,8 @@ const Topbar = () => {
                       text-white
                     "
                   >
-                    {unreadCount > 99
+                    {unreadCount >
+                    99
                       ? "99+"
                       : unreadCount}
                   </span>
@@ -543,8 +1349,6 @@ const Topbar = () => {
               </>
             )}
           </button>
-
-          {/* DROPDOWN */}
 
           {notificationOpen && (
             <AdminNotifications
@@ -555,7 +1359,9 @@ const Topbar = () => {
           )}
         </div>
 
-        {/* DIVIDER */}
+        {/* ==================================================
+            DIVIDER
+        ================================================== */}
 
         <div
           className="
@@ -566,7 +1372,9 @@ const Topbar = () => {
           "
         />
 
-        {/* PROFILE */}
+        {/* ==================================================
+            PROFILE
+        ================================================== */}
 
         <div
           ref={dropdownRef}
@@ -579,7 +1387,13 @@ const Topbar = () => {
                 (prev) => !prev
               );
 
-              setNotificationOpen(false);
+              setNotificationOpen(
+                false
+              );
+
+              setSearchOpen(
+                false
+              );
             }}
             className={`
               flex
@@ -614,14 +1428,27 @@ const Topbar = () => {
                 text-white
               "
             >
-              {profileImage && !profileImageError ? (
+              {profileImage &&
+              !profileImageError ? (
                 <img
-                  key={profileImage}
-                  src={profileImage}
-                  alt={adminName}
-                  className="h-full w-full object-cover"
+                  key={
+                    profileImage
+                  }
+                  src={
+                    profileImage
+                  }
+                  alt={
+                    adminName
+                  }
+                  className="
+                    h-full
+                    w-full
+                    object-cover
+                  "
                   onError={() =>
-                    setProfileImageError(true)
+                    setProfileImageError(
+                      true
+                    )
                   }
                 />
               ) : (
@@ -729,22 +1556,39 @@ const Topbar = () => {
                       text-[#0B6B2D]
                     "
                   >
-                    {profileImage && !profileImageError ? (
+                    {profileImage &&
+                    !profileImageError ? (
                       <img
                         key={`dropdown-${profileImage}`}
-                        src={profileImage}
-                        alt={adminName}
-                        className="h-full w-full object-cover"
+                        src={
+                          profileImage
+                        }
+                        alt={
+                          adminName
+                        }
+                        className="
+                          h-full
+                          w-full
+                          object-cover
+                        "
                         onError={() =>
-                          setProfileImageError(true)
+                          setProfileImageError(
+                            true
+                          )
                         }
                       />
                     ) : (
-                      <UserRound size={18} />
+                      <UserRound
+                        size={18}
+                      />
                     )}
                   </div>
 
-                  <div className="min-w-0">
+                  <div
+                    className="
+                      min-w-0
+                    "
+                  >
                     <p
                       className="
                         truncate
@@ -795,7 +1639,10 @@ const Topbar = () => {
                     hover:text-[#0B6B2D]
                   "
                 >
-                  <Settings size={16} />
+                  <Settings
+                    size={16}
+                  />
+
                   Settings
                 </button>
 
@@ -820,7 +1667,10 @@ const Topbar = () => {
                     hover:bg-[#FFF3F2]
                   "
                 >
-                  <LogOut size={16} />
+                  <LogOut
+                    size={16}
+                  />
+
                   Logout
                 </button>
               </div>
