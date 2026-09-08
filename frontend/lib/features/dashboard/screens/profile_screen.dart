@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 
 import '../../auth/screens/personal_info_screen.dart';
 import '../../../core/services/storage_service.dart';
@@ -32,12 +33,10 @@ class ProfileScreen extends StatefulWidget {
   static const Color borderColor = Color(0xffE6EAE7);
 
   @override
-  State<ProfileScreen> createState() =>
-      _ProfileScreenState();
+  State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-class _ProfileScreenState
-    extends State<ProfileScreen> {
+class _ProfileScreenState extends State<ProfileScreen> {
   // =========================================================
   // FARMER DATA
   // =========================================================
@@ -52,7 +51,6 @@ class _ProfileScreenState
   // =========================================================
 
   String _routeName = 'Not Assigned';
-  String _collectionCenter = 'Not Assigned';
   String _collectorName = 'Not Assigned';
   String _collectorId = '---';
   String _collectorPhone = '---';
@@ -60,9 +58,11 @@ class _ProfileScreenState
   bool _isLoading = true;
   bool _profileLoadFailed = false;
 
-  // Android emulator -> backend running on this PC
-  static const String _baseUrl =
-      'http://localhost:5000';
+  // =========================================================
+  // BACKEND
+  // =========================================================
+
+  static const String _baseUrl = 'http://localhost:5000';
 
   // =========================================================
   // INIT
@@ -80,6 +80,47 @@ class _ProfileScreenState
   }
 
   // =========================================================
+  // CHANGE PROFILE PHOTO
+  // =========================================================
+
+  Future<void> _changeProfilePhoto() async {
+    try {
+      final picker = ImagePicker();
+
+      final XFile? image = await picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+        maxWidth: 1000,
+      );
+
+      if (image == null) return;
+
+      ProfileImageNotifier.instance.value = image.path;
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Profile photo updated'),
+          backgroundColor: ProfileScreen.primaryGreen,
+          duration: Duration(seconds: 2),
+        ),
+      );
+    } catch (error) {
+      debugPrint('Profile photo error: $error');
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not update profile photo'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  // =========================================================
   // BACKEND DATA
   // =========================================================
 
@@ -92,8 +133,7 @@ class _ProfileScreenState
     }
 
     try {
-      final token =
-          await StorageService.getToken();
+      final token = await StorageService.getToken();
 
       if (token == null || token.isEmpty) {
         await _loadCachedFarmerData();
@@ -115,62 +155,40 @@ class _ProfileScreenState
       if (response.statusCode == 200 &&
           data['success'] == true &&
           data['profile'] != null) {
-        final profile =
-            Map<String, dynamic>.from(
+        final profile = Map<String, dynamic>.from(
           data['profile'],
         );
 
-        await StorageService.updateFarmer(
-          profile,
-        );
+        await StorageService.updateFarmer(profile);
 
         if (!mounted) return;
 
         setState(() {
           _userName =
-              profile['full_name']
-                      ?.toString() ??
-                  'Farmer';
+              profile['full_name']?.toString() ?? 'Farmer';
 
           _farmerId =
-              profile['farmer_id']
-                      ?.toString() ??
-                  '---';
+              profile['farmer_id']?.toString() ?? '---';
 
           _nicNumber =
-              profile['nic_number']
-                      ?.toString() ??
-                  '---';
+              profile['nic_number']?.toString() ?? '---';
 
           _phoneNumber =
-              profile['phone_number']
-                      ?.toString() ??
-                  '---';
+              profile['phone_number']?.toString() ?? '---';
 
           _routeName =
-              profile['route_name']
-                      ?.toString() ??
-                  'Not Assigned';
-
-          _collectionCenter =
-              profile['collection_center']
-                      ?.toString() ??
+              profile['route_name']?.toString() ??
                   'Not Assigned';
 
           _collectorName =
-              profile['collector_name']
-                      ?.toString() ??
+              profile['collector_name']?.toString() ??
                   'Not Assigned';
 
           _collectorId =
-              profile['collector_id']
-                      ?.toString() ??
-                  '---';
+              profile['collector_id']?.toString() ?? '---';
 
           _collectorPhone =
-              profile['collector_phone']
-                      ?.toString() ??
-                  '---';
+              profile['collector_phone']?.toString() ?? '---';
 
           _isLoading = false;
           _profileLoadFailed = false;
@@ -200,56 +218,36 @@ class _ProfileScreenState
   Future<void> _loadCachedFarmerData({
     bool failed = false,
   }) async {
-    final farmer =
-        await StorageService.getFarmer();
+    final farmer = await StorageService.getFarmer();
 
     if (!mounted) return;
 
     setState(() {
       _userName =
-          farmer?['full_name']
-                  ?.toString() ??
-              'Farmer';
+          farmer?['full_name']?.toString() ?? 'Farmer';
 
       _farmerId =
-          farmer?['farmer_id']
-                  ?.toString() ??
-              '---';
+          farmer?['farmer_id']?.toString() ?? '---';
 
       _nicNumber =
-          farmer?['nic_number']
-                  ?.toString() ??
-              '---';
+          farmer?['nic_number']?.toString() ?? '---';
 
       _phoneNumber =
-          farmer?['phone_number']
-                  ?.toString() ??
-              '---';
+          farmer?['phone_number']?.toString() ?? '---';
 
       _routeName =
-          farmer?['route_name']
-                  ?.toString() ??
-              'Not Assigned';
-
-      _collectionCenter =
-          farmer?['collection_center']
-                  ?.toString() ??
+          farmer?['route_name']?.toString() ??
               'Not Assigned';
 
       _collectorName =
-          farmer?['collector_name']
-                  ?.toString() ??
+          farmer?['collector_name']?.toString() ??
               'Not Assigned';
 
       _collectorId =
-          farmer?['collector_id']
-                  ?.toString() ??
-              '---';
+          farmer?['collector_id']?.toString() ?? '---';
 
       _collectorPhone =
-          farmer?['collector_phone']
-                  ?.toString() ??
-              '---';
+          farmer?['collector_phone']?.toString() ?? '---';
 
       _isLoading = false;
       _profileLoadFailed = failed;
@@ -266,8 +264,7 @@ class _ProfileScreenState
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) =>
-            const PersonalInfoScreen(),
+        builder: (_) => const PersonalInfoScreen(),
       ),
     );
 
@@ -281,35 +278,27 @@ class _ProfileScreenState
   Future<void> _showLanguageSelector(
     BuildContext context,
   ) async {
-    final selected =
-        await showModalBottomSheet<String>(
+    final selected = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.white,
-      shape:
-          const RoundedRectangleBorder(
-        borderRadius:
-            BorderRadius.vertical(
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
           top: Radius.circular(20),
         ),
       ),
       builder: (bottomSheetContext) {
         return SafeArea(
           child: Column(
-            mainAxisSize:
-                MainAxisSize.min,
+            mainAxisSize: MainAxisSize.min,
             children: [
               const Padding(
-                padding:
-                    EdgeInsets.all(18),
+                padding: EdgeInsets.all(18),
                 child: Text(
                   'Select Language',
                   style: TextStyle(
                     fontSize: 17,
-                    fontWeight:
-                        FontWeight.w800,
-                    color:
-                        ProfileScreen
-                            .textDark,
+                    fontWeight: FontWeight.w800,
+                    color: ProfileScreen.textDark,
                   ),
                 ),
               ),
@@ -317,23 +306,17 @@ class _ProfileScreenState
               ListTile(
                 leading: const Icon(
                   Icons.language_rounded,
-                  color:
-                      ProfileScreen
-                          .primaryGreen,
+                  color: ProfileScreen.primaryGreen,
                 ),
                 title: const Text(
                   'English',
                   style: TextStyle(
-                    color:
-                        ProfileScreen
-                            .textDark,
+                    color: ProfileScreen.textDark,
                   ),
                 ),
                 trailing: const Icon(
                   Icons.check_circle,
-                  color:
-                      ProfileScreen
-                          .primaryGreen,
+                  color: ProfileScreen.primaryGreen,
                 ),
                 onTap: () {
                   Navigator.pop(
@@ -346,16 +329,12 @@ class _ProfileScreenState
               ListTile(
                 leading: const Icon(
                   Icons.language_rounded,
-                  color:
-                      ProfileScreen
-                          .primaryGreen,
+                  color: ProfileScreen.primaryGreen,
                 ),
                 title: const Text(
                   'සිංහල (Sinhala)',
                   style: TextStyle(
-                    color:
-                        ProfileScreen
-                            .textDark,
+                    color: ProfileScreen.textDark,
                   ),
                 ),
                 onTap: () {
@@ -366,25 +345,20 @@ class _ProfileScreenState
                 },
               ),
 
-              const SizedBox(
-                height: 12,
-              ),
+              const SizedBox(height: 12),
             ],
           ),
         );
       },
     );
 
-    if (selected != null &&
-        context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(
+    if (selected != null && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             'Language set to $selected',
           ),
-          backgroundColor:
-              ProfileScreen.primaryGreen,
+          backgroundColor: ProfileScreen.primaryGreen,
         ),
       );
     }
@@ -403,22 +377,17 @@ class _ProfileScreenState
         return AlertDialog(
           backgroundColor: Colors.white,
           surfaceTintColor: Colors.white,
-          shape:
-              RoundedRectangleBorder(
-            borderRadius:
-                BorderRadius.circular(14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
           ),
           title: const Text(
             'Privacy Policy',
             style: TextStyle(
-              color:
-                  ProfileScreen.textDark,
-              fontWeight:
-                  FontWeight.w700,
+              color: ProfileScreen.textDark,
+              fontWeight: FontWeight.w700,
             ),
           ),
-          content:
-              const SingleChildScrollView(
+          content: const SingleChildScrollView(
             child: Text(
               'Tea Collection Management Platform respects your privacy and is '
               'committed to protecting your personal data.\n\n'
@@ -434,32 +403,24 @@ class _ProfileScreenState
               style: TextStyle(
                 fontSize: 13.5,
                 height: 1.5,
-                color:
-                    ProfileScreen.textMuted,
+                color: ProfileScreen.textMuted,
               ),
             ),
           ),
           actions: [
             TextButton(
               onPressed: () {
-                Navigator.pop(
-                  dialogContext,
-                );
+                Navigator.pop(dialogContext);
               },
-              style:
-                  TextButton.styleFrom(
+              style: TextButton.styleFrom(
                 foregroundColor:
-                    ProfileScreen
-                        .primaryGreen,
+                    ProfileScreen.primaryGreen,
               ),
               child: const Text(
                 'Close',
                 style: TextStyle(
-                  color:
-                      ProfileScreen
-                          .primaryGreen,
-                  fontWeight:
-                      FontWeight.w700,
+                  color: ProfileScreen.primaryGreen,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -476,32 +437,26 @@ class _ProfileScreenState
   Future<void> _showLogoutDialog(
     BuildContext context,
   ) async {
-    final shouldLogout =
-        await showDialog<bool>(
+    final shouldLogout = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
           backgroundColor: Colors.white,
           surfaceTintColor: Colors.white,
-          shape:
-              RoundedRectangleBorder(
-            borderRadius:
-                BorderRadius.circular(14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
           ),
           title: const Text(
             'Logout',
             style: TextStyle(
-              color:
-                  ProfileScreen.textDark,
-              fontWeight:
-                  FontWeight.w700,
+              color: ProfileScreen.textDark,
+              fontWeight: FontWeight.w700,
             ),
           ),
           content: const Text(
             'Are you sure you want to sign out from your account?',
             style: TextStyle(
-              color:
-                  ProfileScreen.textMuted,
+              color: ProfileScreen.textMuted,
             ),
           ),
           actions: [
@@ -512,20 +467,11 @@ class _ProfileScreenState
                   false,
                 );
               },
-              style:
-                  TextButton.styleFrom(
-                foregroundColor:
-                    ProfileScreen
-                        .primaryGreen,
-              ),
               child: const Text(
                 'Cancel',
                 style: TextStyle(
-                  color:
-                      ProfileScreen
-                          .primaryGreen,
-                  fontWeight:
-                      FontWeight.w700,
+                  color: ProfileScreen.primaryGreen,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -537,36 +483,25 @@ class _ProfileScreenState
                   true,
                 );
               },
-              style:
-                  ElevatedButton.styleFrom(
-                backgroundColor:
-                    Colors.red,
-                foregroundColor:
-                    Colors.white,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
                 elevation: 0,
-                shape:
-                    RoundedRectangleBorder(
-                  borderRadius:
-                      BorderRadius.circular(
-                    8,
-                  ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
                 ),
               ),
-              child:
-                  const Text('Logout'),
+              child: const Text('Logout'),
             ),
           ],
         );
       },
     );
 
-    if (shouldLogout == true &&
-        context.mounted) {
-      await StorageService
-          .clearSession();
+    if (shouldLogout == true && context.mounted) {
+      await StorageService.clearSession();
 
-      ProfileImageNotifier.instance
-          .clearMemory();
+      ProfileImageNotifier.instance.clearMemory();
 
       if (!context.mounted) return;
 
@@ -581,156 +516,92 @@ class _ProfileScreenState
   // =========================================================
 
   @override
-  Widget build(
-    BuildContext context,
-  ) {
+  Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor:
-          ProfileScreen.pageBackground,
-
+      backgroundColor: ProfileScreen.pageBackground,
       body: SafeArea(
         child: Column(
           children: [
-            // =================================================
-            // GREEN PROFILE HEADER
-            // =================================================
-
             _buildTopBar(),
 
             Expanded(
               child: RefreshIndicator(
-                color:
-                    ProfileScreen.primaryGreen,
-
-                onRefresh:
-                    _loadFarmerData,
-
-                child:
-                    SingleChildScrollView(
-                  physics:
-                      const AlwaysScrollableScrollPhysics(
-                    parent:
-                        BouncingScrollPhysics(),
+                color: ProfileScreen.primaryGreen,
+                onRefresh: _loadFarmerData,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
                   ),
-
-                  padding:
-                      const EdgeInsets.fromLTRB(
+                  padding: const EdgeInsets.fromLTRB(
                     14,
                     6,
                     14,
                     24,
                   ),
-
                   child: Column(
                     crossAxisAlignment:
-                        CrossAxisAlignment
-                            .start,
-
+                        CrossAxisAlignment.start,
                     children: [
-                      // =======================================
-                      // PROFILE HEADER
-                      // =======================================
-
+                      // PROFILE
                       _buildProfileHeader(),
 
-                      const SizedBox(
-                        height: 20,
-                      ),
+                      const SizedBox(height: 20),
 
-                      // =======================================
                       // PERSONAL INFORMATION
-                      // =======================================
-
                       const Text(
                         'Personal Information',
                         style: TextStyle(
-                          color:
-                              ProfileScreen
-                                  .textDark,
+                          color: ProfileScreen.textDark,
                           fontSize: 11,
-                          fontWeight:
-                              FontWeight.w700,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
 
-                      const SizedBox(
-                        height: 8,
-                      ),
+                      const SizedBox(height: 8),
 
                       _buildPersonalInformation(),
 
-                      const SizedBox(
-                        height: 16,
-                      ),
+                      const SizedBox(height: 16),
 
-                      // =======================================
                       // COLLECTION ASSIGNMENT
-                      // =======================================
-
                       const Text(
                         'Collection Assignment',
                         style: TextStyle(
-                          color:
-                              ProfileScreen
-                                  .textDark,
+                          color: ProfileScreen.textDark,
                           fontSize: 11,
-                          fontWeight:
-                              FontWeight.w700,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
 
-                      const SizedBox(
-                        height: 8,
-                      ),
+                      const SizedBox(height: 8),
 
                       _buildCollectionAssignment(),
 
                       if (_profileLoadFailed) ...[
-                        const SizedBox(
-                          height: 8,
-                        ),
+                        const SizedBox(height: 8),
                         _buildAssignmentWarning(),
                       ],
 
-                      const SizedBox(
-                        height: 16,
-                      ),
+                      const SizedBox(height: 16),
 
-                      // =======================================
                       // ACCOUNT SETTINGS
-                      // =======================================
-
                       const Text(
                         'Account & Settings',
                         style: TextStyle(
-                          color:
-                              ProfileScreen
-                                  .textDark,
+                          color: ProfileScreen.textDark,
                           fontSize: 11,
-                          fontWeight:
-                              FontWeight.w700,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
 
-                      const SizedBox(
-                        height: 8,
-                      ),
+                      const SizedBox(height: 8),
 
-                      _buildSettingsCard(
-                        context,
-                      ),
+                      _buildSettingsCard(context),
 
-                      const SizedBox(
-                        height: 14,
-                      ),
+                      const SizedBox(height: 14),
 
-                      // =======================================
                       // LOGOUT
-                      // =======================================
-
-                      _buildLogoutCard(
-                        context,
-                      ),
+                      _buildLogoutCard(context),
                     ],
                   ),
                 ),
@@ -744,38 +615,29 @@ class _ProfileScreenState
 
   // =========================================================
   // TOP BAR
-  // GREEN - SAME LOGIN SCREEN GREEN
   // =========================================================
 
   Widget _buildTopBar() {
     return Container(
       height: 54,
       width: double.infinity,
-
       color: ProfileScreen.primaryGreen,
-
       child: const Row(
         children: [
-          // Left spacing
           SizedBox(width: 48),
 
           Expanded(
             child: Text(
               'Profile',
-
-              textAlign:
-                  TextAlign.center,
-
+              textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 15,
-                fontWeight:
-                    FontWeight.w700,
+                fontWeight: FontWeight.w700,
                 color: Colors.white,
               ),
             ),
           ),
 
-          // Right spacing
           SizedBox(width: 48),
         ],
       ),
@@ -789,113 +651,125 @@ class _ProfileScreenState
   Widget _buildProfileHeader() {
     return Container(
       width: double.infinity,
-
-      padding:
-          const EdgeInsets.symmetric(
+      padding: const EdgeInsets.symmetric(
         horizontal: 16,
         vertical: 16,
       ),
-
       decoration: BoxDecoration(
         color: Colors.white,
-
-        borderRadius:
-            BorderRadius.circular(12),
-
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color:
-              ProfileScreen.borderColor,
+          color: ProfileScreen.borderColor,
         ),
       ),
-
       child: Row(
         children: [
-          ValueListenableBuilder<String?>(
-            valueListenable:
-                ProfileImageNotifier
-                    .instance,
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              ValueListenableBuilder<String?>(
+                valueListenable:
+                    ProfileImageNotifier.instance,
+                builder: (
+                  context,
+                  imagePath,
+                  child,
+                ) {
+                  return Container(
+                    width: 68,
+                    height: 68,
+                    decoration: BoxDecoration(
+                      color: ProfileScreen.lightGreen,
+                      shape: BoxShape.circle,
+                      image: imagePath != null &&
+                              imagePath.isNotEmpty
+                          ? DecorationImage(
+                              image: FileImage(
+                                File(imagePath),
+                              ),
+                              fit: BoxFit.cover,
+                            )
+                          : null,
+                    ),
+                    child: imagePath == null ||
+                            imagePath.isEmpty
+                        ? const Icon(
+                            Icons.person_rounded,
+                            color:
+                                ProfileScreen.primaryGreen,
+                            size: 42,
+                          )
+                        : null,
+                  );
+                },
+              ),
 
-            builder: (
-              context,
-              imagePath,
-              child,
-            ) {
-              return Container(
-                width: 68,
-                height: 68,
+              // =================================================
+              // CAMERA BUTTON
+              // =================================================
 
-                decoration:
-                    BoxDecoration(
-                  color:
-                      ProfileScreen
-                          .lightGreen,
-
-                  shape: BoxShape.circle,
-
-                  image: imagePath != null &&
-                          imagePath.isNotEmpty
-                      ? DecorationImage(
-                          image: FileImage(
-                            File(imagePath),
-                          ),
-                          fit: BoxFit.cover,
-                        )
-                      : null,
+              Positioned(
+                right: -3,
+                bottom: -2,
+                child: GestureDetector(
+                  onTap: _changeProfilePhoto,
+                  child: Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: ProfileScreen.primaryGreen,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.white,
+                        width: 2,
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.camera_alt_rounded,
+                      color: Colors.white,
+                      size: 15,
+                    ),
+                  ),
                 ),
-
-                child: imagePath == null ||
-                        imagePath.isEmpty
-                    ? const Icon(
-                        Icons
-                            .person_rounded,
-                        color:
-                            ProfileScreen
-                                .primaryGreen,
-                        size: 42,
-                      )
-                    : null,
-              );
-            },
+              ),
+            ],
           ),
 
-          const SizedBox(
-            width: 14,
-          ),
+          const SizedBox(width: 16),
 
           Expanded(
             child: Column(
               crossAxisAlignment:
                   CrossAxisAlignment.start,
-
               children: [
                 Text(
-                  _isLoading
-                      ? '...'
-                      : _userName,
-
-                  style:
-                      const TextStyle(
+                  _isLoading ? '...' : _userName,
+                  style: const TextStyle(
                     fontSize: 15,
-                    fontWeight:
-                        FontWeight.w700,
-                    color:
-                        ProfileScreen
-                            .textDark,
+                    fontWeight: FontWeight.w700,
+                    color: ProfileScreen.textDark,
                   ),
                 ),
 
-                const SizedBox(
-                  height: 5,
-                ),
+                const SizedBox(height: 5),
 
                 const Text(
                   'Farmer',
-
                   style: TextStyle(
                     fontSize: 10.5,
-                    color:
-                        ProfileScreen
-                            .textMuted,
+                    color: ProfileScreen.textMuted,
+                  ),
+                ),
+
+                const SizedBox(height: 4),
+
+                Text(
+                  _isLoading
+                      ? 'Farmer ID: ...'
+                      : 'Farmer ID: $_farmerId',
+                  style: const TextStyle(
+                    fontSize: 9,
+                    color: Color(0xff8A96A5),
                   ),
                 ),
               ],
@@ -913,40 +787,31 @@ class _ProfileScreenState
   Widget _buildPersonalInformation() {
     return Container(
       width: double.infinity,
-
       decoration: BoxDecoration(
         color: Colors.white,
-
-        borderRadius:
-            BorderRadius.circular(9),
-
+        borderRadius: BorderRadius.circular(9),
         border: Border.all(
-          color:
-              ProfileScreen.borderColor,
+          color: ProfileScreen.borderColor,
         ),
       ),
-
       child: Column(
         children: [
           _InfoRow(
+            icon: Icons.badge_outlined,
             label: 'Farmer ID',
-            value: _isLoading
-                ? '...'
-                : _farmerId,
+            value: _isLoading ? '...' : _farmerId,
           ),
 
           _InfoRow(
+            icon: Icons.credit_card_outlined,
             label: 'NIC',
-            value: _isLoading
-                ? '...'
-                : _nicNumber,
+            value: _isLoading ? '...' : _nicNumber,
           ),
 
           _InfoRow(
+            icon: Icons.phone_outlined,
             label: 'Phone Number',
-            value: _isLoading
-                ? '...'
-                : _phoneNumber,
+            value: _isLoading ? '...' : _phoneNumber,
             showDivider: false,
           ),
         ],
@@ -956,24 +821,19 @@ class _ProfileScreenState
 
   // =========================================================
   // COLLECTION ASSIGNMENT
+  // NO COLLECTION CENTER
   // =========================================================
 
   Widget _buildCollectionAssignment() {
     return Container(
       width: double.infinity,
-
       decoration: BoxDecoration(
         color: Colors.white,
-
-        borderRadius:
-            BorderRadius.circular(9),
-
+        borderRadius: BorderRadius.circular(9),
         border: Border.all(
-          color:
-              ProfileScreen.borderColor,
+          color: ProfileScreen.borderColor,
         ),
       ),
-
       child: Column(
         children: [
           _AssignmentRow(
@@ -985,17 +845,7 @@ class _ProfileScreenState
           ),
 
           _AssignmentRow(
-            icon: Icons
-                .store_mall_directory_outlined,
-            label: 'Collection Center',
-            value: _isLoading
-                ? '...'
-                : _collectionCenter,
-          ),
-
-          _AssignmentRow(
-            icon:
-                Icons.person_pin_rounded,
+            icon: Icons.person_pin_rounded,
             label: 'Assigned Collector',
             value: _isLoading
                 ? '...'
@@ -1030,33 +880,23 @@ class _ProfileScreenState
   Widget _buildAssignmentWarning() {
     return Container(
       width: double.infinity,
-
-      padding:
-          const EdgeInsets.symmetric(
+      padding: const EdgeInsets.symmetric(
         horizontal: 12,
         vertical: 10,
       ),
-
       decoration: BoxDecoration(
-        color:
-            const Color(0xffFFF8E7),
-
-        borderRadius:
-            BorderRadius.circular(9),
-
+        color: const Color(0xffFFF8E7),
+        borderRadius: BorderRadius.circular(9),
         border: Border.all(
-          color:
-              const Color(0xffF4D99C),
+          color: const Color(0xffF4D99C),
         ),
       ),
-
       child: const Row(
         children: [
           Icon(
             Icons.info_outline_rounded,
             size: 16,
-            color:
-                Color(0xffB76E00),
+            color: Color(0xffB76E00),
           ),
 
           SizedBox(width: 8),
@@ -1066,10 +906,8 @@ class _ProfileScreenState
               'Could not refresh the collection assignment. Please check your connection and reopen this page.',
               style: TextStyle(
                 fontSize: 9,
-                color:
-                    Color(0xff8A5A00),
-                fontWeight:
-                    FontWeight.w600,
+                color: Color(0xff8A5A00),
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -1088,75 +926,45 @@ class _ProfileScreenState
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-
-        borderRadius:
-            BorderRadius.circular(9),
-
+        borderRadius: BorderRadius.circular(9),
         border: Border.all(
-          color:
-              ProfileScreen.borderColor,
+          color: ProfileScreen.borderColor,
         ),
       ),
-
       child: Column(
         children: [
-          // PERSONAL INFORMATION
           _SettingsTile(
-            icon:
-                Icons.person_outline_rounded,
-
-            title:
-                'Personal Information',
-
+            icon: Icons.person_outline_rounded,
+            title: 'Personal Information',
             subtitle:
                 'View and update your personal details',
-
-            onTap: () =>
-                _openPersonalInfo(
-              context,
-            ),
+            onTap: () => _openPersonalInfo(context),
           ),
 
           const Divider(
             height: 1,
-            color:
-                ProfileScreen.borderColor,
+            color: ProfileScreen.borderColor,
           ),
 
-          // LANGUAGE
           _SettingsTile(
-            icon:
-                Icons.language_rounded,
-
+            icon: Icons.language_rounded,
             title: 'Language',
-
-            subtitle:
-                'Change app language',
-
+            subtitle: 'Change app language',
             trailingText: 'English',
-
             onTap: () =>
-                _showLanguageSelector(
-              context,
-            ),
+                _showLanguageSelector(context),
           ),
 
           const Divider(
             height: 1,
-            color:
-                ProfileScreen.borderColor,
+            color: ProfileScreen.borderColor,
           ),
 
-          // NOTIFICATIONS
           _SettingsTile(
-            icon: Icons
-                .notifications_none_rounded,
-
+            icon: Icons.notifications_none_rounded,
             title: 'Notifications',
-
             subtitle:
                 'View notifications from admin',
-
             onTap: () {
               Navigator.push(
                 context,
@@ -1170,25 +978,15 @@ class _ProfileScreenState
 
           const Divider(
             height: 1,
-            color:
-                ProfileScreen.borderColor,
+            color: ProfileScreen.borderColor,
           ),
 
-          // PRIVACY
           _SettingsTile(
-            icon:
-                Icons.shield_outlined,
-
-            title:
-                'Privacy Policy',
-
-            subtitle:
-                'View our privacy policy',
-
+            icon: Icons.shield_outlined,
+            title: 'Privacy Policy',
+            subtitle: 'View our privacy policy',
             onTap: () =>
-                _showPrivacyPolicy(
-              context,
-            ),
+                _showPrivacyPolicy(context),
           ),
         ],
       ),
@@ -1203,67 +1001,46 @@ class _ProfileScreenState
     BuildContext context,
   ) {
     return InkWell(
-      onTap: () =>
-          _showLogoutDialog(context),
-
-      borderRadius:
-          BorderRadius.circular(9),
-
+      onTap: () => _showLogoutDialog(context),
+      borderRadius: BorderRadius.circular(9),
       child: Container(
         width: double.infinity,
-
-        padding:
-            const EdgeInsets.symmetric(
+        padding: const EdgeInsets.symmetric(
           horizontal: 14,
           vertical: 12,
         ),
-
         decoration: BoxDecoration(
-          color:
-              const Color(0xffFFF3F2),
-
-          borderRadius:
-              BorderRadius.circular(9),
-
+          color: const Color(0xffFFF3F2),
+          borderRadius: BorderRadius.circular(9),
           border: Border.all(
-            color:
-                const Color(0xffFECACA),
+            color: const Color(0xffFECACA),
           ),
         ),
-
         child: const Row(
           children: [
             Icon(
               Icons.logout_rounded,
               size: 18,
-              color:
-                  Color(0xffD92D20),
+              color: Color(0xffD92D20),
             ),
 
-            SizedBox(
-              width: 10,
-            ),
+            SizedBox(width: 10),
 
             Expanded(
               child: Text(
                 'Logout',
-
                 style: TextStyle(
                   fontSize: 11,
-                  fontWeight:
-                      FontWeight.w700,
-                  color:
-                      Color(0xffD92D20),
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xffD92D20),
                 ),
               ),
             ),
 
             Icon(
-              Icons
-                  .chevron_right_rounded,
+              Icons.chevron_right_rounded,
               size: 18,
-              color:
-                  Color(0xffD92D20),
+              color: Color(0xffD92D20),
             ),
           ],
         ),
@@ -1276,71 +1053,86 @@ class _ProfileScreenState
 // INFO ROW
 // ============================================================
 
-class _InfoRow
-    extends StatelessWidget {
+class _InfoRow extends StatelessWidget {
+  final IconData icon;
   final String label;
   final String value;
   final bool showDivider;
 
   const _InfoRow({
+    required this.icon,
     required this.label,
     required this.value,
     this.showDivider = true,
   });
 
   @override
-  Widget build(
-    BuildContext context,
-  ) {
+  Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-
-      padding:
-          const EdgeInsets.symmetric(
+      padding: const EdgeInsets.symmetric(
         horizontal: 12,
         vertical: 9,
       ),
-
       decoration: BoxDecoration(
         border: showDivider
             ? const Border(
                 bottom: BorderSide(
-                  color:
-                      ProfileScreen
-                          .borderColor,
+                  color: ProfileScreen.borderColor,
                 ),
               )
             : null,
       ),
-
-      child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
-
+      child: Row(
         children: [
-          Text(
-            label,
+          // =================================================
+          // ICON
+          // =================================================
 
-            style: const TextStyle(
-              fontSize: 8.5,
-              color:
-                  ProfileScreen.textMuted,
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: ProfileScreen.lightGreen,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(
+              icon,
+              size: 15,
+              color: ProfileScreen.primaryGreen,
             ),
           ),
 
-          const SizedBox(
-            height: 3,
-          ),
+          const SizedBox(width: 10),
 
-          Text(
-            value,
+          // =================================================
+          // TEXT
+          // =================================================
 
-            style: const TextStyle(
-              fontSize: 10.5,
-              fontWeight:
-                  FontWeight.w700,
-              color:
-                  ProfileScreen.textDark,
+          Expanded(
+            child: Column(
+              crossAxisAlignment:
+                  CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 8.5,
+                    color: ProfileScreen.textMuted,
+                  ),
+                ),
+
+                const SizedBox(height: 3),
+
+                Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: ProfileScreen.textDark,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -1353,8 +1145,7 @@ class _InfoRow
 // ASSIGNMENT ROW
 // ============================================================
 
-class _AssignmentRow
-    extends StatelessWidget {
+class _AssignmentRow extends StatelessWidget {
   final IconData icon;
   final String label;
   final String value;
@@ -1368,98 +1159,69 @@ class _AssignmentRow
   });
 
   @override
-  Widget build(
-    BuildContext context,
-  ) {
+  Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-
-      padding:
-          const EdgeInsets.symmetric(
+      padding: const EdgeInsets.symmetric(
         horizontal: 12,
         vertical: 10,
       ),
-
       decoration: BoxDecoration(
         border: showDivider
             ? const Border(
                 bottom: BorderSide(
-                  color:
-                      ProfileScreen
-                          .borderColor,
+                  color: ProfileScreen.borderColor,
                 ),
               )
             : null,
       ),
-
       child: Row(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
-
         children: [
+          // =================================================
+          // ICON
+          // =================================================
+
           Container(
             width: 30,
             height: 30,
-
-            decoration:
-                BoxDecoration(
-              color:
-                  ProfileScreen
-                      .lightGreen,
-
-              borderRadius:
-                  BorderRadius.circular(
-                8,
-              ),
+            decoration: BoxDecoration(
+              color: ProfileScreen.lightGreen,
+              borderRadius: BorderRadius.circular(8),
             ),
-
             child: Icon(
               icon,
               size: 15,
-              color:
-                  ProfileScreen
-                      .primaryGreen,
+              color: ProfileScreen.primaryGreen,
             ),
           ),
 
-          const SizedBox(
-            width: 10,
-          ),
+          const SizedBox(width: 10),
+
+          // =================================================
+          // TEXT
+          // =================================================
 
           Expanded(
             child: Column(
               crossAxisAlignment:
-                  CrossAxisAlignment
-                      .start,
-
+                  CrossAxisAlignment.start,
               children: [
                 Text(
                   label,
-
-                  style:
-                      const TextStyle(
+                  style: const TextStyle(
                     fontSize: 8.5,
-                    color:
-                        ProfileScreen
-                            .textMuted,
+                    color: ProfileScreen.textMuted,
                   ),
                 ),
 
-                const SizedBox(
-                  height: 3,
-                ),
+                const SizedBox(height: 3),
 
                 Text(
                   value,
-
-                  style:
-                      const TextStyle(
+                  style: const TextStyle(
                     fontSize: 10.5,
-                    fontWeight:
-                        FontWeight.w700,
-                    color:
-                        ProfileScreen
-                            .textDark,
+                    fontWeight: FontWeight.w700,
+                    color: ProfileScreen.textDark,
                   ),
                 ),
               ],
@@ -1475,8 +1237,7 @@ class _AssignmentRow
 // SETTINGS TILE
 // ============================================================
 
-class _SettingsTile
-    extends StatelessWidget {
+class _SettingsTile extends StatelessWidget {
   const _SettingsTile({
     required this.icon,
     required this.title,
@@ -1492,67 +1253,45 @@ class _SettingsTile
   final String? trailingText;
 
   @override
-  Widget build(
-    BuildContext context,
-  ) {
+  Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-
       child: Padding(
-        padding:
-            const EdgeInsets.symmetric(
+        padding: const EdgeInsets.symmetric(
           horizontal: 12,
           vertical: 11,
         ),
-
         child: Row(
           children: [
             Icon(
               icon,
               size: 18,
-              color:
-                  ProfileScreen
-                      .primaryGreen,
+              color: ProfileScreen.primaryGreen,
             ),
 
-            const SizedBox(
-              width: 11,
-            ),
+            const SizedBox(width: 11),
 
             Expanded(
               child: Column(
                 crossAxisAlignment:
-                    CrossAxisAlignment
-                        .start,
-
+                    CrossAxisAlignment.start,
                 children: [
                   Text(
                     title,
-
-                    style:
-                        const TextStyle(
+                    style: const TextStyle(
                       fontSize: 10.5,
-                      fontWeight:
-                          FontWeight.w700,
-                      color:
-                          ProfileScreen
-                              .textDark,
+                      fontWeight: FontWeight.w700,
+                      color: ProfileScreen.textDark,
                     ),
                   ),
 
-                  const SizedBox(
-                    height: 2,
-                  ),
+                  const SizedBox(height: 2),
 
                   Text(
                     subtitle,
-
-                    style:
-                        const TextStyle(
+                    style: const TextStyle(
                       fontSize: 8.5,
-                      color:
-                          ProfileScreen
-                              .textMuted,
+                      color: ProfileScreen.textMuted,
                     ),
                   ),
                 ],
@@ -1562,29 +1301,20 @@ class _SettingsTile
             if (trailingText != null) ...[
               Text(
                 trailingText!,
-
-                style:
-                    const TextStyle(
+                style: const TextStyle(
                   fontSize: 9,
-                  fontWeight:
-                      FontWeight.w600,
-                  color:
-                      ProfileScreen
-                          .primaryGreen,
+                  fontWeight: FontWeight.w600,
+                  color: ProfileScreen.primaryGreen,
                 ),
               ),
 
-              const SizedBox(
-                width: 4,
-              ),
+              const SizedBox(width: 4),
             ],
 
             const Icon(
-              Icons
-                  .chevron_right_rounded,
+              Icons.chevron_right_rounded,
               size: 18,
-              color:
-                  Color(0xff98A2B3),
+              color: Color(0xff98A2B3),
             ),
           ],
         ),

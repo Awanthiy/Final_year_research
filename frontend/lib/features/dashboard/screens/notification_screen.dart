@@ -4,18 +4,33 @@ import '../../../core/services/farmer_notification_service.dart';
 import '../../../core/services/storage_service.dart';
 
 class NotificationScreen extends StatefulWidget {
-  const NotificationScreen({
-    super.key,
-  });
+  const NotificationScreen({super.key});
 
   @override
   State<NotificationScreen> createState() =>
       _NotificationScreenState();
 }
 
-class _NotificationScreenState
-    extends State<NotificationScreen>
+class _NotificationScreenState extends State<NotificationScreen>
     with WidgetsBindingObserver {
+  // ==========================================================
+  // COLORS - PASSBOOK STYLE
+  // ==========================================================
+
+  static const Color primaryGreen = Color(0xFF0B6B2D);
+  static const Color pageBg = Color(0xFFF7F9F7);
+  static const Color textDark = Color(0xFF252B28);
+  static const Color textGrey = Color(0xFF7C857F);
+  static const Color borderColor = Color(0xFFE4E9E5);
+  static const Color lightGreen = Color(0xFFEAF3EC);
+
+  static const Color unreadBg = Color(0xFFEAF3EC);
+  static const Color unreadBorder = Color(0xFFB9DFC3);
+
+  // ==========================================================
+  // STATE
+  // ==========================================================
+
   FarmerNotificationService? _notificationService;
 
   List<Map<String, dynamic>> _notifications = [];
@@ -24,6 +39,10 @@ class _NotificationScreenState
   bool _isMarkingAllRead = false;
 
   String? _errorMessage;
+
+  // ==========================================================
+  // LIFECYCLE
+  // ==========================================================
 
   @override
   void initState() {
@@ -37,6 +56,7 @@ class _NotificationScreenState
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+
     super.dispose();
   }
 
@@ -49,38 +69,24 @@ class _NotificationScreenState
     }
   }
 
-  // ============================================================
-  // INITIALIZE
-  // ============================================================
+  // ==========================================================
+  // INITIALIZE NOTIFICATIONS
+  // ==========================================================
 
   Future<void> _initializeNotifications() async {
-    if (!mounted) return;
-
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-
     try {
       final token = await StorageService.getToken();
 
-      print('======================================');
-      print('INITIALIZING NOTIFICATIONS');
-      print(
-        'TOKEN FOUND: ${token != null && token.trim().isNotEmpty}',
+      debugPrint(
+        '[NotificationScreen] Token exists: '
+        '${token != null && token.trim().isNotEmpty}',
       );
-      print('======================================');
 
       if (token == null || token.trim().isEmpty) {
         throw Exception(
-          'Authentication token not found. Please login again.',
+          'Authentication token not found',
         );
       }
-
-      // ----------------------------------------------------------
-      // WINDOWS FLUTTER DESKTOP
-      // Backend is running on the same PC.
-      // ----------------------------------------------------------
 
       _notificationService =
           FarmerNotificationService(
@@ -92,53 +98,54 @@ class _NotificationScreenState
         showLoader: false,
       );
     } catch (e) {
-      print(
-        'NOTIFICATION INITIALIZATION ERROR: $e',
+      debugPrint(
+        '[NotificationScreen] Initialization error: $e',
       );
 
       if (!mounted) return;
 
       setState(() {
-        _isLoading = false;
         _errorMessage = _cleanErrorMessage(e);
+        _isLoading = false;
       });
     }
   }
 
-  // ============================================================
+  // ==========================================================
   // LOAD NOTIFICATIONS
-  // ============================================================
+  // ==========================================================
 
   Future<void> _loadNotifications({
     bool showLoader = true,
   }) async {
-    final service = _notificationService;
-
-    if (service == null) {
-      await _initializeNotifications();
-      return;
-    }
-
-    if (!mounted) return;
-
-    if (showLoader) {
-      setState(() {
-        _isLoading = true;
-        _errorMessage = null;
-      });
-    }
-
     try {
-      print('======================================');
-      print('LOADING FARMER NOTIFICATIONS');
-      print('======================================');
+      if (_notificationService == null) {
+        final token = await StorageService.getToken();
+
+        if (token == null || token.trim().isEmpty) {
+          throw Exception(
+            'Authentication token not found',
+          );
+        }
+
+        _notificationService =
+            FarmerNotificationService(
+          baseUrl: 'http://localhost:5000/api',
+          token: token.trim(),
+        );
+      }
+
+      if (showLoader && mounted) {
+        setState(() {
+          _isLoading = true;
+          _errorMessage = null;
+        });
+      }
+
+      final service = _notificationService!;
 
       final notifications =
           await service.getNotifications();
-
-      print(
-        'NOTIFICATIONS RECEIVED: ${notifications.length}',
-      );
 
       if (!mounted) return;
 
@@ -148,8 +155,8 @@ class _NotificationScreenState
         _errorMessage = null;
       });
     } catch (e) {
-      print(
-        'NOTIFICATION LOAD ERROR: $e',
+      debugPrint(
+        '[NotificationScreen] Load error: $e',
       );
 
       if (!mounted) return;
@@ -161,9 +168,9 @@ class _NotificationScreenState
     }
   }
 
-  // ============================================================
+  // ==========================================================
   // MARK ONE AS READ
-  // ============================================================
+  // ==========================================================
 
   Future<void> _markAsRead(
     int index,
@@ -173,38 +180,29 @@ class _NotificationScreenState
       return;
     }
 
-    final notification =
-        _notifications[index];
+    final notification = _notifications[index];
 
-    final dynamic rawId =
-        notification['id'];
+    final id = notification['id'];
 
-    final int? notificationId =
-        int.tryParse(
-      rawId?.toString() ?? '',
-    );
-
-    if (notificationId == null) {
+    if (id == null) {
       return;
     }
 
-    final bool alreadyRead =
+    final alreadyRead =
         _toBool(notification['is_read']);
 
     if (alreadyRead) {
       return;
     }
 
-    final service = _notificationService;
-
-    if (service == null) {
-      return;
-    }
-
     try {
-      await service.markAsRead(
-        notificationId,
-      );
+      final service = _notificationService;
+
+      if (service == null) {
+        return;
+      }
+
+      await service.markAsRead(id);
 
       if (!mounted) return;
 
@@ -215,23 +213,22 @@ class _NotificationScreenState
         };
       });
     } catch (e) {
-      print(
-        'MARK READ ERROR: $e',
+      debugPrint(
+        '[NotificationScreen] Mark read error: $e',
       );
     }
   }
 
-  // ============================================================
+  // ==========================================================
   // MARK ALL AS READ
-  // ============================================================
+  // ==========================================================
 
   Future<void> _markAllAsRead() async {
     if (_isMarkingAllRead) {
       return;
     }
 
-    final hasUnread =
-        _notifications.any(
+    final hasUnread = _notifications.any(
       (notification) =>
           !_toBool(notification['is_read']),
     );
@@ -256,21 +253,22 @@ class _NotificationScreenState
       if (!mounted) return;
 
       setState(() {
-        _notifications =
-            _notifications.map(
-          (notification) {
-            return {
-              ...notification,
-              'is_read': 1,
-            };
-          },
-        ).toList();
+        _notifications = _notifications
+            .map(
+              (notification) {
+                return {
+                  ...notification,
+                  'is_read': 1,
+                };
+              },
+            )
+            .toList();
 
         _isMarkingAllRead = false;
       });
     } catch (e) {
-      print(
-        'MARK ALL READ ERROR: $e',
+      debugPrint(
+        '[NotificationScreen] Mark all read error: $e',
       );
 
       if (!mounted) return;
@@ -279,20 +277,24 @@ class _NotificationScreenState
         _isMarkingAllRead = false;
       });
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(
+      ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             _cleanErrorMessage(e),
+            style: const TextStyle(
+              fontSize: 11,
+            ),
           ),
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.all(12),
         ),
       );
     }
   }
 
-  // ============================================================
+  // ==========================================================
   // HELPERS
-  // ============================================================
+  // ==========================================================
 
   bool _toBool(dynamic value) {
     if (value is bool) {
@@ -304,46 +306,43 @@ class _NotificationScreenState
     }
 
     if (value is String) {
-      return value == '1' ||
-          value.toLowerCase() == 'true';
+      final normalized =
+          value.trim().toLowerCase();
+
+      return normalized == '1' ||
+          normalized == 'true' ||
+          normalized == 'yes';
     }
 
     return false;
   }
 
-  String _cleanErrorMessage(
-    dynamic error,
-  ) {
-    String message =
-        error.toString();
+  String _cleanErrorMessage(dynamic error) {
+    final message = error.toString();
 
-    if (message.startsWith(
-      'Exception: ',
-    )) {
-      message =
-          message.substring(11);
+    if (message.startsWith('Exception: ')) {
+      return message.substring(11);
     }
 
     return message;
   }
 
-  // ============================================================
-  // NOTIFICATION TYPE
-  // ============================================================
-
   String _getType(
     Map<String, dynamic> notification,
   ) {
-    return notification['type']
-            ?.toString()
-            .toLowerCase() ??
-        'notice';
+    final type = notification['type'];
+
+    if (type == null) {
+      return 'notice';
+    }
+
+    return type.toString().toLowerCase();
   }
 
   IconData _getNotificationIcon(
-    String type,
+    Map<String, dynamic> notification,
   ) {
-    switch (type) {
+    switch (_getType(notification)) {
       case 'collection_approved':
         return Icons.check_circle;
 
@@ -374,130 +373,137 @@ class _NotificationScreenState
     }
   }
 
-  String _formatDate(
-    dynamic value,
-  ) {
+  String _formatDate(dynamic value) {
     if (value == null) {
       return '';
     }
 
-    final date =
-        DateTime.tryParse(
-      value.toString(),
-    );
+    try {
+      final date =
+          DateTime.parse(value.toString());
 
-    if (date == null) {
+      final year =
+          date.year.toString().padLeft(4, '0');
+      final month =
+          date.month.toString().padLeft(2, '0');
+      final day =
+          date.day.toString().padLeft(2, '0');
+      final hour =
+          date.hour.toString().padLeft(2, '0');
+      final minute =
+          date.minute.toString().padLeft(2, '0');
+
+      return '$year-$month-$day $hour:$minute';
+    } catch (_) {
       return value.toString();
     }
-
-    final local =
-        date.toLocal();
-
-    String twoDigits(
-      int number,
-    ) {
-      return number
-          .toString()
-          .padLeft(2, '0');
-    }
-
-    return '${local.year}-'
-        '${twoDigits(local.month)}-'
-        '${twoDigits(local.day)} '
-        '${twoDigits(local.hour)}:'
-        '${twoDigits(local.minute)}';
   }
 
-  // ============================================================
-  // BUILD
-  // ============================================================
+  // ==========================================================
+  // HEADER
+  // ==========================================================
 
-  @override
-  Widget build(
-    BuildContext context,
+  Widget _buildHeader(
+    int unreadCount,
   ) {
-    final unreadCount =
-        _notifications.where(
-      (notification) =>
-          !_toBool(
-        notification['is_read'],
-      ),
-    ).length;
+    return Container(
+      height: 54,
+      width: double.infinity,
+      color: primaryGreen,
+      child: Stack(
+        children: [
+          // ====================================================
+          // TITLE
+          // EXACT CENTER OF THE SCREEN
+          // ====================================================
 
-    return Scaffold(
-      backgroundColor:
-          const Color(0xFFF5F7F5),
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor:
-            const Color(0xFF1E7A3A),
-        foregroundColor: Colors.white,
-        title: const Text(
-          'Notifications',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        actions: [
-          if (unreadCount > 0)
-            Padding(
-              padding:
-                  const EdgeInsets.only(
-                right: 12,
+          const Positioned.fill(
+            child: Center(
+              child: Text(
+                'Notifications',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.1,
+                ),
               ),
+            ),
+          ),
+
+          // ====================================================
+          // MARK ALL READ
+          // RIGHT SIDE ONLY
+          // ====================================================
+
+          if (unreadCount > 0)
+            Positioned(
+              right: 10,
+              top: 0,
+              bottom: 0,
               child: Center(
-                child: TextButton(
-                  onPressed:
-                      _isMarkingAllRead
-                          ? null
-                          : _markAllAsRead,
-                  child: _isMarkingAllRead
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child:
-                              CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color:
+                child: InkWell(
+                  onTap: _isMarkingAllRead
+                      ? null
+                      : _markAllAsRead,
+                  borderRadius:
+                      BorderRadius.circular(6),
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 6,
+                    ),
+                    child: _isMarkingAllRead
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child:
+                                CircularProgressIndicator(
+                              strokeWidth: 1.7,
+                              valueColor:
+                                  AlwaysStoppedAnimation<
+                                      Color>(
                                 Colors.white,
+                              ),
+                            ),
+                          )
+                        : const Text(
+                            'Mark all read',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 9.5,
+                              fontWeight:
+                                  FontWeight.w600,
+                            ),
                           ),
-                        )
-                      : const Text(
-                          'Mark all read',
-                          style: TextStyle(
-                            color:
-                                Colors.white,
-                            fontWeight:
-                                FontWeight.w600,
-                          ),
-                        ),
+                  ),
                 ),
               ),
             ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: () =>
-            _loadNotifications(),
-        child: _buildBody(
-          unreadCount,
-        ),
-      ),
     );
   }
 
-  // ============================================================
+  // ==========================================================
   // BODY
-  // ============================================================
+  // ==========================================================
 
-  Widget _buildBody(
-    int unreadCount,
-  ) {
+  Widget _buildBody() {
     if (_isLoading) {
       return const Center(
-        child: CircularProgressIndicator(
-          color:
-              Color(0xFF1E7A3A),
+        child: SizedBox(
+          width: 25,
+          height: 25,
+          child: CircularProgressIndicator(
+            strokeWidth: 2.2,
+            valueColor:
+                AlwaysStoppedAnimation<Color>(
+              primaryGreen,
+            ),
+          ),
         ),
       );
     }
@@ -510,399 +516,499 @@ class _NotificationScreenState
       return _buildEmptyState();
     }
 
-    return ListView(
-      physics:
-          const AlwaysScrollableScrollPhysics(),
-      padding:
-          const EdgeInsets.all(16),
-      children: [
-        if (unreadCount > 0)
-          Padding(
-            padding:
-                const EdgeInsets.only(
-              bottom: 12,
-            ),
-            child: Text(
-              '$unreadCount unread notification${unreadCount == 1 ? '' : 's'}',
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight:
-                    FontWeight.w600,
-                color:
-                    Color(0xFF1E7A3A),
+    final unreadCount =
+        _notifications.where(
+      (notification) =>
+          !_toBool(notification['is_read']),
+    ).length;
+
+    return RefreshIndicator(
+      color: primaryGreen,
+      backgroundColor: Colors.white,
+      onRefresh: () => _loadNotifications(
+        showLoader: false,
+      ),
+      child: ListView(
+        physics:
+            const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(
+          12,
+          10,
+          12,
+          20,
+        ),
+        children: [
+          // ====================================================
+          // UNREAD COUNT
+          // ====================================================
+
+          if (unreadCount > 0)
+            Padding(
+              padding: const EdgeInsets.only(
+                left: 2,
+                bottom: 7,
+              ),
+              child: Text(
+                '$unreadCount unread notification'
+                '${unreadCount == 1 ? '' : 's'}',
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: primaryGreen,
+                ),
               ),
             ),
-          ),
 
-        ...List.generate(
-          _notifications.length,
-          (index) {
-            return _buildNotificationCard(
-              _notifications[index],
-              index,
-            );
-          },
-        ),
-      ],
+          // ====================================================
+          // NOTIFICATIONS
+          // ====================================================
+
+          ...List.generate(
+            _notifications.length,
+            (index) {
+              final notification =
+                  _notifications[index];
+
+              return Padding(
+                padding: const EdgeInsets.only(
+                  bottom: 8,
+                ),
+                child:
+                    _buildNotificationCard(
+                  notification,
+                  index,
+                ),
+              );
+            },
+          ),
+        ],
+      ),
     );
   }
 
-  // ============================================================
+  // ==========================================================
   // NOTIFICATION CARD
-  // ============================================================
+  // ==========================================================
 
   Widget _buildNotificationCard(
     Map<String, dynamic> notification,
     int index,
   ) {
-    final bool isRead =
-        _toBool(
-      notification['is_read'],
-    );
+    final isRead =
+        _toBool(notification['is_read']);
 
-    final String title =
-        notification['title']
-                ?.toString() ??
+    final title =
+        notification['title']?.toString() ??
             'Notification';
 
-    final String message =
-        notification['message']
-                ?.toString() ??
+    final message =
+        notification['message']?.toString() ??
             '';
 
-    final String type =
-        _getType(
-      notification,
-    );
-
-    final String date =
-        _formatDate(
+    final date = _formatDate(
       notification['created_at'],
     );
 
-    return GestureDetector(
-      onTap: () {
-        _markAsRead(index);
-      },
-      child: AnimatedContainer(
-        duration:
-            const Duration(
-          milliseconds: 200,
-        ),
-        margin:
-            const EdgeInsets.only(
-          bottom: 12,
-        ),
-        padding:
-            const EdgeInsets.all(16),
-        decoration:
-            BoxDecoration(
-          color: isRead
-              ? Colors.white
-              : const Color(
-                  0xFFEAF6ED,
-                ),
-          borderRadius:
-              BorderRadius.circular(
-            16,
-          ),
-          border: Border.all(
+    final icon =
+        _getNotificationIcon(notification);
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => _markAsRead(index),
+        borderRadius:
+            BorderRadius.circular(10),
+        child: Container(
+          decoration: BoxDecoration(
             color: isRead
-                ? Colors.grey.shade200
-                : const Color(
-                    0xFFB9DFC3,
-                  ),
+                ? Colors.white
+                : unreadBg,
+            borderRadius:
+                BorderRadius.circular(10),
+            border: Border.all(
+              color: isRead
+                  ? borderColor
+                  : unreadBorder,
+              width: 1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color:
+                    Colors.black.withOpacity(0.025),
+                blurRadius: 5,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black
-                  .withOpacity(
-                0.04,
-              ),
-              blurRadius: 8,
-              offset:
-                  const Offset(
-                0,
-                3,
-              ),
-            ),
-          ],
-        ),
-        child: Row(
-          crossAxisAlignment:
-              CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration:
-                  BoxDecoration(
-                color:
-                    const Color(
-                  0xFF1E7A3A,
-                ).withOpacity(
-                  0.10,
-                ),
-                shape:
-                    BoxShape.circle,
-              ),
-              child: Icon(
-                _getNotificationIcon(
-                  type,
-                ),
-                color:
-                    const Color(
-                  0xFF1E7A3A,
-                ),
-                size: 25,
-              ),
-            ),
+          padding:
+              const EdgeInsets.all(11),
+          child: Row(
+            crossAxisAlignment:
+                CrossAxisAlignment.start,
+            children: [
+              // =================================================
+              // ICON
+              // =================================================
 
-            const SizedBox(
-              width: 14,
-            ),
+              Container(
+                width: 38,
+                height: 38,
+                decoration:
+                    BoxDecoration(
+                  color: isRead
+                      ? const Color(0xFFF0F3F1)
+                      : lightGreen,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  icon,
+                  size: 19,
+                  color: isRead
+                      ? textGrey
+                      : primaryGreen,
+                ),
+              ),
 
-            Expanded(
-              child: Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment
-                        .start,
-                children: [
-                  Row(
-                    crossAxisAlignment:
-                        CrossAxisAlignment
-                            .start,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          title,
-                          style:
-                              TextStyle(
-                            fontSize:
-                                16,
-                            fontWeight:
-                                isRead
-                                    ? FontWeight.w600
-                                    : FontWeight.bold,
-                            color:
-                                const Color(
-                              0xFF222222,
+              const SizedBox(width: 10),
+
+              // =================================================
+              // CONTENT
+              // =================================================
+
+              Expanded(
+                child: Column(
+                  crossAxisAlignment:
+                      CrossAxisAlignment.start,
+                  children: [
+                    // TITLE
+                    Row(
+                      crossAxisAlignment:
+                          CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            maxLines: 2,
+                            overflow:
+                                TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: isRead
+                                  ? FontWeight.w600
+                                  : FontWeight.w700,
+                              color: textDark,
+                              height: 1.25,
                             ),
                           ),
+                        ),
+
+                        // UNREAD DOT
+                        if (!isRead) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            width: 6,
+                            height: 6,
+                            margin:
+                                const EdgeInsets.only(
+                              top: 4,
+                            ),
+                            decoration:
+                                const BoxDecoration(
+                              color: primaryGreen,
+                              shape:
+                                  BoxShape.circle,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+
+                    // MESSAGE
+                    if (message.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        message,
+                        maxLines: 3,
+                        overflow:
+                            TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 9.8,
+                          color: textGrey,
+                          height: 1.35,
                         ),
                       ),
-
-                      if (!isRead)
-                        Container(
-                          width: 9,
-                          height: 9,
-                          margin:
-                              const EdgeInsets
-                                  .only(
-                            left: 8,
-                            top: 5,
-                          ),
-                          decoration:
-                              const BoxDecoration(
-                            color:
-                                Color(
-                              0xFF1E7A3A,
-                            ),
-                            shape:
-                                BoxShape
-                                    .circle,
-                          ),
-                        ),
                     ],
-                  ),
 
-                  const SizedBox(
-                    height: 7,
-                  ),
-
-                  Text(
-                    message,
-                    style:
-                        TextStyle(
-                      fontSize: 14,
-                      height: 1.4,
-                      color:
-                          isRead
-                              ? Colors
-                                  .grey
-                                  .shade700
-                              : const Color(
-                                  0xFF333333,
-                                ),
-                    ),
-                  ),
-
-                  if (date.isNotEmpty) ...[
-                    const SizedBox(
-                      height: 9,
-                    ),
-                    Text(
-                      date,
-                      style:
-                          TextStyle(
-                        fontSize: 12,
-                        color:
-                            Colors.grey
-                                .shade500,
+                    // DATE
+                    if (date.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.access_time,
+                            size: 10,
+                            color: textGrey,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            date,
+                            style:
+                                const TextStyle(
+                              fontSize: 8.7,
+                              color: textGrey,
+                              fontWeight:
+                                  FontWeight.w500,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
-  // ============================================================
+  // ==========================================================
   // EMPTY STATE
-  // ============================================================
+  // ==========================================================
 
   Widget _buildEmptyState() {
-    return ListView(
-      physics:
-          const AlwaysScrollableScrollPhysics(),
-      children: [
-        SizedBox(
-          height:
-              MediaQuery.of(context)
-                  .size
-                  .height *
-              0.25,
-        ),
-        Icon(
-          Icons.notifications_none,
-          size: 80,
-          color:
-              Colors.grey.shade400,
-        ),
-        const SizedBox(
-          height: 18,
-        ),
-        const Center(
-          child: Text(
-            'No notifications yet',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight:
-                  FontWeight.w600,
-              color:
-                  Color(0xFF555555),
+    return RefreshIndicator(
+      color: primaryGreen,
+      backgroundColor: Colors.white,
+      onRefresh: () => _loadNotifications(
+        showLoader: false,
+      ),
+      child: ListView(
+        physics:
+            const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(12),
+        children: [
+          const SizedBox(height: 70),
+
+          Container(
+            width: double.infinity,
+            padding:
+                const EdgeInsets.symmetric(
+              horizontal: 20,
+              vertical: 24,
+            ),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius:
+                  BorderRadius.circular(10),
+              border: Border.all(
+                color: borderColor,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color:
+                      Colors.black.withOpacity(0.025),
+                  blurRadius: 5,
+                  offset:
+                      const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration:
+                      const BoxDecoration(
+                    color: lightGreen,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.notifications_none,
+                    size: 32,
+                    color: primaryGreen,
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                const Text(
+                  'No notifications',
+                  textAlign:
+                      TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight:
+                        FontWeight.w700,
+                    color: textDark,
+                  ),
+                ),
+
+                const SizedBox(height: 4),
+
+                const Text(
+                  'You are all caught up.',
+                  textAlign:
+                      TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    color: textGrey,
+                  ),
+                ),
+              ],
             ),
           ),
-        ),
-        const SizedBox(
-          height: 8,
-        ),
-        Center(
-          child: Text(
-            'You will see collection and other updates here.',
-            textAlign:
-                TextAlign.center,
-            style: TextStyle(
-              fontSize: 14,
-              color:
-                  Colors.grey.shade600,
-            ),
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
-  // ============================================================
+  // ==========================================================
   // ERROR STATE
-  // ============================================================
+  // ==========================================================
 
   Widget _buildErrorState() {
-    return ListView(
-      physics:
-          const AlwaysScrollableScrollPhysics(),
-      children: [
-        SizedBox(
-          height:
-              MediaQuery.of(context)
-                  .size
-                  .height *
-              0.18,
-        ),
-        Icon(
-          Icons.cloud_off,
-          size: 70,
-          color:
-              Colors.grey.shade400,
-        ),
-        const SizedBox(
-          height: 18,
-        ),
-        const Center(
-          child: Text(
-            'Unable to load notifications',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight:
-                  FontWeight.bold,
-            ),
-          ),
-        ),
-        const SizedBox(
-          height: 10,
-        ),
-        Padding(
-          padding:
-              const EdgeInsets.symmetric(
-            horizontal: 30,
-          ),
-          child: Text(
-            _errorMessage ??
-                'Something went wrong.',
-            textAlign:
-                TextAlign.center,
-            style: TextStyle(
-              fontSize: 14,
-              color:
-                  Colors.grey.shade700,
-            ),
-          ),
-        ),
-        const SizedBox(
-          height: 20,
-        ),
-        Center(
-          child: ElevatedButton.icon(
-            onPressed:
-                _initializeNotifications,
-            icon: const Icon(
-              Icons.refresh,
-            ),
-            label: const Text(
-              'Retry',
-            ),
-            style:
-                ElevatedButton.styleFrom(
-              backgroundColor:
-                  const Color(
-                0xFF1E7A3A,
+    return RefreshIndicator(
+      color: primaryGreen,
+      backgroundColor: Colors.white,
+      onRefresh: () => _loadNotifications(
+        showLoader: false,
+      ),
+      child: ListView(
+        physics:
+            const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(12),
+        children: [
+          const SizedBox(height: 65),
+
+          Column(
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color:
+                      Colors.red.withOpacity(0.07),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.error_outline,
+                  size: 34,
+                  color: Colors.redAccent,
+                ),
               ),
-              foregroundColor:
-                  Colors.white,
-              padding:
-                  const EdgeInsets
-                      .symmetric(
-                horizontal: 22,
-                vertical: 12,
+
+              const SizedBox(height: 12),
+
+              const Text(
+                'Something went wrong',
+                textAlign:
+                    TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight:
+                      FontWeight.w700,
+                  color: textDark,
+                ),
               ),
-            ),
+
+              const SizedBox(height: 5),
+
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(
+                  horizontal: 30,
+                ),
+                child: Text(
+                  _errorMessage ??
+                      'Unable to load notifications.',
+                  textAlign:
+                      TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 9.5,
+                    color: textGrey,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 14),
+
+              SizedBox(
+                height: 34,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    _loadNotifications(
+                      showLoader: true,
+                    );
+                  },
+                  icon: const Icon(
+                    Icons.refresh,
+                    size: 15,
+                  ),
+                  label: const Text(
+                    'Retry',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight:
+                          FontWeight.w600,
+                    ),
+                  ),
+                  style:
+                      ElevatedButton.styleFrom(
+                    backgroundColor:
+                        primaryGreen,
+                    foregroundColor:
+                        Colors.white,
+                    elevation: 0,
+                    padding:
+                        const EdgeInsets.symmetric(
+                      horizontal: 14,
+                    ),
+                    shape:
+                        RoundedRectangleBorder(
+                      borderRadius:
+                          BorderRadius.circular(7),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
+        ],
+      ),
+    );
+  }
+
+  // ==========================================================
+  // BUILD
+  // ==========================================================
+
+  @override
+  Widget build(BuildContext context) {
+    final unreadCount =
+        _notifications.where(
+      (notification) =>
+          !_toBool(notification['is_read']),
+    ).length;
+
+    return Scaffold(
+      backgroundColor: pageBg,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // HEADER
+            _buildHeader(unreadCount),
+
+            // BODY
+            Expanded(
+              child: _buildBody(),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

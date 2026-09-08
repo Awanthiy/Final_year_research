@@ -21,11 +21,11 @@ class _FarmerNotificationsScreenState
   // =========================================================
 
   static const Color primaryGreen = Color(0xFF0B6B2D);
-  static const Color lightGreen = Color(0xFFEAF5EE);
   static const Color pageBg = Color(0xFFF7F9F7);
   static const Color textDark = Color(0xFF252B28);
-  static const Color textGrey = Color(0xFF667085);
-  static const Color borderColor = Color(0xFFE7ECE8);
+  static const Color textGrey = Color(0xFF7C857F);
+  static const Color borderColor = Color(0xFFE4E9E5);
+  static const Color lightGreen = Color(0xFFEAF3EC);
 
   // =========================================================
   // API BASE URL
@@ -230,7 +230,6 @@ class _FarmerNotificationsScreenState
       );
 
       if (response.statusCode != 200) {
-        // Restore if API failed
         if (!mounted) return;
 
         setState(() {
@@ -383,7 +382,7 @@ class _FarmerNotificationsScreenState
           content: Text(
             message,
             style: const TextStyle(
-              fontSize: 13,
+              fontSize: 11,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -392,7 +391,7 @@ class _FarmerNotificationsScreenState
           behavior: SnackBarBehavior.floating,
           margin: const EdgeInsets.all(16),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(8),
           ),
         ),
       );
@@ -404,7 +403,9 @@ class _FarmerNotificationsScreenState
 
   int get _unreadCount {
     return _notifications
-        .where((notification) => !notification.isRead)
+        .where(
+          (notification) => !notification.isRead,
+        )
         .length;
   }
 
@@ -434,109 +435,125 @@ class _FarmerNotificationsScreenState
   // =========================================================
 
   Widget _buildHeader() {
-    return Container(
-      height: 56,
+    return SizedBox(
+      height: 54,
       width: double.infinity,
-      color: primaryGreen,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 16,
-      ),
-      child: Row(
+      child: Stack(
         children: [
-          const Expanded(
-            child: Text(
-              'Notifications',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 19,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.2,
-              ),
-            ),
+          // Green header background
+          Container(
+            width: double.infinity,
+            height: 54,
+            color: primaryGreen,
           ),
 
-          // Unread count
-          if (_unreadCount > 0)
-            Container(
-              margin: const EdgeInsets.only(
-                right: 10,
-              ),
-              padding: const EdgeInsets.symmetric(
-                horizontal: 8,
-                vertical: 4,
-              ),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.16),
-                borderRadius: BorderRadius.circular(20),
-              ),
+          // EXACT CENTER TITLE
+          const Positioned.fill(
+            child: Center(
               child: Text(
-                '$_unreadCount new',
-                style: const TextStyle(
+                'Notifications',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
                   color: Colors.white,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
-
-          // Refresh
-          SizedBox(
-            width: 34,
-            height: 34,
-            child: _isRefreshing
-                ? const Padding(
-                    padding: EdgeInsets.all(9),
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor:
-                          AlwaysStoppedAnimation<Color>(
-                        Colors.white,
-                      ),
-                    ),
-                  )
-                : IconButton(
-                    padding: EdgeInsets.zero,
-                    tooltip: 'Refresh',
-                    onPressed: () {
-                      _loadNotifications(
-                        refresh: true,
-                      );
-                    },
-                    icon: const Icon(
-                      Icons.refresh_rounded,
-                      color: Colors.white,
-                      size: 21,
-                    ),
-                  ),
           ),
 
-          // Mark all
-          if (_unreadCount > 0)
-            SizedBox(
-              width: 34,
-              height: 34,
-              child: _isMarkingAll
-                  ? const Padding(
-                      padding: EdgeInsets.all(9),
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor:
-                            AlwaysStoppedAnimation<Color>(
-                          Colors.white,
-                        ),
-                      ),
-                    )
-                  : IconButton(
-                      padding: EdgeInsets.zero,
-                      tooltip: 'Mark all as read',
-                      onPressed: _markAllAsRead,
-                      icon: const Icon(
-                        Icons.done_all_rounded,
+          // RIGHT SIDE ACTIONS
+          Positioned(
+            right: 10,
+            top: 0,
+            bottom: 0,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Unread count
+                if (_unreadCount > 0)
+                  Container(
+                    margin: const EdgeInsets.only(
+                      right: 4,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.14),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '$_unreadCount new',
+                      style: const TextStyle(
                         color: Colors.white,
-                        size: 20,
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
+                  ),
+
+                // Refresh
+                SizedBox(
+                  width: 32,
+                  height: 34,
+                  child: _isRefreshing
+                      ? const Padding(
+                          padding: EdgeInsets.all(9),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor:
+                                AlwaysStoppedAnimation<Color>(
+                              Colors.white,
+                            ),
+                          ),
+                        )
+                      : IconButton(
+                          padding: EdgeInsets.zero,
+                          tooltip: 'Refresh',
+                          onPressed: () {
+                            _loadNotifications(
+                              refresh: true,
+                            );
+                          },
+                          icon: const Icon(
+                            Icons.refresh_rounded,
+                            color: Colors.white,
+                            size: 20,
+                          ),
+                        ),
+                ),
+
+                // Mark all
+                if (_unreadCount > 0)
+                  SizedBox(
+                    width: 32,
+                    height: 34,
+                    child: _isMarkingAll
+                        ? const Padding(
+                            padding: EdgeInsets.all(9),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor:
+                                  AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
+                            ),
+                          )
+                        : IconButton(
+                            padding: EdgeInsets.zero,
+                            tooltip: 'Mark all as read',
+                            onPressed: _markAllAsRead,
+                            icon: const Icon(
+                              Icons.done_all_rounded,
+                              color: Colors.white,
+                              size: 19,
+                            ),
+                          ),
+                  ),
+              ],
             ),
+          ),
         ],
       ),
     );
@@ -550,11 +567,8 @@ class _FarmerNotificationsScreenState
     if (_isLoading) {
       return const Center(
         child: CircularProgressIndicator(
+          color: primaryGreen,
           strokeWidth: 2.5,
-          valueColor:
-              AlwaysStoppedAnimation<Color>(
-            primaryGreen,
-          ),
         ),
       );
     }
@@ -575,15 +589,20 @@ class _FarmerNotificationsScreenState
           refresh: true,
         );
       },
-      child: ListView.builder(
-        physics: const AlwaysScrollableScrollPhysics(),
+      child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
         padding: const EdgeInsets.fromLTRB(
-          14,
-          14,
-          14,
-          24,
+          12,
+          10,
+          12,
+          20,
         ),
         itemCount: _notifications.length,
+        separatorBuilder: (_, __) {
+          return const SizedBox(height: 10);
+        },
         itemBuilder: (context, index) {
           final notification =
               _notifications[index];
@@ -603,50 +622,49 @@ class _FarmerNotificationsScreenState
   Widget _buildErrorState() {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(30),
+        padding: const EdgeInsets.all(24),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Container(
               width: 64,
               height: 64,
-              decoration: BoxDecoration(
-                color: Colors.red.shade50,
+              decoration: const BoxDecoration(
+                color: Color(0xFFFDECEC),
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                Icons.cloud_off_rounded,
-                color: Colors.red.shade400,
-                size: 30,
+              child: const Icon(
+                Icons.error_outline_rounded,
+                size: 34,
+                color: Color(0xFFD92D20),
               ),
             ),
 
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
 
             const Text(
-              'Couldn’t load notifications',
+              'Unable to load notifications',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: textDark,
-                fontSize: 16,
+                fontSize: 13,
                 fontWeight: FontWeight.w700,
+                color: textDark,
               ),
             ),
 
-            const SizedBox(height: 7),
+            const SizedBox(height: 5),
 
             Text(
               _errorMessage ??
-                  'Something went wrong.',
+                  'Something went wrong. Please try again.',
               textAlign: TextAlign.center,
               style: const TextStyle(
+                fontSize: 10.5,
                 color: textGrey,
-                fontSize: 12.5,
-                height: 1.4,
               ),
             ),
 
-            const SizedBox(height: 18),
+            const SizedBox(height: 14),
 
             ElevatedButton.icon(
               onPressed: () {
@@ -654,22 +672,26 @@ class _FarmerNotificationsScreenState
               },
               icon: const Icon(
                 Icons.refresh_rounded,
-                size: 17,
+                size: 16,
               ),
               label: const Text(
-                'Try Again',
+                'Retry',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryGreen,
                 foregroundColor: Colors.white,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 11,
+                  horizontal: 15,
+                  vertical: 9,
                 ),
                 shape: RoundedRectangleBorder(
                   borderRadius:
-                      BorderRadius.circular(10),
+                      BorderRadius.circular(8),
                 ),
               ),
             ),
@@ -692,60 +714,69 @@ class _FarmerNotificationsScreenState
         );
       },
       child: ListView(
-        physics:
-            const AlwaysScrollableScrollPhysics(),
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        padding: const EdgeInsets.fromLTRB(
+          12,
+          30,
+          12,
+          18,
+        ),
         children: [
-          SizedBox(
-            height:
-                MediaQuery.of(context).size.height *
-                    0.28,
-          ),
-
-          Center(
-            child: Container(
-              width: 70,
-              height: 70,
-              decoration: const BoxDecoration(
-                color: lightGreen,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.notifications_none_rounded,
-                color: primaryGreen,
-                size: 34,
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(
+              horizontal: 20,
+              vertical: 30,
+            ),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: borderColor,
               ),
             ),
-          ),
+            child: Column(
+              children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: const BoxDecoration(
+                    color: lightGreen,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.notifications_none_rounded,
+                    size: 32,
+                    color: primaryGreen,
+                  ),
+                ),
 
-          const SizedBox(height: 18),
+                const SizedBox(height: 12),
 
-          const Center(
-            child: Text(
-              'No notifications yet',
-              style: TextStyle(
-                color: textDark,
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
+                const Text(
+                  'No notifications yet',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF424A45),
+                  ),
+                ),
 
-          const SizedBox(height: 7),
+                const SizedBox(height: 4),
 
-          const Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: 45,
-            ),
-            child: Text(
-              'You’ll see collection updates, '
-              'advance updates and other important '
-              'messages here.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: textGrey,
-                fontSize: 12.5,
-                height: 1.45,
-              ),
+                const Text(
+                  'Your important updates and messages '
+                  'will appear here.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    color: textGrey,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -760,132 +791,174 @@ class _FarmerNotificationsScreenState
   Widget _buildNotificationCard(
     _FarmerNotification notification,
   ) {
-    final bool unread = !notification.isRead;
+    final bool unread =
+        !notification.isRead;
 
-    return GestureDetector(
-      onTap: () {
-        _markAsRead(notification);
-      },
-      child: AnimatedContainer(
-        duration: const Duration(
-          milliseconds: 180,
-        ),
-        margin: const EdgeInsets.only(
-          bottom: 10,
-        ),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: unread
-              ? const Color(0xFFF0F8F3)
-              : Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: unread
-                ? const Color(0xFFD5E9DA)
-                : borderColor,
-            width: 1,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          _markAsRead(notification);
+        },
+        borderRadius: BorderRadius.circular(10),
+        child: Ink(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: unread
+                  ? const Color(0xFFD7E8DC)
+                  : borderColor,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.025),
+                blurRadius: 5,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(
-                unread ? 0.025 : 0.018,
-              ),
-              blurRadius: 7,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          crossAxisAlignment:
-              CrossAxisAlignment.start,
-          children: [
-            _buildNotificationIcon(
-              notification.type,
-            ),
+          child: Column(
+            children: [
+              // =================================================
+              // CARD HEADER
+              // =================================================
 
-            const SizedBox(width: 12),
-
-            Expanded(
-              child: Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment:
-                        CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          notification.title,
-                          style: TextStyle(
-                            color: textDark,
-                            fontSize: 13.5,
-                            fontWeight: unread
-                                ? FontWeight.w700
-                                : FontWeight.w600,
-                            height: 1.25,
-                          ),
-                        ),
-                      ),
-
-                      if (unread)
-                        Container(
-                          width: 7,
-                          height: 7,
-                          margin:
-                              const EdgeInsets.only(
-                            top: 4,
-                            left: 7,
-                          ),
-                          decoration:
-                              const BoxDecoration(
-                            color: primaryGreen,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                    ],
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 9,
+                ),
+                decoration: BoxDecoration(
+                  color: unread
+                      ? const Color(0xFFEAF3EC)
+                      : const Color(0xFFF5F7F5),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(10),
                   ),
-
-                  const SizedBox(height: 5),
-
-                  Text(
-                    notification.message,
-                    style: const TextStyle(
-                      color: textGrey,
-                      fontSize: 12,
-                      height: 1.45,
+                ),
+                child: Row(
+                  children: [
+                    _buildNotificationIcon(
+                      notification.type,
                     ),
-                  ),
 
-                  const SizedBox(height: 8),
+                    const SizedBox(width: 9),
 
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.access_time_rounded,
-                        size: 13,
-                        color: Color(0xFF98A19B),
-                      ),
-
-                      const SizedBox(width: 4),
-
-                      Text(
-                        _formatTime(
-                          notification.createdAt,
-                        ),
-                        style: const TextStyle(
-                          color: Color(0xFF8A938D),
-                          fontSize: 10.5,
-                          fontWeight:
-                              FontWeight.w500,
+                    Expanded(
+                      child: Text(
+                        notification.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: unread
+                              ? FontWeight.w700
+                              : FontWeight.w600,
+                          color: textDark,
+                          height: 1.25,
                         ),
                       ),
-                    ],
-                  ),
-                ],
+                    ),
+
+                    if (unread)
+                      Container(
+                        width: 7,
+                        height: 7,
+                        margin: const EdgeInsets.only(
+                          left: 7,
+                        ),
+                        decoration: const BoxDecoration(
+                          color: primaryGreen,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-          ],
+
+              // =================================================
+              // CARD BODY
+              // =================================================
+
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  14,
+                  10,
+                  14,
+                  11,
+                ),
+                child: Column(
+                  crossAxisAlignment:
+                      CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      notification.message,
+                      style: const TextStyle(
+                        fontSize: 10,
+                        color: textGrey,
+                        height: 1.45,
+                      ),
+                    ),
+
+                    const SizedBox(height: 8),
+
+                    Container(
+                      height: 1,
+                      color: const Color(0xFFF0F2F0),
+                    ),
+
+                    const SizedBox(height: 7),
+
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.access_time_rounded,
+                          size: 12,
+                          color: Color(0xFF98A19B),
+                        ),
+
+                        const SizedBox(width: 5),
+
+                        Text(
+                          _formatTime(
+                            notification.createdAt,
+                          ),
+                          style: const TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w500,
+                            color: Color(0xFF8A938D),
+                          ),
+                        ),
+
+                        const Spacer(),
+
+                        if (unread)
+                          const Text(
+                            'Unread',
+                            style: TextStyle(
+                              fontSize: 8.5,
+                              fontWeight: FontWeight.w700,
+                              color: primaryGreen,
+                            ),
+                          )
+                        else
+                          const Text(
+                            'Read',
+                            style: TextStyle(
+                              fontSize: 8.5,
+                              fontWeight: FontWeight.w500,
+                              color: Color(0xFF98A19B),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -904,70 +977,96 @@ class _FarmerNotificationsScreenState
 
     switch (type.toLowerCase()) {
       case 'collection_approved':
-        icon = Icons.check_circle_outline_rounded;
-        iconColor = const Color(0xFF16803C);
-        backgroundColor = const Color(0xFFE3F3E8);
+        icon =
+            Icons.check_circle_outline_rounded;
+        iconColor =
+            const Color(0xFF16803C);
+        backgroundColor =
+            const Color(0xFFE3F3E8);
         break;
 
       case 'collection_rejected':
-        icon = Icons.cancel_outlined;
-        iconColor = const Color(0xFFD64545);
-        backgroundColor = const Color(0xFFFBEAEA);
+        icon =
+            Icons.cancel_outlined;
+        iconColor =
+            const Color(0xFFD64545);
+        backgroundColor =
+            const Color(0xFFFBEAEA);
         break;
 
       case 'advance_request':
-        icon = Icons.request_quote_outlined;
-        iconColor = const Color(0xFF8A5A00);
-        backgroundColor = const Color(0xFFFFF4DC);
+        icon =
+            Icons.request_quote_outlined;
+        iconColor =
+            const Color(0xFF8A5A00);
+        backgroundColor =
+            const Color(0xFFFFF4DC);
         break;
 
       case 'advance_request_approved':
-        icon = Icons.account_balance_wallet_outlined;
-        iconColor = const Color(0xFF16803C);
-        backgroundColor = const Color(0xFFE3F3E8);
+        icon =
+            Icons.account_balance_wallet_outlined;
+        iconColor =
+            const Color(0xFF16803C);
+        backgroundColor =
+            const Color(0xFFE3F3E8);
         break;
 
       case 'advance_request_rejected':
-        icon = Icons.money_off_csred_outlined;
-        iconColor = const Color(0xFFD64545);
-        backgroundColor = const Color(0xFFFBEAEA);
+        icon =
+            Icons.money_off_csred_outlined;
+        iconColor =
+            const Color(0xFFD64545);
+        backgroundColor =
+            const Color(0xFFFBEAEA);
         break;
 
       case 'payment':
       case 'payment_received':
-        icon = Icons.payments_outlined;
-        iconColor = const Color(0xFF1769AA);
-        backgroundColor = const Color(0xFFE8F2FB);
+        icon =
+            Icons.payments_outlined;
+        iconColor =
+            const Color(0xFF1769AA);
+        backgroundColor =
+            const Color(0xFFE8F2FB);
         break;
 
       case 'collection':
-        icon = Icons.local_shipping_outlined;
+        icon =
+            Icons.local_shipping_outlined;
         iconColor = primaryGreen;
         backgroundColor = lightGreen;
         break;
 
       case 'verified':
       case 'farmer_verified':
-        icon = Icons.verified_outlined;
-        iconColor = const Color(0xFF1769AA);
-        backgroundColor = const Color(0xFFE8F2FB);
+        icon =
+            Icons.verified_outlined;
+        iconColor =
+            const Color(0xFF1769AA);
+        backgroundColor =
+            const Color(0xFFE8F2FB);
         break;
 
       case 'rejected':
-        icon = Icons.error_outline_rounded;
-        iconColor = const Color(0xFFD64545);
-        backgroundColor = const Color(0xFFFBEAEA);
+        icon =
+            Icons.error_outline_rounded;
+        iconColor =
+            const Color(0xFFD64545);
+        backgroundColor =
+            const Color(0xFFFBEAEA);
         break;
 
       default:
-        icon = Icons.notifications_none_rounded;
+        icon =
+            Icons.notifications_none_rounded;
         iconColor = primaryGreen;
         backgroundColor = lightGreen;
     }
 
     return Container(
-      width: 43,
-      height: 43,
+      width: 34,
+      height: 34,
       decoration: BoxDecoration(
         color: backgroundColor,
         shape: BoxShape.circle,
@@ -975,7 +1074,7 @@ class _FarmerNotificationsScreenState
       child: Icon(
         icon,
         color: iconColor,
-        size: 22,
+        size: 18,
       ),
     );
   }
@@ -993,9 +1092,8 @@ class _FarmerNotificationsScreenState
 
     final now = DateTime.now();
 
-    final difference = now.difference(
-      dateTime,
-    );
+    final difference =
+        now.difference(dateTime);
 
     if (difference.isNegative) {
       return 'Just now';
@@ -1006,14 +1104,16 @@ class _FarmerNotificationsScreenState
     }
 
     if (difference.inMinutes < 60) {
-      final minutes = difference.inMinutes;
+      final minutes =
+          difference.inMinutes;
 
       return '$minutes '
           '${minutes == 1 ? 'min' : 'mins'} ago';
     }
 
     if (difference.inHours < 24) {
-      final hours = difference.inHours;
+      final hours =
+          difference.inHours;
 
       return '$hours '
           '${hours == 1 ? 'hour' : 'hours'} ago';
@@ -1051,9 +1151,9 @@ class _FarmerNotificationsScreenState
   }
 }
 
-// =========================================================
+// =============================================================
 // NOTIFICATION MODEL
-// =========================================================
+// =============================================================
 
 class _FarmerNotification {
   final int id;
@@ -1074,31 +1174,36 @@ class _FarmerNotification {
     required this.createdAt,
   });
 
-  // =========================================================
+  // ===========================================================
   // FROM JSON
-  // =========================================================
+  // ===========================================================
 
   factory _FarmerNotification.fromJson(
     Map<String, dynamic> json,
   ) {
     return _FarmerNotification(
       id: _parseInt(json['id']),
-      farmerId: _parseInt(json['farmer_id']),
-      title: json['title']?.toString() ?? '',
-      message: json['message']?.toString() ?? '',
-      type: json['type']?.toString() ?? 'notice',
-      isRead: _parseBool(
-        json['is_read'],
-      ),
-      createdAt: _parseDateTime(
+      farmerId:
+          _parseInt(json['farmer_id']),
+      title:
+          json['title']?.toString() ?? '',
+      message:
+          json['message']?.toString() ?? '',
+      type:
+          json['type']?.toString() ??
+              'notice',
+      isRead:
+          _parseBool(json['is_read']),
+      createdAt:
+          _parseDateTime(
         json['created_at'],
       ),
     );
   }
 
-  // =========================================================
+  // ===========================================================
   // COPY WITH
-  // =========================================================
+  // ===========================================================
 
   _FarmerNotification copyWith({
     int? id,
@@ -1111,20 +1216,26 @@ class _FarmerNotification {
   }) {
     return _FarmerNotification(
       id: id ?? this.id,
-      farmerId: farmerId ?? this.farmerId,
+      farmerId:
+          farmerId ?? this.farmerId,
       title: title ?? this.title,
-      message: message ?? this.message,
+      message:
+          message ?? this.message,
       type: type ?? this.type,
-      isRead: isRead ?? this.isRead,
-      createdAt: createdAt ?? this.createdAt,
+      isRead:
+          isRead ?? this.isRead,
+      createdAt:
+          createdAt ?? this.createdAt,
     );
   }
 
-  // =========================================================
-  // HELPERS
-  // =========================================================
+  // ===========================================================
+  // PARSE INT
+  // ===========================================================
 
-  static int _parseInt(dynamic value) {
+  static int _parseInt(
+    dynamic value,
+  ) {
     if (value is int) {
       return value;
     }
@@ -1135,7 +1246,13 @@ class _FarmerNotification {
         0;
   }
 
-  static bool _parseBool(dynamic value) {
+  // ===========================================================
+  // PARSE BOOL
+  // ===========================================================
+
+  static bool _parseBool(
+    dynamic value,
+  ) {
     if (value is bool) {
       return value;
     }
@@ -1151,6 +1268,10 @@ class _FarmerNotification {
         stringValue == 'true';
   }
 
+  // ===========================================================
+  // PARSE DATETIME
+  // ===========================================================
+
   static DateTime? _parseDateTime(
     dynamic value,
   ) {
@@ -1158,7 +1279,8 @@ class _FarmerNotification {
       return null;
     }
 
-    final raw = value.toString().trim();
+    final raw =
+        value.toString().trim();
 
     if (raw.isEmpty) {
       return null;
