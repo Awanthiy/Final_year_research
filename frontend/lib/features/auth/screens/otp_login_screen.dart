@@ -10,7 +10,7 @@ class OtpLoginScreen extends StatefulWidget {
 
 class _OtpLoginScreenState extends State<OtpLoginScreen> {
   final TextEditingController phoneController = TextEditingController();
-  
+
   // Added: Tracks which login method is currently selected
   bool isOtpLogin = true;
 
@@ -75,7 +75,7 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
                             ),
                             SizedBox(width: 5),
                             Text(
-                              "English",
+                              "සිංහල",
                               style: TextStyle(
                                 color: Colors.white,
                               ),
@@ -86,7 +86,7 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
                     ),
                     const SizedBox(height: 45),
                     const Text(
-                      "Welcome Back!",
+                      "නැවත සාදරයෙන් පිළිගනිමු!",
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 34,
@@ -95,14 +95,14 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      "Login to continue to your account",
+                      "ඔබගේ ගිණුමට පිවිසීමට ඉදිරියට යන්න",
                       style: TextStyle(
                         color: Colors.white70,
                         fontSize: 16,
                       ),
                     ),
                     const SizedBox(height: 30),
-                    
+
                     // Dynamic Toggle Bar
                     Container(
                       height: 56,
@@ -123,20 +123,26 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
                               child: Container(
                                 alignment: Alignment.center,
                                 decoration: BoxDecoration(
-                                  color: !isOtpLogin ? const Color(0xff0B6B2D) : Colors.transparent,
+                                  color: !isOtpLogin
+                                      ? const Color(0xff0B6B2D)
+                                      : Colors.transparent,
                                   borderRadius: BorderRadius.circular(16),
                                 ),
                                 child: Text(
-                                  "Password Login",
+                                  "මුරපදයෙන් පිවිසීම",
                                   style: TextStyle(
-                                    color: !isOtpLogin ? Colors.white : Colors.black,
-                                    fontWeight: !isOtpLogin ? FontWeight.bold : FontWeight.w600,
+                                    color: !isOtpLogin
+                                        ? Colors.white
+                                        : Colors.black,
+                                    fontWeight: !isOtpLogin
+                                        ? FontWeight.bold
+                                        : FontWeight.w600,
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                          
+
                           // OTP Login Tab
                           Expanded(
                             child: InkWell(
@@ -148,14 +154,20 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
                               child: Container(
                                 alignment: Alignment.center,
                                 decoration: BoxDecoration(
-                                  color: isOtpLogin ? const Color(0xff0B6B2D) : Colors.transparent,
+                                  color: isOtpLogin
+                                      ? const Color(0xff0B6B2D)
+                                      : Colors.transparent,
                                   borderRadius: BorderRadius.circular(16),
                                 ),
                                 child: Text(
-                                  "OTP Login",
+                                  "OTP මගින් පිවිසීම",
                                   style: TextStyle(
-                                    color: isOtpLogin ? Colors.white : Colors.black,
-                                    fontWeight: isOtpLogin ? FontWeight.bold : FontWeight.w600,
+                                    color: isOtpLogin
+                                        ? Colors.white
+                                        : Colors.black,
+                                    fontWeight: isOtpLogin
+                                        ? FontWeight.bold
+                                        : FontWeight.w600,
                                   ),
                                 ),
                               ),
@@ -183,11 +195,17 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
                               // Dynamically changes input hint based on selection
                               TextField(
                                 controller: phoneController,
-                                keyboardType: isOtpLogin ? TextInputType.phone : TextInputType.text,
+                                keyboardType: isOtpLogin
+                                    ? TextInputType.phone
+                                    : TextInputType.text,
                                 decoration: InputDecoration(
-                                  hintText: isOtpLogin ? "Phone Number" : "Password",
+                                  hintText: isOtpLogin
+                                      ? "දුරකථන අංකය"
+                                      : "මුරපදය",
                                   prefixIcon: Icon(
-                                    isOtpLogin ? Icons.phone_android : Icons.lock_outline,
+                                    isOtpLogin
+                                        ? Icons.phone_android
+                                        : Icons.lock_outline,
                                     color: const Color(0xff0B6B2D),
                                   ),
                                   filled: true,
@@ -204,7 +222,8 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
                                 height: 55,
                                 child: ElevatedButton(
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xff0B6B2D),
+                                    backgroundColor:
+                                        const Color(0xff0B6B2D),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(14),
                                     ),
@@ -218,7 +237,9 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
                                   },
                                   // Dynamic Button Text
                                   child: Text(
-                                    isOtpLogin ? "Send OTP" : "Login",
+                                    isOtpLogin
+                                        ? "OTP යවන්න"
+                                        : "පිවිසෙන්න",
                                     style: const TextStyle(
                                       fontSize: 18,
                                       fontWeight: FontWeight.bold,
@@ -228,11 +249,12 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
                                 ),
                               ),
                               const SizedBox(height: 18),
+
                               // Dynamic Hint Text
                               Text(
-                                isOtpLogin 
-                                  ? "A One-Time Password (OTP) will be sent to your registered mobile number."
-                                  : "Please enter your regular account password to sign in.",
+                                isOtpLogin
+                                    ? "ඔබගේ ලියාපදිංචි දුරකථන අංකයට එක් වරක් පමණක් භාවිත කළ හැකි මුරපදයක් (OTP) යවනු ලැබේ."
+                                    : "ඔබගේ ගිණුමට පිවිසීමට සාමාන්‍ය මුරපදය ඇතුළත් කරන්න.",
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
                                   fontSize: 13,
@@ -254,7 +276,7 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
                           ),
                           children: [
                             const TextSpan(
-                              text: "Don't have an account? ",
+                              text: "ගිණුමක් නැද්ද? ",
                               style: TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w500,
@@ -267,7 +289,7 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
                                   // TODO: Navigate to Register Screen
                                 },
                                 child: const Text(
-                                  "Register Here",
+                                  "මෙහි ලියාපදිංචි වන්න",
                                   style: TextStyle(
                                     color: Color(0xFF4CAF50),
                                     fontWeight: FontWeight.bold,
@@ -283,7 +305,7 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
                     const SizedBox(height: 25),
                     const Center(
                       child: Text(
-                        "Need Help?\nContact Tea Collection Support",
+                        "උදව් අවශ්‍යද?\nතේ එකතු කිරීමේ සහාය අමතන්න",
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: Colors.white70,

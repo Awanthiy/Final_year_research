@@ -1,9 +1,11 @@
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 import '../../collector/screens/collector_main_nav_screen.dart';
 import '../../../core/services/collector_auth_service.dart';
 import '../../../core/services/collector_storage_service.dart';
+import '../../../core/services/language_service.dart';
 import 'welcome_screen.dart';
 
 class CollectorLoginScreen extends StatefulWidget {
@@ -28,6 +30,14 @@ class _CollectorLoginScreenState extends State<CollectorLoginScreen> {
   bool isLoading = false;
 
   // =========================================================
+  // LANGUAGE SERVICE
+  // =========================================================
+
+  LanguageService get languageService => LanguageService.instance;
+
+  bool get isSinhala => languageService.isSinhala;
+
+  // =========================================================
   // LOGIN
   // =========================================================
 
@@ -37,13 +47,16 @@ class _CollectorLoginScreenState extends State<CollectorLoginScreen> {
 
     if (phone.isEmpty || password.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Please enter phone number and password',
+            isSinhala
+                ? 'කරුණාකර දුරකථන අංකය සහ මුරපදය ඇතුළත් කරන්න'
+                : 'Please enter your phone number and password',
           ),
           backgroundColor: Colors.red,
         ),
       );
+
       return;
     }
 
@@ -72,9 +85,11 @@ class _CollectorLoginScreenState extends State<CollectorLoginScreen> {
           });
 
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text(
-                'Invalid login response from server.',
+                isSinhala
+                    ? 'සේවාදායකයෙන් ලැබුණු පිවිසුම් ප්‍රතිචාරය වලංගු නොවේ.'
+                    : 'The login response received from the server is invalid.',
               ),
               backgroundColor: Colors.red,
             ),
@@ -105,7 +120,9 @@ class _CollectorLoginScreenState extends State<CollectorLoginScreen> {
           SnackBar(
             content: Text(
               result['message']?.toString() ??
-                  'Collector login failed.',
+                  (isSinhala
+                      ? 'එකතුකරුගේ පිවිසුම අසාර්ථකයි.'
+                      : 'Collector login failed.'),
             ),
             backgroundColor: Colors.red,
           ),
@@ -117,7 +134,9 @@ class _CollectorLoginScreenState extends State<CollectorLoginScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Unable to login. Please try again.',
+            isSinhala
+                ? 'පිවිසීමට නොහැක. කරුණාකර නැවත උත්සාහ කරන්න.'
+                : 'Unable to login. Please try again.',
           ),
           backgroundColor: Colors.red,
         ),
@@ -166,6 +185,8 @@ class _CollectorLoginScreenState extends State<CollectorLoginScreen> {
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
 
+    final bool sinhala = isSinhala;
+
     return Scaffold(
       body: Stack(
         children: [
@@ -211,8 +232,6 @@ class _CollectorLoginScreenState extends State<CollectorLoginScreen> {
                     // =================================================
 
                     Row(
-                      mainAxisAlignment:
-                          MainAxisAlignment.spaceBetween,
                       children: [
                         // BACK BUTTON
                         InkWell(
@@ -238,46 +257,6 @@ class _CollectorLoginScreenState extends State<CollectorLoginScreen> {
                             ),
                           ),
                         ),
-
-                        // LANGUAGE
-                        Container(
-                          padding:
-                              const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white
-                                .withOpacity(0.15),
-                            borderRadius:
-                                BorderRadius.circular(20),
-                            border: Border.all(
-                              color: Colors.white
-                                  .withOpacity(0.20),
-                            ),
-                          ),
-                          child: const Row(
-                            mainAxisSize:
-                                MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.language,
-                                color: Colors.white,
-                                size: 17,
-                              ),
-                              SizedBox(width: 6),
-                              Text(
-                                'English',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 13,
-                                  fontWeight:
-                                      FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
                       ],
                     ),
 
@@ -287,9 +266,11 @@ class _CollectorLoginScreenState extends State<CollectorLoginScreen> {
 
                     const SizedBox(height: 45),
 
-                    const Text(
-                      'Welcome Back!',
-                      style: TextStyle(
+                    Text(
+                      sinhala
+                          ? 'නැවත සාදරයෙන් පිළිගනිමු!'
+                          : 'Welcome Back!',
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 34,
                         fontWeight: FontWeight.bold,
@@ -299,9 +280,11 @@ class _CollectorLoginScreenState extends State<CollectorLoginScreen> {
 
                     const SizedBox(height: 8),
 
-                    const Text(
-                      'Login to continue to your account',
-                      style: TextStyle(
+                    Text(
+                      sinhala
+                          ? 'ඔබගේ ගිණුමට පිවිසීමට ඉදිරියට යන්න'
+                          : 'Continue to access your account',
+                      style: const TextStyle(
                         color: Colors.white70,
                         fontSize: 16,
                       ),
@@ -329,20 +312,22 @@ class _CollectorLoginScreenState extends State<CollectorLoginScreen> {
                               .withOpacity(0.25),
                         ),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisSize:
                             MainAxisSize.min,
                         children: [
-                          Icon(
+                          const Icon(
                             Icons
                                 .local_shipping_outlined,
                             color: Colors.white,
                             size: 18,
                           ),
-                          SizedBox(width: 8),
+                          const SizedBox(width: 8),
                           Text(
-                            'Collector Portal',
-                            style: TextStyle(
+                            sinhala
+                                ? 'එකතුකරුගේ ද්වාරය'
+                                : 'Collector Portal',
+                            style: const TextStyle(
                               color: Colors.white,
                               fontSize: 13,
                               fontWeight:
@@ -403,8 +388,9 @@ class _CollectorLoginScreenState extends State<CollectorLoginScreen> {
                                   filled: true,
                                   fillColor:
                                       Colors.white,
-                                  hintText:
-                                      'Phone Number',
+                                  hintText: sinhala
+                                      ? 'දුරකථන අංකය'
+                                      : 'Phone Number',
                                   hintStyle:
                                       const TextStyle(
                                     color: Colors.grey,
@@ -483,8 +469,9 @@ class _CollectorLoginScreenState extends State<CollectorLoginScreen> {
                                   filled: true,
                                   fillColor:
                                       Colors.white,
-                                  hintText:
-                                      'Password',
+                                  hintText: sinhala
+                                      ? 'මුරපදය'
+                                      : 'Password',
                                   hintStyle:
                                       const TextStyle(
                                     color: Colors.grey,
@@ -577,10 +564,12 @@ class _CollectorLoginScreenState extends State<CollectorLoginScreen> {
                                     ),
                                   ),
 
-                                  const Text(
-                                    'Remember Me',
+                                  Text(
+                                    sinhala
+                                        ? 'මාව මතක තබාගන්න'
+                                        : 'Remember me',
                                     style:
-                                        TextStyle(
+                                        const TextStyle(
                                       fontSize: 13,
                                       fontWeight:
                                           FontWeight
@@ -596,18 +585,21 @@ class _CollectorLoginScreenState extends State<CollectorLoginScreen> {
                                               .of(
                                         context,
                                       ).showSnackBar(
-                                        const SnackBar(
+                                        SnackBar(
                                           content: Text(
-                                            'Please contact the administrator to reset your password.',
+                                            sinhala
+                                                ? 'මුරපදය නැවත සකස් කිරීමට කරුණාකර පරිපාලකවරයා අමතන්න.'
+                                                : 'Please contact the administrator to reset your password.',
                                           ),
                                         ),
                                       );
                                     },
-                                    child:
-                                        const Text(
-                                      'Forgot Password?',
+                                    child: Text(
+                                      sinhala
+                                          ? 'මුරපදය අමතකද?'
+                                          : 'Forgot password?',
                                       style:
-                                          TextStyle(
+                                          const TextStyle(
                                         color:
                                             primaryGreen,
                                         fontSize: 13,
@@ -668,12 +660,13 @@ class _CollectorLoginScreenState extends State<CollectorLoginScreen> {
                                                 2.5,
                                           ),
                                         )
-                                      : const Text(
-                                          'Login',
+                                      : Text(
+                                          sinhala
+                                              ? 'පිවිසෙන්න'
+                                              : 'Login',
                                           style:
-                                              TextStyle(
-                                            fontSize:
-                                                18,
+                                              const TextStyle(
+                                            fontSize: 18,
                                             fontWeight:
                                                 FontWeight
                                                     .bold,
@@ -697,7 +690,9 @@ class _CollectorLoginScreenState extends State<CollectorLoginScreen> {
 
                     Center(
                       child: Text(
-                        'Collector accounts are managed by the administrator.',
+                        sinhala
+                            ? 'එකතුකරුවන්ගේ ගිණුම් පරිපාලකවරයා විසින් කළමනාකරණය කරනු ලැබේ.'
+                            : 'Collector accounts are managed by the administrator.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: Colors.white

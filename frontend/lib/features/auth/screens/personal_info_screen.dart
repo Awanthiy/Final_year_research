@@ -101,13 +101,12 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
         SnackBar(
           content: Text(
             result['message'] ??
-                'Failed to load profile',
+                'පැතිකඩ පූරණය කිරීමට නොහැකි විය',
           ),
         ),
       );
     }
   }
-
 
   // =========================================================
   // PROFILE IMAGE - LOCAL ONLY
@@ -121,7 +120,8 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
     if (!mounted) return;
 
     setState(() {
-      _profileImagePath = ProfileImageNotifier.instance.value;
+      _profileImagePath =
+          ProfileImageNotifier.instance.value;
     });
   }
 
@@ -158,7 +158,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
                 const SizedBox(height: 16),
 
                 const Text(
-                  'Update Profile Photo',
+                  'පැතිකඩ ඡායාරූපය යාවත්කාලීන කරන්න',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
@@ -174,7 +174,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
                     color: primaryGreen,
                   ),
                   title: const Text(
-                    'Take Photo',
+                    'ඡායාරූපයක් ගන්න',
                     style: TextStyle(
                       color: textDark,
                       fontWeight: FontWeight.w600,
@@ -194,7 +194,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
                     color: primaryGreen,
                   ),
                   title: const Text(
-                    'Choose from Gallery',
+                    'ගැලරියෙන් තෝරන්න',
                     style: TextStyle(
                       color: textDark,
                       fontWeight: FontWeight.w600,
@@ -215,7 +215,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
                       color: Colors.red,
                     ),
                     title: const Text(
-                      'Remove Photo',
+                      'ඡායාරූපය ඉවත් කරන්න',
                       style: TextStyle(
                         color: Colors.red,
                         fontWeight: FontWeight.w600,
@@ -265,13 +265,14 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
       if (!mounted) return;
 
       setState(() {
-        _profileImagePath = ProfileImageNotifier.instance.value;
+        _profileImagePath =
+            ProfileImageNotifier.instance.value;
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Profile photo updated.',
+            'පැතිකඩ ඡායාරූපය යාවත්කාලීන කරන ලදී.',
           ),
           backgroundColor: primaryGreen,
         ),
@@ -282,7 +283,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Could not open camera or gallery.',
+            'කැමරාව හෝ ගැලරිය විවෘත කිරීමට නොහැකි විය.',
           ),
           backgroundColor: Colors.red,
         ),
@@ -302,14 +303,14 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
             borderRadius: BorderRadius.circular(14),
           ),
           title: const Text(
-            'Remove photo?',
+            'ඡායාරූපය ඉවත් කරන්නද?',
             style: TextStyle(
               color: textDark,
               fontWeight: FontWeight.w700,
             ),
           ),
           content: const Text(
-            'Your selected profile photo will be removed from this device.',
+            'ඔබ තෝරාගත් පැතිකඩ ඡායාරූපය මෙම උපාංගයෙන් ඉවත් කරනු ලැබේ.',
             style: TextStyle(
               color: textGrey,
             ),
@@ -323,7 +324,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
                 );
               },
               child: const Text(
-                'Cancel',
+                'අවලංගු කරන්න',
                 style: TextStyle(
                   color: primaryGreen,
                   fontWeight: FontWeight.w700,
@@ -338,7 +339,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
                 );
               },
               child: const Text(
-                'Remove',
+                'ඉවත් කරන්න',
                 style: TextStyle(
                   color: primaryGreen,
                   fontWeight: FontWeight.w700,
@@ -469,7 +470,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Personal information updated successfully.',
+            'පුද්ගලික තොරතුරු සාර්ථකව යාවත්කාලීන කරන ලදී.',
           ),
           backgroundColor: primaryGreen,
         ),
@@ -486,7 +487,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
         SnackBar(
           content: Text(
             result['message'] ??
-                'Unable to save changes. Please try again.',
+                'වෙනස්කම් සුරැකීමට නොහැකි විය. කරුණාකර නැවත උත්සාහ කරන්න.',
           ),
           backgroundColor: Colors.red,
         ),
@@ -565,7 +566,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
 
                                 children: [
                                   const Text(
-                                    'Personal Details',
+                                    'පුද්ගලික තොරතුරු',
 
                                     style: TextStyle(
                                       fontSize: 11,
@@ -595,7 +596,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
                                       ),
 
                                       child: const Text(
-                                        'Editing',
+                                        'සංස්කරණය කරමින්',
 
                                         style: TextStyle(
                                           fontSize: 8,
@@ -674,7 +675,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
 
           const Expanded(
             child: Text(
-              'Personal Information',
+              'පුද්ගලික තොරතුරු',
 
               textAlign:
                   TextAlign.center,
@@ -722,10 +723,10 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
                         ),
 
                         Text(
-                          'Edit',
+                          'සංස්කරණය',
 
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: 9,
                             fontWeight:
                                 FontWeight
                                     .w700,
@@ -847,7 +848,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
               ),
 
               const Text(
-                'Farmer',
+                'ගොවියා',
 
                 style: TextStyle(
                   fontSize: 10.5,
@@ -860,7 +861,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
               ),
 
               Text(
-                'Farmer ID: $_farmerId',
+                'ගොවි අංකය: $_farmerId',
 
                 style:
                     const TextStyle(
@@ -908,7 +909,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
 
           _EditableProfileRow(
             label:
-                'Full Name',
+                'සම්පූර්ණ නම',
 
             controller:
                 _fullNameController,
@@ -923,7 +924,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
                   value
                       .trim()
                       .isEmpty) {
-                return 'Please enter the full name.';
+                return 'කරුණාකර සම්පූර්ණ නම ඇතුළත් කරන්න.';
               }
 
               return null;
@@ -934,7 +935,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
 
           _ReadOnlyProfileRow(
             label:
-                'Farmer ID',
+                'ගොවි අංකය',
 
             value:
                 _farmerId,
@@ -944,7 +945,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
 
           _ReadOnlyProfileRow(
             label:
-                'NIC Number',
+                'ජාතික හැඳුනුම්පත් අංකය',
 
             value:
                 _nicNumber,
@@ -954,7 +955,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
 
           _EditableProfileRow(
             label:
-                'Phone Number',
+                'දුරකථන අංකය',
 
             controller:
                 _phoneController,
@@ -973,7 +974,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
                   value
                       .trim()
                       .isEmpty) {
-                return 'Please enter a phone number.';
+                return 'කරුණාකර දුරකථන අංකයක් ඇතුළත් කරන්න.';
               }
 
               if (value
@@ -985,7 +986,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
                       )
                       .length <
                   9) {
-                return 'Please enter a valid phone number.';
+                return 'කරුණාකර වලංගු දුරකථන අංකයක් ඇතුළත් කරන්න.';
               }
 
               return null;
@@ -996,7 +997,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
 
           _EditableProfileRow(
             label:
-                'Address / District',
+                'ලිපිනය / දිස්ත්‍රික්කය',
 
             controller:
                 _addressController,
@@ -1020,7 +1021,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
                   value
                       .trim()
                       .isEmpty) {
-                return 'Please enter the address.';
+                return 'කරුණාකර ලිපිනය ඇතුළත් කරන්න.';
               }
 
               return null;
@@ -1088,11 +1089,11 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
 
             child:
                 const Text(
-              'Cancel',
+              'අවලංගු කරන්න',
 
               style:
                   TextStyle(
-                fontSize: 11,
+                fontSize: 10,
 
                 fontWeight:
                     FontWeight
@@ -1173,12 +1174,12 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
                     ),
                   )
                 : const Text(
-                    'Save Changes',
+                    'වෙනස්කම් සුරකින්න',
 
                     style:
                         TextStyle(
                       fontSize:
-                          11,
+                          10,
 
                       fontWeight:
                           FontWeight
@@ -1223,7 +1224,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
 
           title:
               const Text(
-            'Discard changes?',
+            'වෙනස්කම් ඉවතලන්නද?',
 
             style:
                 TextStyle(
@@ -1240,7 +1241,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
 
           content:
               const Text(
-            'Your unsaved changes will be lost.',
+            'ඔබ සුරැකීමට පෙර කළ වෙනස්කම් නැතිවී යනු ඇත.',
 
             style:
                 TextStyle(
@@ -1269,7 +1270,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
 
               child:
                   const Text(
-                'Keep Editing',
+                'සංස්කරණය කරගෙන යන්න',
 
                 style:
                     TextStyle(
@@ -1300,7 +1301,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
 
               child:
                   const Text(
-                'Discard',
+                'ඉවතලන්න',
 
                 style:
                     TextStyle(
@@ -1354,7 +1355,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
 
           title:
               const Text(
-            'Discard changes?',
+            'වෙනස්කම් ඉවතලන්නද?',
 
             style:
                 TextStyle(
@@ -1371,7 +1372,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
 
           content:
               const Text(
-            'Your unsaved changes will be lost.',
+            'ඔබ සුරැකීමට පෙර කළ වෙනස්කම් නැතිවී යනු ඇත.',
 
             style:
                 TextStyle(
@@ -1400,7 +1401,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
 
               child:
                   const Text(
-                'Keep Editing',
+                'සංස්කරණය කරගෙන යන්න',
 
                 style:
                     TextStyle(
@@ -1431,7 +1432,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
 
               child:
                   const Text(
-                'Discard',
+                'ඉවතලන්න',
 
                 style:
                     TextStyle(

@@ -3,38 +3,41 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../../core/services/auth_service.dart';
+import '../../../core/services/language_service.dart';
 import 'farmer_login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
   @override
-  State<RegisterScreen> createState() =>
-      _RegisterScreenState();
+  State<RegisterScreen> createState() => _RegisterScreenState();
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
 
-  final fullNameController =
-      TextEditingController();
-
-  final nicController =
-      TextEditingController();
-
-  final phoneController =
-      TextEditingController();
-
-  final passwordController =
-      TextEditingController();
-
-  final confirmPasswordController =
-      TextEditingController();
+  final fullNameController = TextEditingController();
+  final nicController = TextEditingController();
+  final phoneController = TextEditingController();
+  final passwordController = TextEditingController();
+  final confirmPasswordController = TextEditingController();
 
   bool hidePassword = true;
   bool hideConfirmPassword = true;
   bool isLoading = false;
   bool agreedToTerms = true;
+
+  // =========================================================
+  // LANGUAGE SERVICE
+  // =========================================================
+
+  LanguageService get languageService => LanguageService.instance;
+
+  bool get isSinhala => languageService.isSinhala;
+
+  // =========================================================
+  // DISPOSE
+  // =========================================================
 
   @override
   void dispose() {
@@ -54,9 +57,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Future<void> _handleRegister() async {
     if (!agreedToTerms) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Please agree to the Terms & Conditions',
+            isSinhala
+                ? 'කරුණාකර නියමයන් සහ කොන්දේසි සඳහා එකඟ වන්න'
+                : 'Please agree to the Terms and Conditions',
           ),
         ),
       );
@@ -70,14 +75,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     try {
       final result = await AuthService.register(
-        fullName:
-            fullNameController.text.trim(),
-        nicNumber:
-            nicController.text.trim(),
-        phoneNumber:
-            phoneController.text.trim(),
-        password:
-            passwordController.text.trim(),
+        fullName: fullNameController.text.trim(),
+        nicNumber: nicController.text.trim(),
+        phoneNumber: phoneController.text.trim(),
+        password: passwordController.text.trim(),
         district: null,
       );
 
@@ -101,17 +102,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
          * the farmer can login.
          */
 
-        ScaffoldMessenger.of(context)
-            .showSnackBar(
+        ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
               result['message'] ??
-                  'Registration submitted successfully. Please wait for administrator approval.',
+                  (isSinhala
+                      ? 'ලියාපදිංචිය සාර්ථකව ඉදිරිපත් කරන ලදී. පරිපාලක අනුමැතිය ලැබෙන තෙක් රැඳී සිටින්න.'
+                      : 'Registration submitted successfully. Please wait for administrator approval before logging in.'),
             ),
-            backgroundColor:
-                const Color(0xff0B6B2D),
-            duration:
-                const Duration(seconds: 3),
+            backgroundColor: const Color(0xff0B6B2D),
+            duration: const Duration(seconds: 3),
           ),
         );
 
@@ -130,17 +130,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (context) =>
-                const FarmerLoginScreen(),
+            builder: (context) => const FarmerLoginScreen(),
           ),
         );
       } else {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(
+        ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
               result['message'] ??
-                  'Registration failed',
+                  (isSinhala
+                      ? 'ලියාපදිංචිය අසාර්ථකයි'
+                      : 'Registration failed'),
             ),
           ),
         );
@@ -152,11 +152,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
         isLoading = false;
       });
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(
-        const SnackBar(
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
           content: Text(
-            'Something went wrong. Please try again.',
+            isSinhala
+                ? 'යම් දෝෂයක් සිදුවී ඇත. කරුණාකර නැවත උත්සාහ කරන්න.'
+                : 'Something went wrong. Please try again.',
           ),
         ),
       );
@@ -169,11 +170,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   String? _validateRequired(
     String? value,
-    String fieldName,
+    String sinhalaFieldName,
+    String englishFieldName,
   ) {
-    if (value == null ||
-        value.trim().isEmpty) {
-      return '$fieldName is required';
+    if (value == null || value.trim().isEmpty) {
+      return isSinhala
+          ? '$sinhalaFieldName අනිවාර්ය වේ'
+          : '$englishFieldName is required';
     }
 
     return null;
@@ -184,18 +187,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
   // =========================================================
 
   String? _validatePhone(String? value) {
-    final requiredCheck =
-        _validateRequired(
+    final requiredCheck = _validateRequired(
       value,
-      'Phone Number',
+      'දුරකථන අංකය',
+      'Phone number',
     );
 
     if (requiredCheck != null) {
       return requiredCheck;
     }
 
-    final cleanPhone =
-        value!.replaceAll(
+    final cleanPhone = value!.replaceAll(
       RegExp(r'\s+'),
       '',
     );
@@ -203,7 +205,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!RegExp(
       r'^(?:\+94|94|0)?7[0-9]{8}$',
     ).hasMatch(cleanPhone)) {
-      return 'Enter a valid Sri Lankan phone number';
+      return isSinhala
+          ? 'වලංගු ශ්‍රී ලංකා දුරකථන අංකයක් ඇතුළත් කරන්න'
+          : 'Please enter a valid Sri Lankan phone number';
     }
 
     return null;
@@ -214,18 +218,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
   // =========================================================
 
   String? _validateNic(String? value) {
-    final requiredCheck =
-        _validateRequired(
+    final requiredCheck = _validateRequired(
       value,
-      'NIC Number',
+      'ජාතික හැඳුනුම්පත් අංකය',
+      'NIC number',
     );
 
     if (requiredCheck != null) {
       return requiredCheck;
     }
 
-    final cleanNic =
-        value!.trim().toUpperCase();
+    final cleanNic = value!.trim().toUpperCase();
 
     final oldNic = RegExp(
       r'^[0-9]{9}[VX]$',
@@ -236,8 +239,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
     ).hasMatch(cleanNic);
 
     if (!oldNic && !newNic) {
-      return 'Enter a valid Sri Lankan NIC '
-          '(e.g., 199012345678 or 901234567V)';
+      return isSinhala
+          ? 'වලංගු ශ්‍රී ලංකා ජාතික හැඳුනුම්පත් අංකයක් ඇතුළත් කරන්න '
+              '(උදා: 199012345678 හෝ 901234567V)'
+          : 'Please enter a valid Sri Lankan NIC number '
+              '(e.g. 199012345678 or 901234567V)';
     }
 
     return null;
@@ -250,9 +256,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   String? _validatePassword(
     String? value,
   ) {
-    final requiredCheck =
-        _validateRequired(
+    final requiredCheck = _validateRequired(
       value,
+      'මුරපදය',
       'Password',
     );
 
@@ -261,7 +267,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
 
     if (value!.length < 6) {
-      return 'Minimum 6 characters required';
+      return isSinhala
+          ? 'අවම වශයෙන් අක්ෂර 6ක් අවශ්‍ය වේ'
+          : 'Password must be at least 6 characters';
     }
 
     return null;
@@ -274,19 +282,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
   String? _validateConfirmPassword(
     String? value,
   ) {
-    final requiredCheck =
-        _validateRequired(
+    final requiredCheck = _validateRequired(
       value,
-      'Confirm Password',
+      'මුරපදය තහවුරු කරන්න',
+      'Confirm password',
     );
 
     if (requiredCheck != null) {
       return requiredCheck;
     }
 
-    if (value !=
-        passwordController.text) {
-      return 'Passwords do not match';
+    if (value != passwordController.text) {
+      return isSinhala
+          ? 'මුරපද දෙක සමාන නොවේ'
+          : 'Passwords do not match';
     }
 
     return null;
@@ -305,22 +314,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
       filled: true,
       fillColor: Colors.white,
       hintText: hint,
-
       hintStyle: const TextStyle(
         color: Colors.grey,
         fontSize: 14,
       ),
-
       prefixIcon: Icon(
         icon,
         color: Colors.black54,
       ),
-
       suffixIcon: suffix,
-
       border: OutlineInputBorder(
-        borderRadius:
-            BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(15),
         borderSide: BorderSide.none,
       ),
     );
@@ -332,8 +336,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final size =
-        MediaQuery.of(context).size;
+    final size = MediaQuery.of(context).size;
+
+    final bool sinhala = isSinhala;
 
     return Scaffold(
       body: Stack(
@@ -345,7 +350,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
           SizedBox(
             height: size.height,
             width: size.width,
-
             child: Image.asset(
               'assets/images/login.png',
               fit: BoxFit.cover,
@@ -357,96 +361,45 @@ class _RegisterScreenState extends State<RegisterScreen> {
           // =================================================
 
           Container(
-            color:
-                Colors.black.withOpacity(.35),
+            color: Colors.black.withOpacity(.35),
           ),
 
           SafeArea(
             child: SingleChildScrollView(
-              physics:
-                  const BouncingScrollPhysics(),
-
+              physics: const BouncingScrollPhysics(),
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(
+                padding: const EdgeInsets.symmetric(
                   horizontal: 20,
                   vertical: 18,
                 ),
-
                 child: Form(
                   key: _formKey,
-
                   child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment.start,
-
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // =====================================
                       // TOP BAR
                       // =====================================
 
                       Row(
-                        mainAxisAlignment:
-                            MainAxisAlignment
-                                .spaceBetween,
-
                         children: [
                           InkWell(
-                            borderRadius:
-                                BorderRadius
-                                    .circular(50),
-
+                            borderRadius: BorderRadius.circular(50),
                             onTap: () {
-                              Navigator.pop(
-                                context,
-                              );
+                              Navigator.pop(context);
                             },
-
                             child: Container(
-                              padding:
-                                  const EdgeInsets
-                                      .all(8),
-
-                              decoration:
-                                  const BoxDecoration(
-                                color:
-                                    Colors.white24,
-                                shape:
-                                    BoxShape.circle,
+                              padding: const EdgeInsets.all(8),
+                              decoration: const BoxDecoration(
+                                color: Colors.white24,
+                                shape: BoxShape.circle,
                               ),
-
                               child: const Icon(
-                                Icons
-                                    .arrow_back_ios_new,
-                                color:
-                                    Colors.white,
+                                Icons.arrow_back_ios_new,
+                                color: Colors.white,
                                 size: 20,
                               ),
                             ),
-                          ),
-
-                          const Row(
-                            children: [
-                              Icon(
-                                Icons.language,
-                                color:
-                                    Colors.white,
-                                size: 18,
-                              ),
-
-                              SizedBox(width: 6),
-
-                              Text(
-                                'English',
-                                style: TextStyle(
-                                  color:
-                                      Colors.white,
-                                  fontSize: 15,
-                                  fontWeight:
-                                      FontWeight.w500,
-                                ),
-                              ),
-                            ],
                           ),
                         ],
                       ),
@@ -457,23 +410,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       // TITLE
                       // =====================================
 
-                      const Text(
-                        'Create Account',
-                        style: TextStyle(
+                      Text(
+                        sinhala
+                            ? 'ගිණුමක් සාදන්න'
+                            : 'Create Account',
+                        style: const TextStyle(
                           color: Colors.white,
                           fontSize: 34,
-                          fontWeight:
-                              FontWeight.bold,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
 
                       const SizedBox(height: 8),
 
-                      const Text(
-                        'Start your premium financial journey',
-                        style: TextStyle(
-                          color:
-                              Colors.white70,
+                      Text(
+                        sinhala
+                            ? 'ඔබගේ වටිනා මූල්‍ය ගමන ආරම්භ කරන්න'
+                            : 'Start your valuable financial journey',
+                        style: const TextStyle(
+                          color: Colors.white70,
                           fontSize: 16,
                         ),
                       ),
@@ -485,41 +440,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       // =====================================
 
                       ClipRRect(
-                        borderRadius:
-                            BorderRadius
-                                .circular(26),
-
+                        borderRadius: BorderRadius.circular(26),
                         child: BackdropFilter(
-                          filter:
-                              ImageFilter.blur(
+                          filter: ImageFilter.blur(
                             sigmaX: 18,
                             sigmaY: 18,
                           ),
-
                           child: Container(
-                            padding:
-                                const EdgeInsets
-                                    .all(24),
-
-                            decoration:
-                                BoxDecoration(
-                              color:
-                                  Colors.white
-                                      .withOpacity(
-                                .82,
-                              ),
-
-                              borderRadius:
-                                  BorderRadius
-                                      .circular(26),
-
-                              border:
-                                  Border.all(
-                                color:
-                                    Colors.white54,
+                            padding: const EdgeInsets.all(24),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(.82),
+                              borderRadius: BorderRadius.circular(26),
+                              border: Border.all(
+                                color: Colors.white54,
                               ),
                             ),
-
                             child: Column(
                               children: [
                                 // ===========================
@@ -527,157 +462,106 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 // ===========================
 
                                 TextFormField(
-                                  controller:
-                                      fullNameController,
-
+                                  controller: fullNameController,
                                   textInputAction:
-                                      TextInputAction
-                                          .next,
-
-                                  decoration:
-                                      _fieldDecoration(
-                                    hint:
-                                        'Full Name',
-                                    icon: Icons
-                                        .person_outline,
+                                      TextInputAction.next,
+                                  decoration: _fieldDecoration(
+                                    hint: sinhala
+                                        ? 'සම්පූර්ණ නම'
+                                        : 'Full Name',
+                                    icon: Icons.person_outline,
                                   ),
-
-                                  validator:
-                                      (value) =>
-                                          _validateRequired(
+                                  validator: (value) =>
+                                      _validateRequired(
                                     value,
-                                    'Full Name',
+                                    'සම්පූර්ණ නම',
+                                    'Full name',
                                   ),
                                 ),
 
-                                const SizedBox(
-                                  height: 18,
-                                ),
+                                const SizedBox(height: 18),
 
                                 // ===========================
                                 // NIC
                                 // ===========================
 
                                 TextFormField(
-                                  controller:
-                                      nicController,
-
+                                  controller: nicController,
                                   textInputAction:
-                                      TextInputAction
-                                          .next,
-
+                                      TextInputAction.next,
                                   textCapitalization:
-                                      TextCapitalization
-                                          .characters,
-
-                                  decoration:
-                                      _fieldDecoration(
-                                    hint:
-                                        'NIC Number',
-                                    icon: Icons
-                                        .badge_outlined,
+                                      TextCapitalization.characters,
+                                  decoration: _fieldDecoration(
+                                    hint: sinhala
+                                        ? 'ජාතික හැඳුනුම්පත් අංකය'
+                                        : 'NIC Number',
+                                    icon: Icons.badge_outlined,
                                   ),
-
-                                  validator:
-                                      _validateNic,
+                                  validator: _validateNic,
                                 ),
 
-                                const SizedBox(
-                                  height: 18,
-                                ),
+                                const SizedBox(height: 18),
 
                                 // ===========================
                                 // PHONE
                                 // ===========================
 
                                 TextFormField(
-                                  controller:
-                                      phoneController,
-
+                                  controller: phoneController,
                                   keyboardType:
-                                      TextInputType
-                                          .phone,
-
+                                      TextInputType.phone,
                                   textInputAction:
-                                      TextInputAction
-                                          .next,
-
-                                  decoration:
-                                      _fieldDecoration(
-                                    hint:
-                                        'Phone Number',
-                                    icon: Icons
-                                        .person_outline,
-                                    suffix:
-                                        const Icon(
+                                      TextInputAction.next,
+                                  decoration: _fieldDecoration(
+                                    hint: sinhala
+                                        ? 'දුරකථන අංකය'
+                                        : 'Phone Number',
+                                    icon: Icons.person_outline,
+                                    suffix: const Icon(
                                       Icons.call,
-                                      color: Colors
-                                          .black54,
+                                      color: Colors.black54,
                                     ),
                                   ),
-
-                                  validator:
-                                      _validatePhone,
+                                  validator: _validatePhone,
                                 ),
 
-                                const SizedBox(
-                                  height: 18,
-                                ),
+                                const SizedBox(height: 18),
 
                                 // ===========================
                                 // PASSWORD
                                 // ===========================
 
                                 TextFormField(
-                                  controller:
-                                      passwordController,
-
-                                  obscureText:
-                                      hidePassword,
-
+                                  controller: passwordController,
+                                  obscureText: hidePassword,
                                   textInputAction:
-                                      TextInputAction
-                                          .next,
-
-                                  decoration:
-                                      _fieldDecoration(
-                                    hint:
-                                        'Password',
-
-                                    icon: Icons
-                                        .lock_outline,
-
-                                    suffix:
-                                        IconButton(
+                                      TextInputAction.next,
+                                  decoration: _fieldDecoration(
+                                    hint: sinhala
+                                        ? 'මුරපදය'
+                                        : 'Password',
+                                    icon: Icons.lock_outline,
+                                    suffix: IconButton(
                                       icon: Icon(
                                         hidePassword
                                             ? Icons
                                                 .visibility_off_outlined
                                             : Icons
                                                 .visibility_outlined,
-
-                                        color: Colors
-                                            .black54,
+                                        color: Colors.black54,
                                       ),
-
                                       onPressed: () {
-                                        setState(
-                                          () {
-                                            hidePassword =
-                                                !hidePassword;
-                                          },
-                                        );
+                                        setState(() {
+                                          hidePassword =
+                                              !hidePassword;
+                                        });
                                       },
                                     ),
                                   ),
-
-                                  validator:
-                                      _validatePassword,
+                                  validator: _validatePassword,
                                 ),
 
-                                const SizedBox(
-                                  height: 18,
-                                ),
+                                const SizedBox(height: 18),
 
                                 // ===========================
                                 // CONFIRM PASSWORD
@@ -686,53 +570,37 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 TextFormField(
                                   controller:
                                       confirmPasswordController,
-
                                   obscureText:
                                       hideConfirmPassword,
-
                                   textInputAction:
-                                      TextInputAction
-                                          .done,
-
-                                  decoration:
-                                      _fieldDecoration(
-                                    hint:
-                                        'Confirm Password',
-
-                                    icon: Icons
-                                        .lock_outline,
-
-                                    suffix:
-                                        IconButton(
+                                      TextInputAction.done,
+                                  decoration: _fieldDecoration(
+                                    hint: sinhala
+                                        ? 'මුරපදය තහවුරු කරන්න'
+                                        : 'Confirm Password',
+                                    icon: Icons.lock_outline,
+                                    suffix: IconButton(
                                       icon: Icon(
                                         hideConfirmPassword
                                             ? Icons
                                                 .visibility_off_outlined
                                             : Icons
                                                 .visibility_outlined,
-
-                                        color: Colors
-                                            .black54,
+                                        color: Colors.black54,
                                       ),
-
                                       onPressed: () {
-                                        setState(
-                                          () {
-                                            hideConfirmPassword =
-                                                !hideConfirmPassword;
-                                          },
-                                        );
+                                        setState(() {
+                                          hideConfirmPassword =
+                                              !hideConfirmPassword;
+                                        });
                                       },
                                     ),
                                   ),
-
                                   validator:
                                       _validateConfirmPassword,
                                 ),
 
-                                const SizedBox(
-                                  height: 14,
-                                ),
+                                const SizedBox(height: 14),
 
                                 // ===========================
                                 // TERMS
@@ -741,60 +609,44 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 Row(
                                   children: [
                                     Checkbox(
-                                      value:
-                                          agreedToTerms,
-
+                                      value: agreedToTerms,
                                       activeColor:
-                                          const Color(
-                                        0xff0B6B2D,
-                                      ),
-
-                                      onChanged:
-                                          (value) {
-                                        setState(
-                                          () {
-                                            agreedToTerms =
-                                                value ??
-                                                    false;
-                                          },
-                                        );
+                                          const Color(0xff0B6B2D),
+                                      onChanged: (value) {
+                                        setState(() {
+                                          agreedToTerms =
+                                              value ?? false;
+                                        });
                                       },
                                     ),
-
                                     Expanded(
-                                      child:
-                                          RichText(
-                                        text:
-                                            const TextSpan(
-                                          style:
-                                              TextStyle(
-                                            color: Colors
-                                                .black87,
-                                            fontSize:
-                                                13.5,
+                                      child: RichText(
+                                        text: TextSpan(
+                                          style: const TextStyle(
+                                            color: Colors.black87,
+                                            fontSize: 13.5,
                                           ),
-
                                           children: [
                                             TextSpan(
-                                              text:
-                                                  'I agree to the ',
+                                              text: sinhala
+                                                  ? 'මම '
+                                                  : 'I agree to the ',
                                             ),
-
                                             TextSpan(
-                                              text:
-                                                  'Terms & Conditions',
-
-                                              style:
-                                                  TextStyle(
+                                              text: sinhala
+                                                  ? 'නියමයන් සහ කොන්දේසි'
+                                                  : 'Terms and Conditions',
+                                              style: const TextStyle(
                                                 color:
-                                                    Color(
-                                                  0xff0B6B2D,
-                                                ),
-
+                                                    Color(0xff0B6B2D),
                                                 fontWeight:
-                                                    FontWeight
-                                                        .bold,
+                                                    FontWeight.bold,
                                               ),
+                                            ),
+                                            TextSpan(
+                                              text: sinhala
+                                                  ? ' සඳහා එකඟ වෙමි'
+                                                  : '',
                                             ),
                                           ],
                                         ),
@@ -803,87 +655,61 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   ],
                                 ),
 
-                                const SizedBox(
-                                  height: 10,
-                                ),
+                                const SizedBox(height: 10),
 
                                 // ===========================
                                 // REGISTER BUTTON
                                 // ===========================
 
                                 SizedBox(
-                                  width:
-                                      double.infinity,
+                                  width: double.infinity,
                                   height: 55,
-
-                                  child:
-                                      ElevatedButton(
-                                    onPressed:
-                                        isLoading
-                                            ? null
-                                            : () {
-                                                if (_formKey
-                                                    .currentState!
-                                                    .validate()) {
-                                                  _handleRegister();
-                                                }
-                                              },
-
+                                  child: ElevatedButton(
+                                    onPressed: isLoading
+                                        ? null
+                                        : () {
+                                            if (_formKey
+                                                .currentState!
+                                                .validate()) {
+                                              _handleRegister();
+                                            }
+                                          },
                                     style:
-                                        ElevatedButton
-                                            .styleFrom(
+                                        ElevatedButton.styleFrom(
                                       backgroundColor:
-                                          const Color(
-                                        0xff0B6B2D,
-                                      ),
-
+                                          const Color(0xff0B6B2D),
                                       elevation: 0,
-
                                       shape:
                                           RoundedRectangleBorder(
                                         borderRadius:
-                                            BorderRadius
-                                                .circular(
-                                          15,
-                                        ),
+                                            BorderRadius.circular(15),
                                       ),
                                     ),
-
                                     child: isLoading
                                         ? const SizedBox(
                                             height: 22,
                                             width: 22,
-
                                             child:
                                                 CircularProgressIndicator(
-                                              color: Colors
-                                                  .white,
-                                              strokeWidth:
-                                                  2.5,
+                                              color: Colors.white,
+                                              strokeWidth: 2.5,
                                             ),
                                           )
-                                        : const Text(
-                                            'Register',
-
-                                            style:
-                                                TextStyle(
-                                              fontSize:
-                                                  18,
-
+                                        : Text(
+                                            sinhala
+                                                ? 'ලියාපදිංචි වන්න'
+                                                : 'Register',
+                                            style: const TextStyle(
+                                              fontSize: 18,
                                               fontWeight:
-                                                  FontWeight
-                                                      .bold,
-
-                                              color: Colors
-                                                  .white,
+                                                  FontWeight.bold,
+                                              color: Colors.white,
                                             ),
                                           ),
                                   ),
                                 ),
 
-                                const SizedBox(
-                                  height: 4,
-                                ),
+                                const SizedBox(height: 4),
                               ],
                             ),
                           ),
@@ -898,79 +724,48 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                       Center(
                         child: RichText(
-                          textAlign:
-                              TextAlign.center,
-
+                          textAlign: TextAlign.center,
                           text: TextSpan(
-                            style:
-                                const TextStyle(
+                            style: const TextStyle(
                               fontSize: 15,
                             ),
-
                             children: [
-                              const TextSpan(
-                                text:
-                                    'Already have an account? ',
-
-                                style:
-                                    TextStyle(
-                                  color:
-                                      Colors.white,
-
-                                  fontWeight:
-                                      FontWeight
-                                          .w500,
+                              TextSpan(
+                                text: sinhala
+                                    ? 'දැනටමත් ගිණුමක් තිබේද? '
+                                    : 'Already have an account? ',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
-
                               WidgetSpan(
                                 alignment:
-                                    PlaceholderAlignment
-                                        .middle,
-
-                                child:
-                                    InkWell(
+                                    PlaceholderAlignment.middle,
+                                child: InkWell(
                                   onTap: () {
-                                    Navigator
-                                        .pushReplacement(
+                                    Navigator.pushReplacement(
                                       context,
-
                                       MaterialPageRoute(
-                                        builder:
-                                            (context) =>
-                                                const FarmerLoginScreen(),
+                                        builder: (context) =>
+                                            const FarmerLoginScreen(),
                                       ),
                                     );
                                   },
-
-                                  child:
-                                      const Padding(
-                                    padding:
-                                        EdgeInsets
-                                            .only(
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(
                                       left: 2,
                                     ),
-
                                     child: Text(
-                                      'Login',
-
-                                      style:
-                                          TextStyle(
-                                        color:
-                                            Color(
-                                          0xFF4CAF50,
-                                        ),
-
-                                        fontSize:
-                                            15,
-
-                                        fontWeight:
-                                            FontWeight
-                                                .bold,
-
+                                      sinhala
+                                          ? 'පිවිසෙන්න'
+                                          : 'Login',
+                                      style: const TextStyle(
+                                        color: Color(0xFF4CAF50),
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.bold,
                                         decoration:
-                                            TextDecoration
-                                                .underline,
+                                            TextDecoration.underline,
                                       ),
                                     ),
                                   ),

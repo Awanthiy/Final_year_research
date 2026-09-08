@@ -23,47 +23,47 @@ class _NotificationsScreenState
 
   final List<_NotificationItem> _notifications = const [
     _NotificationItem(
-      title: 'Payment Marked as Paid',
+      title: 'ගෙවීම සිදු කළ බව සටහන් කර ඇත',
       message:
-          'Your payment of LKR 5,250.00 has been marked as Paid.',
-      date: '15 May 2024',
-      time: '10:30 AM',
+          'ඔබගේ රු. 5,250.00 ක ගෙවීම සිදු කළ බව සටහන් කර ඇත.',
+      date: '2024 මැයි 15',
+      time: 'පෙ.ව. 10:30',
       type: NotificationType.payment,
       unread: true,
     ),
     _NotificationItem(
-      title: 'Collection Recorded',
+      title: 'එකතු කිරීම සටහන් කර ඇත',
       message:
-          'Your collection on 20 May 2024 has been recorded.',
-      date: '20 May 2024',
-      time: '09:15 AM',
+          '2024 මැයි 20 දින ඔබගේ තේ එකතු කිරීම සටහන් කර ඇත.',
+      date: '2024 මැයි 20',
+      time: 'පෙ.ව. 09:15',
       type: NotificationType.collection,
       unread: true,
     ),
     _NotificationItem(
-      title: 'Payment Scheduled',
+      title: 'ගෙවීම සැලසුම් කර ඇත',
       message:
-          'Payment for 01 May - 15 May 2024 is scheduled.',
-      date: '14 May 2024',
-      time: '04:00 PM',
+          '2024 මැයි 01 - මැයි 15 කාලසීමාව සඳහා ගෙවීම සැලසුම් කර ඇත.',
+      date: '2024 මැයි 14',
+      time: 'ප.ව. 04:00',
       type: NotificationType.schedule,
       unread: false,
     ),
     _NotificationItem(
-      title: 'Rate Update',
+      title: 'මිල ගණන් යාවත්කාලීන කිරීම',
       message:
-          'The rate has been updated to LKR 45.00 per kg.',
-      date: '10 May 2024',
-      time: '11:00 AM',
+          'කිලෝග්‍රෑමයකට රු. 45.00 ලෙස මිල ගණන් යාවත්කාලීන කර ඇත.',
+      date: '2024 මැයි 10',
+      time: 'පෙ.ව. 11:00',
       type: NotificationType.rate,
       unread: false,
     ),
     _NotificationItem(
-      title: 'New System Update',
+      title: 'නව පද්ධති යාවත්කාලීන කිරීමක්',
       message:
-          'A new update has been added to the system.',
-      date: '05 May 2024',
-      time: '09:00 AM',
+          'පද්ධතියට නව යාවත්කාලීන කිරීමක් එක් කර ඇත.',
+      date: '2024 මැයි 05',
+      time: 'පෙ.ව. 09:00',
       type: NotificationType.system,
       unread: false,
     ),
@@ -95,7 +95,7 @@ class _NotificationsScreenState
               child: _visibleNotifications.isEmpty
                   ? const Center(
                       child: Text(
-                        'No unread notifications',
+                        'නොකියවූ දැනුම්දීම් නොමැත',
                         style: TextStyle(
                           fontSize: 11,
                           color: Color(0xFF98A2B3),
@@ -159,7 +159,7 @@ class _NotificationsScreenState
 
           const Expanded(
             child: Text(
-              'Notifications',
+              'දැනුම්දීම්',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 15,
@@ -186,12 +186,12 @@ class _NotificationsScreenState
       child: Row(
         children: [
           _buildTab(
-            title: 'All',
+            title: 'සියල්ල',
             index: 0,
           ),
 
           _buildTab(
-            title: 'Unread',
+            title: 'නොකියවූ',
             index: 1,
           ),
         ],

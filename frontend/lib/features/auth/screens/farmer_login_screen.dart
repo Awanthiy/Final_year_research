@@ -5,6 +5,7 @@ import 'register_screen.dart';
 import '../../../core/widgets/main_nav_screen.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/services/storage_service.dart';
+import '../../../core/services/language_service.dart';
 
 class FarmerLoginScreen extends StatefulWidget {
   const FarmerLoginScreen({super.key});
@@ -34,9 +35,112 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
   final TextEditingController otpController =
       TextEditingController();
 
-  /* =========================================================
-     PASSWORD LOGIN
-  ========================================================= */
+  LanguageService get languageService =>
+      LanguageService.instance;
+
+  // ==========================================================
+  // LANGUAGE TEXT
+  // ==========================================================
+
+  String get welcomeTitle {
+    return languageService.isSinhala
+        ? 'නැවත සාදරයෙන් පිළිගනිමු!'
+        : 'Welcome Back!';
+  }
+
+  String get welcomeSubtitle {
+    return languageService.isSinhala
+        ? 'ඔබගේ ගිණුමට පිවිසීමට ඇතුළු වන්න'
+        : 'Login to continue to your account';
+  }
+
+  String get passwordTab {
+    return languageService.isSinhala
+        ? 'මුරපදය'
+        : 'Password';
+  }
+
+  String get otpTab {
+    return languageService.isSinhala
+        ? 'OTP පිවිසුම'
+        : 'OTP Login';
+  }
+
+  String get phoneHint {
+    return languageService.isSinhala
+        ? 'දුරකථන අංකය'
+        : 'Phone Number';
+  }
+
+  String get passwordHint {
+    return languageService.isSinhala
+        ? 'මුරපදය'
+        : 'Password';
+  }
+
+  String get rememberText {
+    return languageService.isSinhala
+        ? 'මාව මතක තබා ගන්න'
+        : 'Remember Me';
+  }
+
+  String get forgotPasswordText {
+    return languageService.isSinhala
+        ? 'මුරපදය අමතකද?'
+        : 'Forgot Password?';
+  }
+
+  String get loginText {
+    return languageService.isSinhala
+        ? 'පිවිසෙන්න'
+        : 'Login';
+  }
+
+  String get otpDescription {
+    return languageService.isSinhala
+        ? 'අපි ඔබගේ දුරකථන අංකයට ඉලක්කම් 6ක OTP එකක් එවන්නෙමු.'
+        : 'We will send a 6-digit OTP to your phone number.';
+  }
+
+  String get sendOtpText {
+    return languageService.isSinhala
+        ? 'OTP යවන්න'
+        : 'Send OTP';
+  }
+
+  String get otpHint {
+    return languageService.isSinhala
+        ? 'OTP ඇතුළත් කරන්න'
+        : 'Enter OTP';
+  }
+
+  String get resendOtpText {
+    return languageService.isSinhala
+        ? 'OTP නැවත යවන්න'
+        : 'Resend OTP';
+  }
+
+  String get verifyLoginText {
+    return languageService.isSinhala
+        ? 'තහවුරු කර පිවිසෙන්න'
+        : 'Verify & Login';
+  }
+
+  String get noAccountText {
+    return languageService.isSinhala
+        ? 'ගිණුමක් නැද්ද?'
+        : "Don't have an account?";
+  }
+
+  String get registerText {
+    return languageService.isSinhala
+        ? 'මෙහි ලියාපදිංචි වන්න'
+        : 'Register Here';
+  }
+
+  // ==========================================================
+  // PASSWORD LOGIN
+  // ==========================================================
 
   Future<void> _handleLogin() async {
     final phone = phoneController.text.trim();
@@ -44,9 +148,11 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
 
     if (phone.isEmpty || password.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Please enter phone number and password',
+            languageService.isSinhala
+                ? 'කරුණාකර දුරකථන අංකය සහ මුරපදය ඇතුළත් කරන්න'
+                : 'Please enter your phone number and password',
           ),
           backgroundColor: Colors.red,
         ),
@@ -85,7 +191,9 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
           SnackBar(
             content: Text(
               result['message']?.toString() ??
-                  'Login failed',
+                  (languageService.isSinhala
+                      ? 'පිවිසීම අසාර්ථකයි'
+                      : 'Login failed'),
             ),
             backgroundColor: Colors.red,
           ),
@@ -95,9 +203,11 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Unable to login. Please try again.',
+            languageService.isSinhala
+                ? 'පිවිසීමට නොහැක. කරුණාකර නැවත උත්සාහ කරන්න.'
+                : 'Unable to login. Please try again.',
           ),
           backgroundColor: Colors.red,
         ),
@@ -111,20 +221,22 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
     }
   }
 
-  /* =========================================================
-     SEND OTP
-
-     BACKEND WILL BE CONNECTED AFTERWARDS
-  ========================================================= */
+  // ==========================================================
+  // SEND OTP
+  //
+  // BACKEND WILL BE CONNECTED AFTERWARDS
+  // ==========================================================
 
   Future<void> _sendOtp() async {
     final phone = phoneController.text.trim();
 
     if (phone.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Please enter your phone number',
+            languageService.isSinhala
+                ? 'කරුණාකර ඔබගේ දුරකථන අංකය ඇතුළත් කරන්න'
+                : 'Please enter your phone number',
           ),
           backgroundColor: Colors.red,
         ),
@@ -162,20 +274,22 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Text(
-          'OTP sent successfully',
+          languageService.isSinhala
+              ? 'OTP එක සාර්ථකව යවන ලදී'
+              : 'OTP sent successfully',
         ),
-        backgroundColor: Color(0xff0B6B2D),
+        backgroundColor: const Color(0xff0B6B2D),
       ),
     );
   }
 
-  /* =========================================================
-     VERIFY OTP
-
-     BACKEND WILL BE CONNECTED AFTERWARDS
-  ========================================================= */
+  // ==========================================================
+  // VERIFY OTP
+  //
+  // BACKEND WILL BE CONNECTED AFTERWARDS
+  // ==========================================================
 
   Future<void> _handleOtpLogin() async {
     final phone = phoneController.text.trim();
@@ -183,9 +297,11 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
 
     if (phone.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Please enter your phone number',
+            languageService.isSinhala
+                ? 'කරුණාකර ඔබගේ දුරකථන අංකය ඇතුළත් කරන්න'
+                : 'Please enter your phone number',
           ),
           backgroundColor: Colors.red,
         ),
@@ -195,9 +311,11 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
 
     if (otp.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Please enter the OTP',
+            languageService.isSinhala
+                ? 'කරුණාකර OTP එක ඇතුළත් කරන්න'
+                : 'Please enter the OTP',
           ),
           backgroundColor: Colors.red,
         ),
@@ -207,9 +325,11 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
 
     if (otp.length != 6) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'OTP must be 6 digits',
+            languageService.isSinhala
+                ? 'OTP එකේ ඉලක්කම් 6ක් තිබිය යුතුය'
+                : 'OTP must contain 6 digits',
           ),
           backgroundColor: Colors.red,
         ),
@@ -260,18 +380,20 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Text(
-          'OTP verification will be connected to the backend.',
+          languageService.isSinhala
+              ? 'OTP තහවුරු කිරීම backend එකට සම්බන්ධ කරනු ඇත.'
+              : 'OTP verification will be connected to the backend.',
         ),
-        backgroundColor: Color(0xff0B6B2D),
+        backgroundColor: const Color(0xff0B6B2D),
       ),
     );
   }
 
-  /* =========================================================
-     SWITCH PASSWORD / OTP
-  ========================================================= */
+  // ==========================================================
+  // SWITCH PASSWORD / OTP
+  // ==========================================================
 
   void _switchLoginType(bool passwordLogin) {
     setState(() {
@@ -281,9 +403,9 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
     });
   }
 
-  /* =========================================================
-     DISPOSE
-  ========================================================= */
+  // ==========================================================
+  // DISPOSE
+  // ==========================================================
 
   @override
   void dispose() {
@@ -293,9 +415,9 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
     super.dispose();
   }
 
-  /* =========================================================
-     BUILD
-  ========================================================= */
+  // ==========================================================
+  // BUILD
+  // ==========================================================
 
   @override
   Widget build(BuildContext context) {
@@ -304,9 +426,9 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
     return Scaffold(
       body: Stack(
         children: [
-          /* ===================================================
-             BACKGROUND
-          =================================================== */
+          // ==========================================================
+          // BACKGROUND
+          // ==========================================================
 
           SizedBox(
             height: size.height,
@@ -317,17 +439,17 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
             ),
           ),
 
-          /* ===================================================
-             DARK OVERLAY
-          =================================================== */
+          // ==========================================================
+          // DARK OVERLAY
+          // ==========================================================
 
           Container(
             color: Colors.black.withOpacity(.35),
           ),
 
-          /* ===================================================
-             SAFE AREA
-          =================================================== */
+          // ==========================================================
+          // SAFE AREA
+          // ==========================================================
 
           SafeArea(
             child: SingleChildScrollView(
@@ -341,13 +463,11 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                   crossAxisAlignment:
                       CrossAxisAlignment.start,
                   children: [
-                    /* =========================================
-                       TOP BAR
-                    ========================================= */
+                    // ==========================================================
+                    // TOP BAR
+                    // ==========================================================
 
                     Row(
-                      mainAxisAlignment:
-                          MainAxisAlignment.spaceBetween,
                       children: [
                         InkWell(
                           borderRadius:
@@ -370,38 +490,18 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                             ),
                           ),
                         ),
-
-                        const Row(
-                          children: [
-                            Icon(
-                              Icons.language,
-                              color: Colors.white,
-                              size: 18,
-                            ),
-                            SizedBox(width: 6),
-                            Text(
-                              'English',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 15,
-                                fontWeight:
-                                    FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
                       ],
                     ),
 
-                    /* =========================================
-                       WELCOME
-                    ========================================= */
+                    // ==========================================================
+                    // WELCOME
+                    // ==========================================================
 
                     const SizedBox(height: 45),
 
-                    const Text(
-                      'Welcome Back!',
-                      style: TextStyle(
+                    Text(
+                      welcomeTitle,
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 34,
                         fontWeight: FontWeight.bold,
@@ -410,9 +510,9 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
 
                     const SizedBox(height: 8),
 
-                    const Text(
-                      'Login to continue to your account',
-                      style: TextStyle(
+                    Text(
+                      welcomeSubtitle,
+                      style: const TextStyle(
                         color: Colors.white70,
                         fontSize: 16,
                       ),
@@ -420,12 +520,9 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
 
                     const SizedBox(height: 32),
 
-                    /* =========================================
-                       PASSWORD / OTP TOGGLE
-
-                       IMPORTANT:
-                       THIS IS OUTSIDE THE GLASS CARD
-                    ========================================= */
+                    // ==========================================================
+                    // PASSWORD / OTP TOGGLE
+                    // ==========================================================
 
                     Container(
                       height: 60,
@@ -437,9 +534,9 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                       ),
                       child: Row(
                         children: [
-                          /* ===============================
-                             PASSWORD
-                          =============================== */
+                          // ======================================================
+                          // PASSWORD
+                          // ======================================================
 
                           Expanded(
                             child: GestureDetector(
@@ -465,7 +562,7 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                 alignment:
                                     Alignment.center,
                                 child: Text(
-                                  'Password',
+                                  passwordTab,
                                   style: TextStyle(
                                     color: isPasswordLogin
                                         ? Colors.white
@@ -479,9 +576,9 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                             ),
                           ),
 
-                          /* ===============================
-                             OTP LOGIN
-                          =============================== */
+                          // ======================================================
+                          // OTP LOGIN
+                          // ======================================================
 
                           Expanded(
                             child: GestureDetector(
@@ -507,7 +604,7 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                 alignment:
                                     Alignment.center,
                                 child: Text(
-                                  'OTP Login',
+                                  otpTab,
                                   style: TextStyle(
                                     color: !isPasswordLogin
                                         ? Colors.white
@@ -526,9 +623,9 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
 
                     const SizedBox(height: 28),
 
-                    /* =========================================
-                       LOGIN CARD
-                    ========================================= */
+                    // ==========================================================
+                    // LOGIN CARD
+                    // ==========================================================
 
                     ClipRRect(
                       borderRadius:
@@ -557,9 +654,9 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                           ),
                           child: Column(
                             children: [
-                              /* =================================
-                                 PHONE
-                              ================================= */
+                              // ==================================================
+                              // PHONE
+                              // ==================================================
 
                               TextFormField(
                                 controller:
@@ -570,8 +667,7 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                     InputDecoration(
                                   filled: true,
                                   fillColor: Colors.white,
-                                  hintText:
-                                      'Phone Number',
+                                  hintText: phoneHint,
                                   hintStyle:
                                       const TextStyle(
                                     color: Colors.grey,
@@ -604,9 +700,9 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
 
                               const SizedBox(height: 18),
 
-                              /* =================================
-                                 PASSWORD LOGIN
-                              ================================= */
+                              // ==================================================
+                              // PASSWORD LOGIN
+                              // ==================================================
 
                               if (isPasswordLogin) ...[
                                 TextFormField(
@@ -619,7 +715,8 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                     filled: true,
                                     fillColor:
                                         Colors.white,
-                                    hintText: 'Password',
+                                    hintText:
+                                        passwordHint,
                                     hintStyle:
                                         const TextStyle(
                                       color: Colors.grey,
@@ -664,9 +761,9 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
 
                                 const SizedBox(height: 14),
 
-                                /* =========================
-                                   REMEMBER / FORGOT
-                                ========================= */
+                                // ==================================================
+                                // REMEMBER / FORGOT
+                                // ==================================================
 
                                 Row(
                                   children: [
@@ -690,14 +787,13 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                       ),
                                     ),
 
-                                    const Text(
-                                      'Remember Me',
+                                    Text(
+                                      rememberText,
                                       style:
-                                          TextStyle(
+                                          const TextStyle(
                                         fontSize: 13,
                                         fontWeight:
-                                            FontWeight
-                                                .w500,
+                                            FontWeight.w500,
                                       ),
                                     ),
 
@@ -708,11 +804,10 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                         // TODO:
                                         // Forgot Password
                                       },
-                                      child:
-                                          const Text(
-                                        'Forgot Password?',
+                                      child: Text(
+                                        forgotPasswordText,
                                         style:
-                                            TextStyle(
+                                            const TextStyle(
                                           color:
                                               Color(
                                             0xff0B6B2D,
@@ -729,9 +824,9 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
 
                                 const SizedBox(height: 12),
 
-                                /* =========================
-                                   LOGIN BUTTON
-                                ========================= */
+                                // ==================================================
+                                // LOGIN BUTTON
+                                // ==================================================
 
                                 SizedBox(
                                   width:
@@ -770,16 +865,16 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                             width: 22,
                                             child:
                                                 CircularProgressIndicator(
-                                              color: Colors
-                                                  .white,
+                                              color:
+                                                  Colors.white,
                                               strokeWidth:
                                                   2.5,
                                             ),
                                           )
-                                        : const Text(
-                                            'Login',
+                                        : Text(
+                                            loginText,
                                             style:
-                                                TextStyle(
+                                                const TextStyle(
                                               fontSize:
                                                   18,
                                               fontWeight:
@@ -793,25 +888,26 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                 ),
                               ]
 
-                              /* =================================
-                                 OTP LOGIN
-                              ================================= */
+                              // ==================================================
+                              // OTP LOGIN
+                              // ==================================================
 
                               else ...[
-                                /* ===============================
-                                   OTP NOT SENT
-                                =============================== */
+                                // ==================================================
+                                // OTP NOT SENT
+                                // ==================================================
 
                                 if (!otpSent) ...[
                                   const SizedBox(height: 2),
 
-                                  const Align(
+                                  Align(
                                     alignment:
                                         Alignment
                                             .centerLeft,
                                     child: Text(
-                                      'We will send a 6-digit OTP to your phone number.',
-                                      style: TextStyle(
+                                      otpDescription,
+                                      style:
+                                          const TextStyle(
                                         color:
                                             Colors.black54,
                                         fontSize: 13,
@@ -820,7 +916,8 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                   ),
 
                                   const SizedBox(
-                                      height: 18),
+                                    height: 18,
+                                  ),
 
                                   SizedBox(
                                     width:
@@ -859,16 +956,16 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                               width: 22,
                                               child:
                                                   CircularProgressIndicator(
-                                                color: Colors
-                                                    .white,
+                                                color:
+                                                    Colors.white,
                                                 strokeWidth:
                                                     2.5,
                                               ),
                                             )
-                                          : const Text(
-                                              'Send OTP',
+                                          : Text(
+                                              sendOtpText,
                                               style:
-                                                  TextStyle(
+                                                  const TextStyle(
                                                 fontSize:
                                                     18,
                                                 fontWeight:
@@ -882,9 +979,9 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                   ),
                                 ]
 
-                                /* ===============================
-                                   OTP SENT
-                                =============================== */
+                                // ==================================================
+                                // OTP SENT
+                                // ==================================================
 
                                 else ...[
                                   TextFormField(
@@ -910,7 +1007,7 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                       fillColor:
                                           Colors.white,
                                       hintText:
-                                          'Enter OTP',
+                                          otpHint,
                                       hintStyle:
                                           const TextStyle(
                                         color:
@@ -940,11 +1037,12 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                   ),
 
                                   const SizedBox(
-                                      height: 8),
+                                    height: 8,
+                                  ),
 
-                                  /* =========================
-                                     RESEND OTP
-                                  ========================= */
+                                  // ==================================================
+                                  // RESEND OTP
+                                  // ==================================================
 
                                   Align(
                                     alignment:
@@ -962,11 +1060,10 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                             EdgeInsets
                                                 .zero,
                                       ),
-                                      child:
-                                          const Text(
-                                        'Resend OTP',
+                                      child: Text(
+                                        resendOtpText,
                                         style:
-                                            TextStyle(
+                                            const TextStyle(
                                           color:
                                               Color(
                                             0xff0B6B2D,
@@ -981,11 +1078,12 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                   ),
 
                                   const SizedBox(
-                                      height: 8),
+                                    height: 8,
+                                  ),
 
-                                  /* =========================
-                                     VERIFY & LOGIN
-                                  ========================= */
+                                  // ==================================================
+                                  // VERIFY & LOGIN
+                                  // ==================================================
 
                                   SizedBox(
                                     width:
@@ -1024,16 +1122,16 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                               width: 22,
                                               child:
                                                   CircularProgressIndicator(
-                                                color: Colors
-                                                    .white,
+                                                color:
+                                                    Colors.white,
                                                 strokeWidth:
                                                     2.5,
                                               ),
                                             )
-                                          : const Text(
-                                              'Verify & Login',
+                                          : Text(
+                                              verifyLoginText,
                                               style:
-                                                  TextStyle(
+                                                  const TextStyle(
                                                 fontSize:
                                                     18,
                                                 fontWeight:
@@ -1053,9 +1151,9 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                       ),
                     ),
 
-                    /* =========================================
-                       REGISTER
-                    ========================================= */
+                    // ==========================================================
+                    // REGISTER
+                    // ==========================================================
 
                     const SizedBox(height: 20),
 
@@ -1067,15 +1165,16 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                             fontSize: 15,
                           ),
                           children: [
-                            const TextSpan(
+                            TextSpan(
                               text:
-                                  "Don't have an account? ",
-                              style: TextStyle(
+                                  '$noAccountText ',
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontWeight:
                                     FontWeight.w500,
                               ),
                             ),
+
                             WidgetSpan(
                               alignment:
                                   PlaceholderAlignment
@@ -1091,14 +1190,16 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                     ),
                                   );
                                 },
-                                child: const Padding(
+                                child: Padding(
                                   padding:
-                                      EdgeInsets.only(
+                                      const EdgeInsets
+                                          .only(
                                     left: 2,
                                   ),
                                   child: Text(
-                                    'Register Here',
-                                    style: TextStyle(
+                                    registerText,
+                                    style:
+                                        const TextStyle(
                                       color:
                                           Color(0xFF4CAF50),
                                       fontSize: 15,
