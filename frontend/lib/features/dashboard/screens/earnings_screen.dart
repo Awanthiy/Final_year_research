@@ -434,17 +434,23 @@ class _EarningsScreenState extends State<EarningsScreen> {
     return Scaffold(
       backgroundColor: pageBg,
 
+      // ========================================================
+      // PASSBOOK STYLE HEADER
+      // ========================================================
+
       appBar: AppBar(
         backgroundColor: primaryGreen,
         elevation: 0,
         centerTitle: true,
         automaticallyImplyLeading: false,
 
+        toolbarHeight: 54,
+
         title: const Text(
           'Earnings',
           style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
             color: Colors.white,
           ),
         ),
@@ -454,6 +460,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
           ? const Center(
               child: CircularProgressIndicator(
                 color: primaryGreen,
+                strokeWidth: 2.5,
               ),
             )
           : _error != null
@@ -461,31 +468,30 @@ class _EarningsScreenState extends State<EarningsScreen> {
               : RefreshIndicator(
                   color: primaryGreen,
                   onRefresh: _load,
-
                   child: ListView(
                     physics:
-                        const AlwaysScrollableScrollPhysics(),
-
+                        const AlwaysScrollableScrollPhysics(
+                      parent: BouncingScrollPhysics(),
+                    ),
                     padding:
                         const EdgeInsets.fromLTRB(
-                      14,
-                      14,
-                      14,
-                      28,
+                      12,
+                      10,
+                      12,
+                      20,
                     ),
-
                     children: [
                       _buildMainEarningsCard(),
 
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 12),
 
                       _buildMonthlyChart(),
 
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 16),
 
                       _buildOverview(),
 
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 16),
 
                       _buildRecentTitle(),
 
@@ -493,7 +499,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
 
                       _buildRecentCollections(),
 
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 12),
 
                       _buildHistoryButton(),
 
@@ -533,87 +539,58 @@ class _EarningsScreenState extends State<EarningsScreen> {
     ]);
 
     return Container(
-      padding:
-          const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(15),
 
-      decoration:
-          BoxDecoration(
+      decoration: BoxDecoration(
         color: lightGreen,
-
-        borderRadius:
-            BorderRadius.circular(16),
-
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: softGreen,
         ),
-
-        boxShadow: [
-          BoxShadow(
-            color:
-                primaryGreen.withOpacity(.06),
-            blurRadius: 12,
-            offset:
-                const Offset(0, 5),
-          ),
-        ],
       ),
 
       child: Column(
         crossAxisAlignment:
             CrossAxisAlignment.start,
-
         children: [
           Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
-
-                decoration:
-                    BoxDecoration(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
                   color: Colors.white,
-
                   borderRadius:
-                      BorderRadius.circular(11),
+                      BorderRadius.circular(9),
                 ),
-
                 child: const Icon(
-                  Icons
-                      .account_balance_wallet_outlined,
+                  Icons.account_balance_wallet_outlined,
                   color: primaryGreen,
-                  size: 21,
+                  size: 20,
                 ),
               ),
 
-              const SizedBox(width: 11),
+              const SizedBox(width: 10),
 
               const Expanded(
                 child: Column(
                   crossAxisAlignment:
                       CrossAxisAlignment.start,
-
                   children: [
                     Text(
                       'This Month Earnings',
-
                       style: TextStyle(
                         fontSize: 11,
-                        fontWeight:
-                            FontWeight.w700,
-                        color:
-                            Color(0xFF5F7065),
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF5F7065),
                       ),
                     ),
-
                     SizedBox(height: 3),
-
                     Text(
                       'Your earnings for this month',
-
                       style: TextStyle(
                         fontSize: 8.5,
-                        color:
-                            Color(0xFF7A887F),
+                        color: Color(0xFF7A887F),
                       ),
                     ),
                   ],
@@ -621,72 +598,58 @@ class _EarningsScreenState extends State<EarningsScreen> {
               ),
 
               Container(
-                width: 32,
-                height: 32,
-
-                decoration:
-                    BoxDecoration(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
                   color:
                       Colors.white.withOpacity(.72),
-                  shape:
-                      BoxShape.circle,
+                  shape: BoxShape.circle,
                 ),
-
                 child: const Icon(
                   Icons.trending_up_rounded,
                   color: primaryGreen,
-                  size: 18,
+                  size: 17,
                 ),
               ),
             ],
           ),
 
-          const SizedBox(height: 14),
+          const SizedBox(height: 13),
 
           Text(
             _money(_thisMonthEarnings),
-
             style: const TextStyle(
-              fontSize: 25,
-              fontWeight:
-                  FontWeight.w900,
-              color:
-                  Color(0xFF124B2A),
+              fontSize: 23,
+              fontWeight: FontWeight.w900,
+              color: Color(0xFF124B2A),
             ),
           ),
 
-          const SizedBox(height: 5),
+          const SizedBox(height: 4),
 
           Text(
             _currentMonthLabel(),
-
             style: const TextStyle(
               fontSize: 8.5,
-              color:
-                  Color(0xFF718077),
+              color: Color(0xFF718077),
             ),
           ),
 
-          const SizedBox(height: 17),
+          const SizedBox(height: 14),
 
           Container(
             height: 1,
-            color:
-                Color(0xFFD5E4D9),
+            color: const Color(0xFFD5E4D9),
           ),
 
-          const SizedBox(height: 13),
+          const SizedBox(height: 12),
 
           Row(
             children: [
               Expanded(
                 child: _MainStat(
-                  icon:
-                      Icons.scale_outlined,
-
-                  label:
-                      'Tea Leaves',
-
+                  icon: Icons.scale_outlined,
+                  label: 'Tea Leaves',
                   value:
                       '${_number(weight).toStringAsFixed(1)} kg',
                 ),
@@ -694,21 +657,16 @@ class _EarningsScreenState extends State<EarningsScreen> {
 
               Container(
                 width: 1,
-                height: 32,
-                color:
-                    Color(0xFFD1E2D6),
+                height: 30,
+                color: const Color(0xFFD1E2D6),
               ),
 
               Expanded(
                 child: _MainStat(
                   icon:
                       Icons.calendar_today_outlined,
-
-                  label:
-                      'Collection Days',
-
-                  value:
-                      '${days ?? 0}',
+                  label: 'Collection Days',
+                  value: '${days ?? 0}',
                 ),
               ),
             ],
@@ -756,10 +714,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
         _monthly.fold<double>(
       0,
       (value, item) =>
-          math.max(
-        value,
-        item.amount,
-      ),
+          math.max(value, item.amount),
     );
 
     final total =
@@ -773,32 +728,24 @@ class _EarningsScreenState extends State<EarningsScreen> {
         total / _monthly.length;
 
     return Container(
-      padding:
-          const EdgeInsets.fromLTRB(
-        15,
-        15,
-        15,
+      padding: const EdgeInsets.fromLTRB(
         13,
+        13,
+        13,
+        12,
       ),
 
-      decoration:
-          BoxDecoration(
+      decoration: BoxDecoration(
         color: Colors.white,
-
-        borderRadius:
-            BorderRadius.circular(14),
-
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: border,
         ),
-
         boxShadow: [
           BoxShadow(
-            color:
-                Colors.black.withOpacity(.025),
-            blurRadius: 7,
-            offset:
-                const Offset(0, 3),
+            color: Colors.black.withOpacity(.025),
+            blurRadius: 5,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -806,7 +753,6 @@ class _EarningsScreenState extends State<EarningsScreen> {
       child: Column(
         crossAxisAlignment:
             CrossAxisAlignment.start,
-
         children: [
           Row(
             children: [
@@ -814,24 +760,20 @@ class _EarningsScreenState extends State<EarningsScreen> {
                 child: Column(
                   crossAxisAlignment:
                       CrossAxisAlignment.start,
-
                   children: [
                     Text(
                       'Monthly Earnings',
                       style: TextStyle(
-                        fontSize: 13,
-                        fontWeight:
-                            FontWeight.w800,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
                         color: textDark,
                       ),
                     ),
-
                     SizedBox(height: 3),
-
                     Text(
                       'Your earnings over recent months',
                       style: TextStyle(
-                        fontSize: 9,
+                        fontSize: 8.5,
                         color: textGrey,
                       ),
                     ),
@@ -842,36 +784,28 @@ class _EarningsScreenState extends State<EarningsScreen> {
               Container(
                 padding:
                     const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 5,
+                  horizontal: 7,
+                  vertical: 4,
                 ),
-
-                decoration:
-                    BoxDecoration(
+                decoration: BoxDecoration(
                   color: lightGreen,
-
                   borderRadius:
-                      BorderRadius.circular(7),
+                      BorderRadius.circular(6),
                 ),
-
                 child: const Row(
                   children: [
                     Icon(
                       Icons.bar_chart_rounded,
-                      size: 13,
+                      size: 12,
                       color: primaryGreen,
                     ),
-
-                    SizedBox(width: 4),
-
+                    SizedBox(width: 3),
                     Text(
                       'Trend',
                       style: TextStyle(
-                        fontSize: 8,
-                        fontWeight:
-                            FontWeight.w700,
-                        color:
-                            primaryGreen,
+                        fontSize: 7.5,
+                        fontWeight: FontWeight.w700,
+                        color: primaryGreen,
                       ),
                     ),
                   ],
@@ -880,12 +814,11 @@ class _EarningsScreenState extends State<EarningsScreen> {
             ],
           ),
 
-          const SizedBox(height: 13),
+          const SizedBox(height: 11),
 
           SizedBox(
-            height: 190,
+            height: 180,
             width: double.infinity,
-
             child: CustomPaint(
               painter:
                   _EarningsBarChartPainter(
@@ -894,28 +827,23 @@ class _EarningsScreenState extends State<EarningsScreen> {
             ),
           ),
 
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
 
           Row(
             children: [
               const Icon(
                 Icons.arrow_upward_rounded,
-                size: 13,
-
-                // SAME LIGHT GREEN FAMILY
+                size: 12,
                 color: Color(0xFF72B889),
               ),
 
-              const SizedBox(width: 4),
+              const SizedBox(width: 3),
 
               Text(
                 'Highest: ${_money(highest)}',
-
-                style:
-                    const TextStyle(
-                  fontSize: 9,
-                  fontWeight:
-                      FontWeight.w700,
+                style: const TextStyle(
+                  fontSize: 8.5,
+                  fontWeight: FontWeight.w700,
                   color: textDark,
                 ),
               ),
@@ -924,24 +852,20 @@ class _EarningsScreenState extends State<EarningsScreen> {
 
               Text(
                 '${_monthly.length} months',
-
-                style:
-                    const TextStyle(
-                  fontSize: 9,
+                style: const TextStyle(
+                  fontSize: 8.5,
                   color: textGrey,
                 ),
               ),
             ],
           ),
 
-          const SizedBox(height: 7),
+          const SizedBox(height: 6),
 
           Text(
             'Average: ${_money(average)} / month',
-
-            style:
-                const TextStyle(
-              fontSize: 8.5,
+            style: const TextStyle(
+              fontSize: 8,
               color: textGrey,
             ),
           ),
@@ -956,41 +880,28 @@ class _EarningsScreenState extends State<EarningsScreen> {
 
   Widget _buildEmptyChart() {
     return Container(
-      height: 145,
-
-      alignment:
-          Alignment.center,
-
-      decoration:
-          BoxDecoration(
+      height: 135,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
         color: Colors.white,
-
-        borderRadius:
-            BorderRadius.circular(14),
-
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: border,
         ),
       ),
-
       child: const Column(
-        mainAxisSize:
-            MainAxisSize.min,
-
+        mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
             Icons.bar_chart_rounded,
-            size: 30,
-            color:
-                Color(0xFFB4BCB7),
+            size: 29,
+            color: Color(0xFFB4BCB7),
           ),
-
-          SizedBox(height: 7),
-
+          SizedBox(height: 6),
           Text(
             'Monthly earnings will appear here',
             style: TextStyle(
-              fontSize: 10,
+              fontSize: 9.5,
               color: textGrey,
             ),
           ),
@@ -1022,45 +933,35 @@ class _EarningsScreenState extends State<EarningsScreen> {
     return Column(
       crossAxisAlignment:
           CrossAxisAlignment.start,
-
       children: [
         const Text(
           'Earnings Overview',
           style: TextStyle(
-            fontSize: 13,
-            fontWeight:
-                FontWeight.w800,
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
             color: textDark,
           ),
         ),
 
-        const SizedBox(height: 9),
+        const SizedBox(height: 8),
 
         Row(
           children: [
             Expanded(
               child: _OverviewCard(
-                icon:
-                    Icons.scale_outlined,
-
-                title:
-                    'Tea Leaves',
-
+                icon: Icons.scale_outlined,
+                title: 'Tea Leaves',
                 value:
                     '${_number(weight).toStringAsFixed(1)} kg',
               ),
             ),
 
-            const SizedBox(width: 9),
+            const SizedBox(width: 8),
 
             Expanded(
               child: _OverviewCard(
-                icon:
-                    Icons.sell_outlined,
-
-                title:
-                    'Average Rate',
-
+                icon: Icons.sell_outlined,
+                title: 'Average Rate',
                 value:
                     '${_money(rate)} / kg',
               ),
@@ -1082,9 +983,8 @@ class _EarningsScreenState extends State<EarningsScreen> {
           child: Text(
             'Recent Earnings',
             style: TextStyle(
-              fontSize: 13,
-              fontWeight:
-                  FontWeight.w800,
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
               color: textDark,
             ),
           ),
@@ -1093,7 +993,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
         Text(
           'Latest collections',
           style: TextStyle(
-            fontSize: 9,
+            fontSize: 8.5,
             color: textGrey,
           ),
         ),
@@ -1108,26 +1008,20 @@ class _EarningsScreenState extends State<EarningsScreen> {
   Widget _buildRecentCollections() {
     if (_collections.isEmpty) {
       return Container(
-        padding:
-            const EdgeInsets.all(22),
-
-        decoration:
-            BoxDecoration(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
           color: Colors.white,
-
           borderRadius:
-              BorderRadius.circular(12),
-
+              BorderRadius.circular(10),
           border: Border.all(
             color: border,
           ),
         ),
-
         child: const Center(
           child: Text(
             'No earnings records found.',
             style: TextStyle(
-              fontSize: 10,
+              fontSize: 9.5,
               color: textGrey,
             ),
           ),
@@ -1136,10 +1030,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
     }
 
     final count =
-        math.min(
-      3,
-      _collections.length,
-    );
+        math.min(3, _collections.length);
 
     return Column(
       children:
@@ -1154,21 +1045,16 @@ class _EarningsScreenState extends State<EarningsScreen> {
           }
 
           final collection =
-              Map<String, dynamic>.from(
-            raw,
-          );
+              Map<String, dynamic>.from(raw);
 
           return Padding(
             padding:
                 const EdgeInsets.only(
               bottom: 8,
             ),
-
             child:
                 _RecentEarningCard(
-              collection:
-                  collection,
-
+              collection: collection,
               onTap: () {
                 Navigator.push(
                   context,
@@ -1195,8 +1081,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
   Widget _buildHistoryButton() {
     return SizedBox(
       width: double.infinity,
-      height: 45,
-
+      height: 43,
       child: OutlinedButton(
         onPressed: () {
           Navigator.push(
@@ -1204,38 +1089,28 @@ class _EarningsScreenState extends State<EarningsScreen> {
             MaterialPageRoute(
               builder: (_) =>
                   EarningsHistoryScreen(
-                collections:
-                    _collections,
+                collections: _collections,
               ),
             ),
           );
         },
-
-        style:
-            OutlinedButton.styleFrom(
-          foregroundColor:
-              primaryGreen,
-
-          side:
-              const BorderSide(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: primaryGreen,
+          side: const BorderSide(
             color: primaryGreen,
             width: 1,
           ),
-
           shape:
               RoundedRectangleBorder(
             borderRadius:
-                BorderRadius.circular(9),
+                BorderRadius.circular(8),
           ),
         ),
-
         child: const Text(
           'View All Earnings History',
-
           style: TextStyle(
-            fontSize: 10.5,
-            fontWeight:
-                FontWeight.w700,
+            fontSize: 10,
+            fontWeight: FontWeight.w700,
             color: primaryGreen,
           ),
         ),
@@ -1250,29 +1125,32 @@ class _EarningsScreenState extends State<EarningsScreen> {
   Widget _buildError() {
     return Center(
       child: Padding(
-        padding:
-            const EdgeInsets.all(25),
-
+        padding: const EdgeInsets.all(24),
         child: Column(
-          mainAxisSize:
-              MainAxisSize.min,
-
+          mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.cloud_off_outlined,
-              size: 42,
-              color:
-                  Color(0xFF8B948E),
+            Container(
+              width: 64,
+              height: 64,
+              decoration: const BoxDecoration(
+                color: Color(0xFFFDECEC),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.cloud_off_outlined,
+                size: 34,
+                color: Color(0xFF8B948E),
+              ),
             ),
 
             const SizedBox(height: 12),
 
             const Text(
               'Could not load earnings',
+              textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 14,
-                fontWeight:
-                    FontWeight.w800,
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
                 color: textDark,
               ),
             ),
@@ -1282,11 +1160,8 @@ class _EarningsScreenState extends State<EarningsScreen> {
             Text(
               _error ??
                   'Something went wrong.',
-              textAlign:
-                  TextAlign.center,
-
-              style:
-                  const TextStyle(
+              textAlign: TextAlign.center,
+              style: const TextStyle(
                 fontSize: 10,
                 color: textGrey,
               ),
@@ -1296,23 +1171,29 @@ class _EarningsScreenState extends State<EarningsScreen> {
 
             OutlinedButton.icon(
               onPressed: _load,
-
               icon: const Icon(
                 Icons.refresh_rounded,
                 size: 16,
               ),
-
-              label:
-                  const Text('Try Again'),
-
+              label: const Text(
+                'Try Again',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               style:
                   OutlinedButton.styleFrom(
                 foregroundColor:
                     primaryGreen,
-
                 side:
                     const BorderSide(
                   color: primaryGreen,
+                ),
+                shape:
+                    RoundedRectangleBorder(
+                  borderRadius:
+                      BorderRadius.circular(8),
                 ),
               ),
             ),
@@ -1382,37 +1263,31 @@ class _MainStat extends StatelessWidget {
     return Padding(
       padding:
           const EdgeInsets.symmetric(
-        horizontal: 7,
+        horizontal: 6,
       ),
-
       child: Row(
         children: [
           Icon(
             icon,
-            size: 16,
-            color:
-                const Color(0xff0B6B2D),
+            size: 15,
+            color: const Color(0xff0B6B2D),
           ),
 
-          const SizedBox(width: 7),
+          const SizedBox(width: 6),
 
           Expanded(
             child: Column(
               crossAxisAlignment:
                   CrossAxisAlignment.start,
-
               children: [
                 Text(
                   label,
                   maxLines: 1,
                   overflow:
                       TextOverflow.ellipsis,
-
-                  style:
-                      const TextStyle(
-                    fontSize: 8,
-                    color:
-                        Color(0xFF718077),
+                  style: const TextStyle(
+                    fontSize: 7.5,
+                    color: Color(0xFF718077),
                   ),
                 ),
 
@@ -1423,14 +1298,11 @@ class _MainStat extends StatelessWidget {
                   maxLines: 1,
                   overflow:
                       TextOverflow.ellipsis,
-
-                  style:
-                      const TextStyle(
-                    fontSize: 10,
+                  style: const TextStyle(
+                    fontSize: 9.5,
                     fontWeight:
                         FontWeight.w800,
-                    color:
-                        Color(0xFF26382D),
+                    color: Color(0xFF26382D),
                   ),
                 ),
               ],
@@ -1462,61 +1334,49 @@ class _OverviewCard
   Widget build(BuildContext context) {
     return Container(
       padding:
-          const EdgeInsets.all(13),
-
-      decoration:
-          BoxDecoration(
+          const EdgeInsets.all(11),
+      decoration: BoxDecoration(
         color: Colors.white,
-
         borderRadius:
-            BorderRadius.circular(12),
-
+            BorderRadius.circular(10),
         border: Border.all(
-          color:
-              const Color(0xFFE5EAE6),
+          color: const Color(0xFFE5EAE6),
         ),
       ),
-
       child: Row(
         children: [
           Container(
-            width: 34,
-            height: 34,
-
-            decoration:
-                BoxDecoration(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
               color:
                   const Color(0xFFEAF3EC),
-
               borderRadius:
-                  BorderRadius.circular(9),
+                  BorderRadius.circular(8),
             ),
-
             child: Icon(
               icon,
-              size: 17,
+              size: 16,
               color:
                   const Color(0xff0B6B2D),
             ),
           ),
 
-          const SizedBox(width: 9),
+          const SizedBox(width: 8),
 
           Expanded(
             child: Column(
               crossAxisAlignment:
                   CrossAxisAlignment.start,
-
               children: [
                 Text(
                   title,
                   maxLines: 1,
                   overflow:
                       TextOverflow.ellipsis,
-
                   style:
                       const TextStyle(
-                    fontSize: 8,
+                    fontSize: 7.5,
                     color:
                         Color(0xFF858D88),
                   ),
@@ -1529,10 +1389,9 @@ class _OverviewCard
                   maxLines: 1,
                   overflow:
                       TextOverflow.ellipsis,
-
                   style:
                       const TextStyle(
-                    fontSize: 10,
+                    fontSize: 9.5,
                     fontWeight:
                         FontWeight.w800,
                     color:
@@ -1664,69 +1523,65 @@ class _RecentEarningCard
 
     return Material(
       color: Colors.white,
-
       borderRadius:
-          BorderRadius.circular(12),
-
+          BorderRadius.circular(10),
       child: InkWell(
         onTap: onTap,
-
         borderRadius:
-            BorderRadius.circular(12),
-
+            BorderRadius.circular(10),
         child: Container(
           padding:
-              const EdgeInsets.all(12),
-
-          decoration:
-              BoxDecoration(
+              const EdgeInsets.all(11),
+          decoration: BoxDecoration(
             borderRadius:
-                BorderRadius.circular(12),
-
+                BorderRadius.circular(10),
             border: Border.all(
               color:
                   const Color(0xFFE5EAE6),
             ),
+            boxShadow: [
+              BoxShadow(
+                color:
+                    Colors.black.withOpacity(
+                  0.018,
+                ),
+                blurRadius: 4,
+                offset:
+                    const Offset(0, 2),
+              ),
+            ],
           ),
-
           child: Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
-
-                decoration:
-                    BoxDecoration(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
                   color:
                       const Color(0xFFEAF3EC),
-
                   borderRadius:
-                      BorderRadius.circular(10),
+                      BorderRadius.circular(9),
                 ),
-
                 child: const Icon(
-                  Icons
-                      .local_shipping_outlined,
+                  Icons.local_shipping_outlined,
                   color:
                       Color(0xff0B6B2D),
-                  size: 19,
+                  size: 18,
                 ),
               ),
 
-              const SizedBox(width: 10),
+              const SizedBox(width: 9),
 
               Expanded(
                 child: Column(
                   crossAxisAlignment:
                       CrossAxisAlignment.start,
-
                   children: [
                     Text(
                       _date(date),
-
                       style:
                           const TextStyle(
-                        fontSize: 10,
+                        fontSize: 9.5,
                         fontWeight:
                             FontWeight.w800,
                         color:
@@ -1738,10 +1593,9 @@ class _RecentEarningCard
 
                     Text(
                       '${_number(weight).toStringAsFixed(1)} kg Tea Leaves',
-
                       style:
                           const TextStyle(
-                        fontSize: 8.5,
+                        fontSize: 8,
                         color:
                             Color(0xFF7A837D),
                       ),
@@ -1753,14 +1607,12 @@ class _RecentEarningCard
               Column(
                 crossAxisAlignment:
                     CrossAxisAlignment.end,
-
                 children: [
                   Text(
                     _money(amount),
-
                     style:
                         const TextStyle(
-                      fontSize: 10,
+                      fontSize: 9.5,
                       fontWeight:
                           FontWeight.w800,
                       color:
@@ -1768,31 +1620,28 @@ class _RecentEarningCard
                     ),
                   ),
 
-                  const SizedBox(height: 5),
+                  const SizedBox(height: 4),
 
                   Container(
                     padding:
-                        const EdgeInsets
-                            .symmetric(
+                        const EdgeInsets.symmetric(
                       horizontal: 6,
                       vertical: 3,
                     ),
-
                     decoration:
                         BoxDecoration(
                       color:
                           _statusBg(status),
-
                       borderRadius:
-                          BorderRadius.circular(5),
+                          BorderRadius.circular(
+                        4,
+                      ),
                     ),
-
                     child: Text(
                       _formatStatus(status),
-
                       style:
                           TextStyle(
-                        fontSize: 7.5,
+                        fontSize: 7,
                         fontWeight:
                             FontWeight.w700,
                         color:
@@ -1803,11 +1652,11 @@ class _RecentEarningCard
                 ],
               ),
 
-              const SizedBox(width: 5),
+              const SizedBox(width: 4),
 
               const Icon(
                 Icons.chevron_right_rounded,
-                size: 18,
+                size: 17,
                 color:
                     Color(0xFFA1AAA4),
               ),
@@ -1840,13 +1689,6 @@ class _EarningsBarChartPainter
     required this.data,
   });
 
-  // ==========================================================
-  // LIGHT GREEN BAR
-  // ==========================================================
-
-  // Not too light.
-  // Not dark.
-  // Balanced light green.
   static const Color barColor =
       Color(0xFF72B889);
 
@@ -1909,9 +1751,7 @@ class _EarningsBarChartPainter
     // GRID
     // ========================================================
 
-    for (int i = 0;
-        i <= 4;
-        i++) {
+    for (int i = 0; i <= 4; i++) {
       final ratio = i / 4;
 
       final y =
@@ -1935,7 +1775,6 @@ class _EarningsBarChartPainter
           TextSpan(
         text:
             _compact(value),
-
         style:
             const TextStyle(
           fontSize: 7,
@@ -2017,7 +1856,7 @@ class _EarningsBarChartPainter
           barRight,
           top + height,
         ),
-        const Radius.circular(7),
+        const Radius.circular(6),
       );
 
       final backgroundPaint =
@@ -2043,7 +1882,7 @@ class _EarningsBarChartPainter
             barRight,
             top + height,
           ),
-          const Radius.circular(7),
+          const Radius.circular(6),
         );
 
         final barPaint =
@@ -2067,7 +1906,6 @@ class _EarningsBarChartPainter
               _compactShort(
             item.amount,
           ),
-
           style:
               const TextStyle(
             fontSize: 7,
@@ -2106,7 +1944,6 @@ class _EarningsBarChartPainter
           TextSpan(
         text:
             item.shortMonth,
-
         style:
             const TextStyle(
           fontSize: 8,
@@ -2221,9 +2058,9 @@ class EarningsHistoryScreen
       appBar: AppBar(
         backgroundColor:
             const Color(0xff0B6B2D),
-
         elevation: 0,
         centerTitle: true,
+        toolbarHeight: 54,
 
         iconTheme:
             const IconThemeData(
@@ -2232,11 +2069,9 @@ class EarningsHistoryScreen
 
         title: const Text(
           'Earnings History',
-
           style: TextStyle(
-            fontSize: 16,
-            fontWeight:
-                FontWeight.w800,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
             color: Colors.white,
           ),
         ),
@@ -2247,15 +2082,23 @@ class EarningsHistoryScreen
               child: Text(
                 'No earnings records found.',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 10,
                   color:
                       Color(0xFF7A837D),
                 ),
               ),
             )
           : ListView.separated(
+              physics:
+                  const BouncingScrollPhysics(),
+
               padding:
-                  const EdgeInsets.all(14),
+                  const EdgeInsets.fromLTRB(
+                12,
+                10,
+                12,
+                20,
+              ),
 
               itemCount:
                   collections.length,
@@ -2282,7 +2125,6 @@ class EarningsHistoryScreen
                 return _RecentEarningCard(
                   collection:
                       collection,
-
                   onTap: () {
                     Navigator.push(
                       context,
