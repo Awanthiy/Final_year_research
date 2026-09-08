@@ -103,6 +103,10 @@ class _HomeScreenState
       final collectionResult =
           await FarmerService.getCollections();
 
+      // ------------------------------------------------------
+      // EARNINGS
+      // ------------------------------------------------------
+
       final earningsResult =
           await FarmerService.getEarnings();
 
@@ -474,10 +478,14 @@ class _HomeScreenState
                 _buildWelcomeBanner(),
 
                 const SizedBox(
-                  height: 14,
+                  height: 28,
                 ),
 
-                _buildTodayCollection(),
+                // ==================================================
+                // MONTHLY COLLECTION CARD
+                // ==================================================
+
+                _buildMonthlyCollectionCard(),
 
                 const SizedBox(
                   height: 20,
@@ -560,6 +568,10 @@ class _HomeScreenState
           ),
         ),
 
+        const SizedBox(
+          width: 4,
+        ),
+
         // ------------------------------------------------------
         // PROFILE
         // ------------------------------------------------------
@@ -568,7 +580,8 @@ class _HomeScreenState
           valueListenable:
               ProfileImageNotifier
                   .instance,
-          builder: (
+          builder:
+              (
             context,
             imagePath,
             child,
@@ -584,9 +597,10 @@ class _HomeScreenState
                     BoxShape.circle,
                 border:
                     Border.all(
-                  color: HomeScreen
-                      .primaryGreen
-                      .withOpacity(
+                  color:
+                      HomeScreen
+                          .primaryGreen
+                          .withOpacity(
                     0.12,
                   ),
                 ),
@@ -715,8 +729,9 @@ class _HomeScreenState
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black
-                .withOpacity(
+            color:
+                Colors.black
+                    .withOpacity(
               0.06,
             ),
             blurRadius: 10,
@@ -833,123 +848,194 @@ class _HomeScreenState
   }
 
   // ==========================================================
-  // TODAY'S COLLECTION
+  // MONTHLY COLLECTION CARD
   // ==========================================================
 
-  Widget _buildTodayCollection() {
+  Widget _buildMonthlyCollectionCard() {
+    final progress =
+        _monthlyWeight <= 0
+            ? 0.0
+            : (_monthlyWeight / 1000)
+                .clamp(0.0, 1.0);
+
     return Container(
       width: double.infinity,
       padding:
-          const EdgeInsets.symmetric(
-        horizontal: 15,
-        vertical: 14,
-      ),
+          const EdgeInsets.all(17),
       decoration:
           BoxDecoration(
-        color: Colors.white,
+        color:
+            const Color(0xFFF4FAF5),
         borderRadius:
-            BorderRadius.circular(
-          14,
-        ),
+            BorderRadius.circular(18),
         border:
             Border.all(
           color:
-              const Color(0xFFE7ECE9),
+              const Color(0xFFDCEBDD),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black
-                .withOpacity(
-              0.025,
-            ),
-            blurRadius: 8,
-            offset:
-                const Offset(0, 3),
-          ),
-        ],
       ),
-      child: Row(
+      child: Column(
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  "Today's Collection",
-                  style:
-                      TextStyle(
-                    fontSize: 10,
-                    fontWeight:
-                        FontWeight.w600,
-                    color:
-                        Color(0xFF667085),
+          // ----------------------------------------------------
+          // TOTAL + EARNINGS
+          // ----------------------------------------------------
+
+          Row(
+            crossAxisAlignment:
+                CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment:
+                      CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Total collection',
+                      style:
+                          TextStyle(
+                        fontSize: 9.5,
+                        fontWeight:
+                            FontWeight.w600,
+                        color:
+                            Color(0xFF66736C),
+                      ),
+                    ),
+
+                    const SizedBox(
+                      height: 4,
+                    ),
+
+                    Text(
+                      _isLoading
+                          ? '...'
+                          : '${_monthlyWeight.toStringAsFixed(2)} kg',
+                      style:
+                          const TextStyle(
+                        fontSize: 22,
+                        height: 1,
+                        fontWeight:
+                            FontWeight.w800,
+                        color:
+                            HomeScreen
+                                .darkGreen,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              Column(
+                crossAxisAlignment:
+                    CrossAxisAlignment.end,
+                children: [
+                  const Text(
+                    'Estimated earnings',
+                    style:
+                        TextStyle(
+                      fontSize: 9,
+                      fontWeight:
+                          FontWeight.w600,
+                      color:
+                          Color(0xFF66736C),
+                    ),
                   ),
-                ),
 
-                const SizedBox(
-                  height: 4,
-                ),
-
-                Text(
-                  _isLoading
-                      ? '...'
-                      : '${_todayWeight.toStringAsFixed(2)} kg',
-                  style:
-                      const TextStyle(
-                    fontSize: 20,
-                    height: 1,
-                    fontWeight:
-                        FontWeight.w800,
-                    color:
-                        HomeScreen
-                            .textDark,
+                  const SizedBox(
+                    height: 4,
                   ),
-                ),
 
-                const SizedBox(
-                  height: 7,
-                ),
-
-                Text(
-                  _isLoading
-                      ? '...'
-                      : _todayEarnings > 0
-                          ? _money(
-                              _todayEarnings,
-                            )
-                          : 'No collection today',
-                  style:
-                      const TextStyle(
-                    fontSize: 11,
-                    fontWeight:
-                        FontWeight.w700,
-                    color:
-                        HomeScreen
-                            .primaryGreen,
+                  Text(
+                    _isLoading
+                        ? '...'
+                        : _money(
+                            _monthlyEarnings,
+                          ),
+                    style:
+                        const TextStyle(
+                      fontSize: 13,
+                      fontWeight:
+                          FontWeight.w800,
+                      color:
+                          HomeScreen
+                              .primaryGreen,
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
+            ],
           ),
 
-          Container(
-            width: 52,
-            height: 52,
-            decoration:
-                const BoxDecoration(
-              color:
-                  HomeScreen.iconBg,
-              shape:
-                  BoxShape.circle,
+          const SizedBox(
+            height: 18,
+          ),
+
+          // ----------------------------------------------------
+          // PROGRESS LABEL
+          // ----------------------------------------------------
+
+          Row(
+            children: [
+              const Text(
+                'Monthly collection',
+                style:
+                    TextStyle(
+                  fontSize: 9,
+                  fontWeight:
+                      FontWeight.w600,
+                  color:
+                      Color(0xFF66736C),
+                ),
+              ),
+
+              const Spacer(),
+
+              Text(
+                _isLoading
+                    ? '...'
+                    : '${_monthlyWeight.toStringAsFixed(0)} kg',
+                style:
+                    const TextStyle(
+                  fontSize: 9,
+                  fontWeight:
+                      FontWeight.w800,
+                  color:
+                      HomeScreen
+                          .darkGreen,
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(
+            height: 7,
+          ),
+
+          // ----------------------------------------------------
+          // PROGRESS BAR
+          // ----------------------------------------------------
+
+          ClipRRect(
+            borderRadius:
+                BorderRadius.circular(
+              10,
             ),
             child:
-                const Icon(
-              Icons.eco_rounded,
-              size: 28,
-              color:
-                  HomeScreen
-                      .primaryGreen,
+                LinearProgressIndicator(
+              value:
+                  _isLoading
+                      ? null
+                      : progress,
+              minHeight: 7,
+              backgroundColor:
+                  const Color(
+                0xFFDCEBDF,
+              ),
+              valueColor:
+                  const AlwaysStoppedAnimation<
+                      Color>(
+                HomeScreen
+                    .primaryGreen,
+              ),
             ),
           ),
         ],
@@ -1033,8 +1119,7 @@ class _HomeScreenState
 
               _buildSummaryRow(
                 icon:
-                    Icons
-                        .payments_outlined,
+                    Icons.payments_outlined,
                 label:
                     'Estimated Earnings',
                 value: _isLoading
@@ -1089,8 +1174,7 @@ class _HomeScreenState
 
               _buildSummaryRow(
                 icon:
-                    Icons
-                        .schedule_rounded,
+                    Icons.schedule_rounded,
                 label:
                     'Pending Verification',
                 value: _isLoading

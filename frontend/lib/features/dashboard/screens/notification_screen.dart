@@ -71,7 +71,8 @@ class _NotificationScreenState extends State<NotificationScreen>
       final token = await StorageService.getToken();
 
       debugPrint(
-        '[NotificationScreen] Token exists: ${token != null && token.trim().isNotEmpty}',
+        '[NotificationScreen] Token exists: '
+        '${token != null && token.trim().isNotEmpty}',
       );
 
       if (token == null || token.trim().isEmpty) {
@@ -394,6 +395,25 @@ class _NotificationScreenState extends State<NotificationScreen>
         alignment: Alignment.center,
         children: [
           // ----------------------------------------------------
+          // BACK ARROW - LEFT SIDE
+          // ----------------------------------------------------
+
+          Positioned(
+            left: 4,
+            child: IconButton(
+              onPressed: () {
+                Navigator.pop(context);
+              },
+              splashRadius: 20,
+              icon: const Icon(
+                Icons.arrow_back_ios_new_rounded,
+                size: 19,
+                color: Colors.white,
+              ),
+            ),
+          ),
+
+          // ----------------------------------------------------
           // TITLE - TRUE CENTER OF SCREEN
           // ----------------------------------------------------
 
@@ -467,7 +487,8 @@ class _NotificationScreenState extends State<NotificationScreen>
           height: 25,
           child: CircularProgressIndicator(
             strokeWidth: 2.2,
-            valueColor: AlwaysStoppedAnimation<Color>(
+            valueColor:
+                AlwaysStoppedAnimation<Color>(
               primaryGreen,
             ),
           ),
@@ -497,7 +518,8 @@ class _NotificationScreenState extends State<NotificationScreen>
         showLoader: false,
       ),
       child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
+        physics:
+            const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(
           12,
           10,
@@ -516,7 +538,8 @@ class _NotificationScreenState extends State<NotificationScreen>
                 bottom: 7,
               ),
               child: Text(
-                '$unreadCount unread notification${unreadCount == 1 ? '' : 's'}',
+                '$unreadCount unread notification'
+                '${unreadCount == 1 ? '' : 's'}',
                 style: const TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
@@ -583,13 +606,15 @@ class _NotificationScreenState extends State<NotificationScreen>
       color: Colors.transparent,
       child: InkWell(
         onTap: () => _markAsRead(index),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius:
+            BorderRadius.circular(10),
         child: Container(
           decoration: BoxDecoration(
             color: isRead
                 ? Colors.white
                 : unreadBg,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius:
+                BorderRadius.circular(10),
             border: Border.all(
               color: isRead
                   ? borderColor
@@ -598,7 +623,10 @@ class _NotificationScreenState extends State<NotificationScreen>
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.025),
+                color:
+                    Colors.black.withOpacity(
+                  0.025,
+                ),
                 blurRadius: 5,
                 offset: const Offset(
                   0,
@@ -607,7 +635,8 @@ class _NotificationScreenState extends State<NotificationScreen>
               ),
             ],
           ),
-          padding: const EdgeInsets.all(11),
+          padding:
+              const EdgeInsets.all(11),
           child: Row(
             crossAxisAlignment:
                 CrossAxisAlignment.start,
@@ -619,9 +648,12 @@ class _NotificationScreenState extends State<NotificationScreen>
               Container(
                 width: 38,
                 height: 38,
-                decoration: BoxDecoration(
+                decoration:
+                    BoxDecoration(
                   color: isRead
-                      ? const Color(0xFFF0F3F1)
+                      ? const Color(
+                          0xFFF0F3F1,
+                        )
                       : lightGreen,
                   shape: BoxShape.circle,
                 ),
@@ -646,6 +678,7 @@ class _NotificationScreenState extends State<NotificationScreen>
                       CrossAxisAlignment.start,
                   children: [
                     // TITLE + UNREAD DOT
+
                     Row(
                       crossAxisAlignment:
                           CrossAxisAlignment.start,
@@ -668,7 +701,9 @@ class _NotificationScreenState extends State<NotificationScreen>
                         ),
 
                         if (!isRead) ...[
-                          const SizedBox(width: 6),
+                          const SizedBox(
+                            width: 6,
+                          ),
                           Container(
                             width: 6,
                             height: 6,
@@ -678,8 +713,10 @@ class _NotificationScreenState extends State<NotificationScreen>
                             ),
                             decoration:
                                 const BoxDecoration(
-                              color: primaryGreen,
-                              shape: BoxShape.circle,
+                              color:
+                                  primaryGreen,
+                              shape:
+                                  BoxShape.circle,
                             ),
                           ),
                         ],
@@ -687,6 +724,7 @@ class _NotificationScreenState extends State<NotificationScreen>
                     ),
 
                     // MESSAGE
+
                     if (message.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(
@@ -694,7 +732,8 @@ class _NotificationScreenState extends State<NotificationScreen>
                         maxLines: 3,
                         overflow:
                             TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style:
+                            const TextStyle(
                           fontSize: 9.8,
                           color: textGrey,
                           height: 1.35,
@@ -703,6 +742,7 @@ class _NotificationScreenState extends State<NotificationScreen>
                     ],
 
                     // DATE
+
                     if (date.isNotEmpty) ...[
                       const SizedBox(height: 6),
                       Row(
@@ -715,7 +755,8 @@ class _NotificationScreenState extends State<NotificationScreen>
                           const SizedBox(width: 3),
                           Text(
                             date,
-                            style: const TextStyle(
+                            style:
+                                const TextStyle(
                               fontSize: 8.7,
                               color: textGrey,
                               fontWeight:
@@ -747,26 +788,33 @@ class _NotificationScreenState extends State<NotificationScreen>
         showLoader: false,
       ),
       child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
+        physics:
+            const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(12),
         children: [
           const SizedBox(height: 70),
 
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(
+            padding:
+                const EdgeInsets.symmetric(
               horizontal: 20,
               vertical: 24,
             ),
-            decoration: BoxDecoration(
+            decoration:
+                BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius:
+                  BorderRadius.circular(10),
               border: Border.all(
                 color: borderColor,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.025),
+                  color:
+                      Colors.black.withOpacity(
+                    0.025,
+                  ),
                   blurRadius: 5,
                   offset: const Offset(
                     0,
@@ -780,7 +828,8 @@ class _NotificationScreenState extends State<NotificationScreen>
                 Container(
                   width: 64,
                   height: 64,
-                  decoration: const BoxDecoration(
+                  decoration:
+                      const BoxDecoration(
                     color: lightGreen,
                     shape: BoxShape.circle,
                   ),
@@ -795,10 +844,12 @@ class _NotificationScreenState extends State<NotificationScreen>
 
                 const Text(
                   'No notifications',
-                  textAlign: TextAlign.center,
+                  textAlign:
+                      TextAlign.center,
                   style: TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontWeight:
+                        FontWeight.w700,
                     color: textDark,
                   ),
                 ),
@@ -807,7 +858,8 @@ class _NotificationScreenState extends State<NotificationScreen>
 
                 const Text(
                   'You are all caught up.',
-                  textAlign: TextAlign.center,
+                  textAlign:
+                      TextAlign.center,
                   style: TextStyle(
                     fontSize: 9.5,
                     color: textGrey,
@@ -833,7 +885,8 @@ class _NotificationScreenState extends State<NotificationScreen>
         showLoader: false,
       ),
       child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
+        physics:
+            const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(12),
         children: [
           const SizedBox(height: 65),
@@ -843,8 +896,12 @@ class _NotificationScreenState extends State<NotificationScreen>
               Container(
                 width: 64,
                 height: 64,
-                decoration: BoxDecoration(
-                  color: Colors.red.withOpacity(0.07),
+                decoration:
+                    BoxDecoration(
+                  color:
+                      Colors.red.withOpacity(
+                    0.07,
+                  ),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -858,10 +915,12 @@ class _NotificationScreenState extends State<NotificationScreen>
 
               const Text(
                 'Something went wrong',
-                textAlign: TextAlign.center,
+                textAlign:
+                    TextAlign.center,
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w700,
+                  fontWeight:
+                      FontWeight.w700,
                   color: textDark,
                 ),
               ),
@@ -869,14 +928,17 @@ class _NotificationScreenState extends State<NotificationScreen>
               const SizedBox(height: 5),
 
               Padding(
-                padding: const EdgeInsets.symmetric(
+                padding:
+                    const EdgeInsets.symmetric(
                   horizontal: 30,
                 ),
                 child: Text(
                   _errorMessage ??
                       'Unable to load notifications.',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  textAlign:
+                      TextAlign.center,
+                  style:
+                      const TextStyle(
                     fontSize: 9.5,
                     color: textGrey,
                     height: 1.4,
@@ -888,7 +950,8 @@ class _NotificationScreenState extends State<NotificationScreen>
 
               SizedBox(
                 height: 34,
-                child: ElevatedButton.icon(
+                child:
+                    ElevatedButton.icon(
                   onPressed: () {
                     _loadNotifications(
                       showLoader: true,
@@ -902,20 +965,27 @@ class _NotificationScreenState extends State<NotificationScreen>
                     'Retry',
                     style: TextStyle(
                       fontSize: 10,
-                      fontWeight: FontWeight.w600,
+                      fontWeight:
+                          FontWeight.w600,
                     ),
                   ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: primaryGreen,
-                    foregroundColor: Colors.white,
+                  style:
+                      ElevatedButton.styleFrom(
+                    backgroundColor:
+                        primaryGreen,
+                    foregroundColor:
+                        Colors.white,
                     elevation: 0,
                     padding:
                         const EdgeInsets.symmetric(
                       horizontal: 14,
                     ),
-                    shape: RoundedRectangleBorder(
+                    shape:
+                        RoundedRectangleBorder(
                       borderRadius:
-                          BorderRadius.circular(7),
+                          BorderRadius.circular(
+                        7,
+                      ),
                     ),
                   ),
                 ),
@@ -936,7 +1006,9 @@ class _NotificationScreenState extends State<NotificationScreen>
     final unreadCount = _notifications
         .where(
           (notification) =>
-              !_toBool(notification['is_read']),
+              !_toBool(
+            notification['is_read'],
+          ),
         )
         .length;
 
@@ -945,10 +1017,18 @@ class _NotificationScreenState extends State<NotificationScreen>
       body: SafeArea(
         child: Column(
           children: [
-            // TRUE CENTERED HEADER
-            _buildHeader(unreadCount),
+            // --------------------------------------------------
+            // HEADER
+            // --------------------------------------------------
 
+            _buildHeader(
+              unreadCount,
+            ),
+
+            // --------------------------------------------------
             // BODY
+            // --------------------------------------------------
+
             Expanded(
               child: _buildBody(),
             ),
