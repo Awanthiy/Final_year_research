@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import 'new_collection_screen.dart';
 import 'qr_scanner_screen.dart';
 import '../../../core/services/collector_collection_service.dart';
+import '../../../core/services/language_service.dart';
 
-class CollectorCollectionScreen extends StatelessWidget {
+class CollectorCollectionScreen extends StatefulWidget {
   const CollectorCollectionScreen({
     super.key,
   });
@@ -26,6 +27,43 @@ class CollectorCollectionScreen extends StatelessWidget {
 
   static const Color lightGreen =
       Color(0xffEEF7F1);
+
+  @override
+  State<CollectorCollectionScreen> createState() =>
+      _CollectorCollectionScreenState();
+}
+
+class _CollectorCollectionScreenState
+    extends State<CollectorCollectionScreen> {
+  LanguageService get languageService =>
+      LanguageService.instance;
+
+  bool get isSinhala =>
+      languageService.isSinhala;
+
+  @override
+  void initState() {
+    super.initState();
+
+    languageService.addListener(
+      _onLanguageChanged,
+    );
+  }
+
+  @override
+  void dispose() {
+    languageService.removeListener(
+      _onLanguageChanged,
+    );
+
+    super.dispose();
+  }
+
+  void _onLanguageChanged() {
+    if (!mounted) return;
+
+    setState(() {});
+  }
 
   // =========================================================
   // SCAN QR CODE
@@ -60,7 +98,9 @@ class CollectorCollectionScreen extends StatelessWidget {
       builder: (_) {
         return const Center(
           child: CircularProgressIndicator(
-            color: primaryGreen,
+            color:
+                CollectorCollectionScreen
+                    .primaryGreen,
           ),
         );
       },
@@ -92,7 +132,9 @@ class CollectorCollectionScreen extends StatelessWidget {
           SnackBar(
             content: Text(
               result['message']?.toString() ??
-                  'Farmer not found.',
+                  (isSinhala
+                      ? 'ගොවියා සොයාගත නොහැක.'
+                      : 'Farmer not found.'),
             ),
             backgroundColor:
                 const Color(0xffD92D20),
@@ -153,12 +195,14 @@ class CollectorCollectionScreen extends StatelessWidget {
 
       ScaffoldMessenger.of(context)
           .showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Unable to find farmer.',
+            isSinhala
+                ? 'ගොවියා සොයාගත නොහැක.'
+                : 'Unable to find farmer.',
           ),
           backgroundColor:
-              Color(0xffD92D20),
+              const Color(0xffD92D20),
         ),
       );
     }
@@ -174,7 +218,8 @@ class CollectorCollectionScreen extends StatelessWidget {
   ) {
     return Scaffold(
       backgroundColor:
-          backgroundColor,
+          CollectorCollectionScreen
+              .backgroundColor,
       body: SafeArea(
         child: Column(
           children: [
@@ -187,10 +232,14 @@ class CollectorCollectionScreen extends StatelessWidget {
               width: double.infinity,
               alignment:
                   Alignment.center,
-              color: primaryGreen,
-              child: const Text(
-                'Add Collection',
-                style: TextStyle(
+              color:
+                  CollectorCollectionScreen
+                      .primaryGreen,
+              child: Text(
+                isSinhala
+                    ? 'එකතු කිරීමක් එක් කරන්න'
+                    : 'Add Collection',
+                style: const TextStyle(
                   fontSize: 15,
                   fontWeight:
                       FontWeight.w700,
@@ -238,7 +287,8 @@ class CollectorCollectionScreen extends StatelessWidget {
                         border:
                             Border.all(
                           color:
-                              borderColor,
+                              CollectorCollectionScreen
+                                  .borderColor,
                         ),
                       ),
                       child: Stack(
@@ -254,6 +304,7 @@ class CollectorCollectionScreen extends StatelessWidget {
                               left: true,
                             ),
                           ),
+
                           const Positioned(
                             right: 0,
                             top: 0,
@@ -263,6 +314,7 @@ class CollectorCollectionScreen extends StatelessWidget {
                               left: false,
                             ),
                           ),
+
                           const Positioned(
                             left: 0,
                             bottom: 0,
@@ -272,6 +324,7 @@ class CollectorCollectionScreen extends StatelessWidget {
                               left: true,
                             ),
                           ),
+
                           const Positioned(
                             right: 0,
                             bottom: 0,
@@ -287,7 +340,8 @@ class CollectorCollectionScreen extends StatelessWidget {
                                 .qr_code_2_rounded,
                             size: 92,
                             color:
-                                primaryGreen,
+                                CollectorCollectionScreen
+                                    .primaryGreen,
                           ),
                         ],
                       ),
@@ -301,13 +355,17 @@ class CollectorCollectionScreen extends StatelessWidget {
                     // TITLE
                     // =========================================
 
-                    const Text(
-                      'Scan Farmer QR Code',
-                      style: TextStyle(
+                    Text(
+                      isSinhala
+                          ? 'ගොවි QR කේතය ස්කෑන් කරන්න'
+                          : 'Scan Farmer QR Code',
+                      style: const TextStyle(
                         fontSize: 16,
                         fontWeight:
                             FontWeight.w700,
-                        color: textDark,
+                        color:
+                            CollectorCollectionScreen
+                                .textDark,
                       ),
                     ),
 
@@ -315,21 +373,25 @@ class CollectorCollectionScreen extends StatelessWidget {
                       height: 7,
                     ),
 
-                    const Padding(
+                    Padding(
                       padding:
-                          EdgeInsets.symmetric(
+                          const EdgeInsets
+                              .symmetric(
                         horizontal: 18,
                       ),
                       child: Text(
-                        'Scan the farmer QR code for quick identification or search using the Farmer ID.',
+                        isSinhala
+                            ? 'ඉක්මන් හඳුනාගැනීම සඳහා ගොවි QR කේතය ස්කෑන් කරන්න හෝ ගොවි ID එක භාවිතයෙන් සොයන්න.'
+                            : 'Scan the farmer QR code for quick identification or search using the Farmer ID.',
                         textAlign:
                             TextAlign.center,
                         style:
-                            TextStyle(
+                            const TextStyle(
                           fontSize: 10.5,
                           height: 1.5,
                           color:
-                              textGrey,
+                              CollectorCollectionScreen
+                                  .textGrey,
                         ),
                       ),
                     ),
@@ -356,7 +418,8 @@ class CollectorCollectionScreen extends StatelessWidget {
                             ElevatedButton
                                 .styleFrom(
                           backgroundColor:
-                              primaryGreen,
+                              CollectorCollectionScreen
+                                  .primaryGreen,
                           foregroundColor:
                               Colors.white,
                           elevation: 0,
@@ -370,10 +433,12 @@ class CollectorCollectionScreen extends StatelessWidget {
                           ),
                         ),
                         child:
-                            const Text(
-                          'Scan QR Code',
+                            Text(
+                          isSinhala
+                              ? 'QR කේතය ස්කෑන් කරන්න'
+                              : 'Scan QR Code',
                           style:
-                              TextStyle(
+                              const TextStyle(
                             fontSize: 11.5,
                             fontWeight:
                                 FontWeight
@@ -410,11 +475,13 @@ class CollectorCollectionScreen extends StatelessWidget {
                             OutlinedButton
                                 .styleFrom(
                           foregroundColor:
-                              primaryGreen,
+                              CollectorCollectionScreen
+                                  .primaryGreen,
                           side:
                               const BorderSide(
                             color:
-                                primaryGreen,
+                                CollectorCollectionScreen
+                                    .primaryGreen,
                             width: 1,
                           ),
                           shape:
@@ -427,10 +494,12 @@ class CollectorCollectionScreen extends StatelessWidget {
                           ),
                         ),
                         child:
-                            const Text(
-                          'Search Farmer',
+                            Text(
+                          isSinhala
+                              ? 'ගොවියා සොයන්න'
+                              : 'Search Farmer',
                           style:
-                              TextStyle(
+                              const TextStyle(
                             fontSize: 11.5,
                             fontWeight:
                                 FontWeight
@@ -458,37 +527,44 @@ class CollectorCollectionScreen extends StatelessWidget {
                       decoration:
                           BoxDecoration(
                         color:
-                            lightGreen,
+                            CollectorCollectionScreen
+                                .lightGreen,
                         borderRadius:
                             BorderRadius.circular(
                           9,
                         ),
                       ),
                       child:
-                          const Row(
+                          Row(
                         crossAxisAlignment:
                             CrossAxisAlignment
                                 .start,
                         children: [
-                          Icon(
+                          const Icon(
                             Icons
                                 .info_outline_rounded,
                             size: 17,
                             color:
-                                primaryGreen,
+                                CollectorCollectionScreen
+                                    .primaryGreen,
                           ),
-                          SizedBox(
+
+                          const SizedBox(
                             width: 8,
                           ),
+
                           Expanded(
                             child: Text(
-                              'Scan the farmer QR code for faster identification. If the QR code is unavailable, use Search Farmer to enter the Farmer ID manually.',
+                              isSinhala
+                                  ? 'වේගවත් හඳුනාගැනීම සඳහා ගොවි QR කේතය ස්කෑන් කරන්න. QR කේතය නොමැති නම්, Farmer ID එක අතින් ඇතුළත් කිරීමට Search Farmer භාවිතා කරන්න.'
+                                  : 'Scan the farmer QR code for faster identification. If the QR code is unavailable, use Search Farmer to enter the Farmer ID manually.',
                               style:
-                                  TextStyle(
+                                  const TextStyle(
                                 fontSize: 9,
                                 height: 1.45,
                                 color:
-                                    textGrey,
+                                    CollectorCollectionScreen
+                                        .textGrey,
                               ),
                             ),
                           ),
@@ -540,18 +616,21 @@ class _ScanCorner
                     width: 2,
                   )
                 : BorderSide.none,
+
             bottom: !top
                 ? const BorderSide(
                     color: green,
                     width: 2,
                   )
                 : BorderSide.none,
+
             left: left
                 ? const BorderSide(
                     color: green,
                     width: 2,
                   )
                 : BorderSide.none,
+
             right: !left
                 ? const BorderSide(
                     color: green,

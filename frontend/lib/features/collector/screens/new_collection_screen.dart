@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/services/collection_service.dart';
+import '../../../core/services/language_service.dart';
 
 class NewCollectionScreen extends StatefulWidget {
   final String? farmerId;
@@ -28,6 +29,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
   static const Color textGrey = Color(0xff667085);
   static const Color borderColor = Color(0xffE7EBE8);
 
+  final LanguageService languageService =
+      LanguageService.instance;
+
   late final TextEditingController _farmerIdController;
   late final TextEditingController _grossWeightController;
   late final TextEditingController _otherDeductionController;
@@ -46,9 +50,13 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
 
   DateTime _selectedDate = DateTime.now();
 
+  bool get isSinhala => languageService.isSinhala;
+
   @override
   void initState() {
     super.initState();
+
+    languageService.addListener(_onLanguageChanged);
 
     _farmerIdController = TextEditingController(
       text: widget.farmerId ?? 'FRM',
@@ -85,12 +93,19 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
 
   @override
   void dispose() {
+    languageService.removeListener(_onLanguageChanged);
+
     _farmerIdController.dispose();
     _grossWeightController.dispose();
     _otherDeductionController.dispose();
     _remarksController.dispose();
 
     super.dispose();
+  }
+
+  void _onLanguageChanged() {
+    if (!mounted) return;
+    setState(() {});
   }
 
   // =========================================================
@@ -139,9 +154,11 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
     if (farmerId == 'FRM' ||
         farmerId.length <= 3) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Please enter a Farmer ID.',
+            isSinhala
+                ? 'කරුණාකර ගොවි හැඳුනුම් අංකයක් ඇතුළත් කරන්න.'
+                : 'Please enter a Farmer ID.',
           ),
         ),
       );
@@ -202,7 +219,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Farmer found: $foundFarmerName',
+              isSinhala
+                  ? 'ගොවියා සොයාගන්නා ලදී: $foundFarmerName'
+                  : 'Farmer found: $foundFarmerName',
             ),
             backgroundColor: primaryGreen,
           ),
@@ -218,7 +237,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
           SnackBar(
             content: Text(
               result['message']?.toString() ??
-                  'Farmer not found.',
+                  (isSinhala
+                      ? 'ගොවියා සොයාගත නොහැක.'
+                      : 'Farmer not found.'),
             ),
             backgroundColor: Colors.red,
           ),
@@ -234,9 +255,11 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Unable to search farmer. Please try again.',
+            isSinhala
+                ? 'ගොවියා සෙවිය නොහැක. නැවත උත්සාහ කරන්න.'
+                : 'Unable to search farmer. Please try again.',
           ),
           backgroundColor: Colors.red,
         ),
@@ -289,9 +312,11 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
   void _confirmCollection() {
     if (!_farmerFound) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Please find a farmer first.',
+            isSinhala
+                ? 'කරුණාකර පළමුව ගොවියෙකු සොයන්න.'
+                : 'Please find a farmer first.',
           ),
         ),
       );
@@ -301,9 +326,11 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
 
     if (_grossWeight <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Please enter a valid gross weight.',
+            isSinhala
+                ? 'කරුණාකර වලංගු දළ බරක් ඇතුළත් කරන්න.'
+                : 'Please enter a valid gross weight.',
           ),
         ),
       );
@@ -313,9 +340,11 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
 
     if (_netWeight <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Net weight must be greater than 0 kg.',
+            isSinhala
+                ? 'ශුද්ධ බර 0 kg ට වඩා වැඩි විය යුතුය.'
+                : 'Net weight must be greater than 0 kg.',
           ),
         ),
       );
@@ -377,8 +406,12 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
           SnackBar(
             content: Text(
               collectionId == null
-                  ? 'Collection saved successfully.'
-                  : 'Collection $collectionId saved successfully.',
+                  ? (isSinhala
+                      ? 'එකතු කිරීම සාර්ථකව සුරකින ලදී.'
+                      : 'Collection saved successfully.')
+                  : (isSinhala
+                      ? 'එකතු කිරීම $collectionId සාර්ථකව සුරකින ලදී.'
+                      : 'Collection $collectionId saved successfully.'),
             ),
             backgroundColor: primaryGreen,
           ),
@@ -403,7 +436,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
           SnackBar(
             content: Text(
               result['message']?.toString() ??
-                  'Unable to save collection.',
+                  (isSinhala
+                      ? 'එකතු කිරීම සුරැකිය නොහැක.'
+                      : 'Unable to save collection.'),
             ),
             backgroundColor: Colors.red,
           ),
@@ -415,9 +450,11 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
       Navigator.pop(context);
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Unable to save collection. Please try again.',
+            isSinhala
+                ? 'එකතු කිරීම සුරැකිය නොහැක. නැවත උත්සාහ කරන්න.'
+                : 'Unable to save collection. Please try again.',
           ),
           backgroundColor: Colors.red,
         ),
@@ -460,7 +497,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                       CrossAxisAlignment.start,
                   children: [
                     _fieldLabel(
-                      'Farmer ID',
+                      isSinhala
+                          ? 'ගොවි හැඳුනුම් අංකය'
+                          : 'Farmer ID',
                     ),
 
                     const SizedBox(
@@ -505,7 +544,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                       decoration:
                           _inputDecoration(
                         hint:
-                            'Enter Farmer ID',
+                            isSinhala
+                                ? 'ගොවි හැඳුනුම් අංකය ඇතුළත් කරන්න'
+                                : 'Enter Farmer ID',
                         suffixWidget:
                             _isSearchingFarmer
                                 ? const Padding(
@@ -548,7 +589,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                     ),
 
                     _fieldLabel(
-                      'Farmer Name',
+                      isSinhala
+                          ? 'ගොවියාගේ නම'
+                          : 'Farmer Name',
                     ),
 
                     const SizedBox(
@@ -587,7 +630,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                       child: Text(
                         _farmerFound
                             ? _farmerName
-                            : 'Farmer name will appear here',
+                            : (isSinhala
+                                ? 'ගොවියාගේ නම මෙහි දිස්වනු ඇත'
+                                : 'Farmer name will appear here'),
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight:
@@ -616,7 +661,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                       ),
 
                       _fieldLabel(
-                        'District',
+                        isSinhala
+                            ? 'දිස්ත්‍රික්කය'
+                            : 'District',
                       ),
 
                       const SizedBox(
@@ -633,7 +680,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                     ),
 
                     _fieldLabel(
-                      'Date',
+                      isSinhala
+                          ? 'දිනය'
+                          : 'Date',
                     ),
 
                     const SizedBox(
@@ -716,7 +765,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                                     .start,
                             children: [
                               _fieldLabel(
-                                'Weight (kg)',
+                                isSinhala
+                                    ? 'බර (kg)'
+                                    : 'Weight (kg)',
                               ),
                               const SizedBox(
                                 height: 6,
@@ -757,7 +808,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                                     .start,
                             children: [
                               _fieldLabel(
-                                'Bag Count',
+                                isSinhala
+                                    ? 'බෑග් ගණන'
+                                    : 'Bag Count',
                               ),
                               const SizedBox(
                                 height: 6,
@@ -840,7 +893,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                     ),
 
                     _fieldLabel(
-                      'Rate (LKR/kg)',
+                      isSinhala
+                          ? 'අනුපාතය (LKR/kg)'
+                          : 'Rate (LKR/kg)',
                     ),
 
                     const SizedBox(
@@ -859,7 +914,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                     ),
 
                     _fieldLabel(
-                      'Bag Deduction',
+                      isSinhala
+                          ? 'බෑග් අඩු කිරීම'
+                          : 'Bag Deduction',
                     ),
 
                     const SizedBox(
@@ -869,7 +926,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                     _readOnlyField(
                       '${_bagDeduction.toStringAsFixed(1)} kg',
                       subtitle:
-                          '1 kg per bag',
+                          isSinhala
+                              ? 'බෑගයකට 1 kg'
+                              : '1 kg per bag',
                     ),
 
                     const SizedBox(
@@ -877,7 +936,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                     ),
 
                     _fieldLabel(
-                      'Other Deduction (kg)',
+                      isSinhala
+                          ? 'වෙනත් අඩු කිරීම (kg)'
+                          : 'Other Deduction (kg)',
                     ),
 
                     const SizedBox(
@@ -909,7 +970,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                     ),
 
                     _fieldLabel(
-                      'Net Weight',
+                      isSinhala
+                          ? 'ශුද්ධ බර'
+                          : 'Net Weight',
                     ),
 
                     const SizedBox(
@@ -926,7 +989,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                     ),
 
                     _fieldLabel(
-                      'Estimated Value (LKR)',
+                      isSinhala
+                          ? 'ඇස්තමේන්තුගත වටිනාකම (LKR)'
+                          : 'Estimated Value (LKR)',
                     ),
 
                     const SizedBox(
@@ -946,7 +1011,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                     ),
 
                     _fieldLabel(
-                      'Remarks (Optional)',
+                      isSinhala
+                          ? 'සටහන් (විකල්ප)'
+                          : 'Remarks (Optional)',
                     ),
 
                     const SizedBox(
@@ -961,7 +1028,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                       decoration:
                           _inputDecoration(
                         hint:
-                            'Enter any remarks',
+                            isSinhala
+                                ? 'ඕනෑම සටහනක් ඇතුළත් කරන්න'
+                                : 'Enter any remarks',
                       ),
                     ),
 
@@ -995,10 +1064,12 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                           ),
                         ),
                         child:
-                            const Text(
-                          'Save Collection',
+                            Text(
+                          isSinhala
+                              ? 'එකතු කිරීම සුරකින්න'
+                              : 'Save Collection',
                           style:
-                              TextStyle(
+                              const TextStyle(
                             fontSize: 11,
                             fontWeight:
                                 FontWeight
@@ -1045,11 +1116,13 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
             ),
           ),
 
-          const Expanded(
+          Expanded(
             child: Text(
-              'Search Farmer',
+              isSinhala
+                  ? 'ගොවියා සොයන්න'
+                  : 'Search Farmer',
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 15,
                 fontWeight:
                     FontWeight.w700,
@@ -1325,9 +1398,11 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
               height: 16,
             ),
 
-            const Text(
-              'Confirm Collection',
-              style: TextStyle(
+            Text(
+              isSinhala
+                  ? 'එකතු කිරීම තහවුරු කරන්න'
+                  : 'Confirm Collection',
+              style: const TextStyle(
                 fontSize: 16,
                 fontWeight:
                     FontWeight.w800,
@@ -1340,7 +1415,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
             ),
 
             _summaryRow(
-              'Farmer',
+              isSinhala
+                  ? 'ගොවියා'
+                  : 'Farmer',
               _farmerName,
             ),
 
@@ -1349,7 +1426,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
             ),
 
             _summaryRow(
-              'Farmer ID',
+              isSinhala
+                  ? 'ගොවි හැඳුනුම් අංකය'
+                  : 'Farmer ID',
               _farmerIdController
                   .text,
             ),
@@ -1360,7 +1439,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
 
             if (_district.isNotEmpty) ...[
               _summaryRow(
-                'District',
+                isSinhala
+                    ? 'දිස්ත්‍රික්කය'
+                    : 'District',
                 _district,
               ),
               const SizedBox(
@@ -1369,7 +1450,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
             ],
 
             _summaryRow(
-              'Date',
+              isSinhala
+                  ? 'දිනය'
+                  : 'Date',
               _formatDate(
                 _selectedDate,
               ),
@@ -1380,7 +1463,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
             ),
 
             _summaryRow(
-              'Gross Weight',
+              isSinhala
+                  ? 'දළ බර'
+                  : 'Gross Weight',
               '${_grossWeight.toStringAsFixed(2)} kg',
             ),
 
@@ -1389,7 +1474,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
             ),
 
             _summaryRow(
-              'Bag Count',
+              isSinhala
+                  ? 'බෑග් ගණන'
+                  : 'Bag Count',
               '$_bagCount',
             ),
 
@@ -1398,7 +1485,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
             ),
 
             _summaryRow(
-              'Bag Deduction',
+              isSinhala
+                  ? 'බෑග් අඩු කිරීම'
+                  : 'Bag Deduction',
               '${_bagDeduction.toStringAsFixed(1)} kg',
             ),
 
@@ -1407,7 +1496,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
             ),
 
             _summaryRow(
-              'Other Deduction',
+              isSinhala
+                  ? 'වෙනත් අඩු කිරීම'
+                  : 'Other Deduction',
               '${_otherDeduction.toStringAsFixed(1)} kg',
             ),
 
@@ -1416,7 +1507,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
             ),
 
             _summaryRow(
-              'Net Weight',
+              isSinhala
+                  ? 'ශුද්ධ බර'
+                  : 'Net Weight',
               '${_netWeight.toStringAsFixed(2)} kg',
               highlight: true,
             ),
@@ -1426,7 +1519,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
             ),
 
             _summaryRow(
-              'Rate',
+              isSinhala
+                  ? 'අනුපාතය'
+                  : 'Rate',
               'LKR ${_ratePerKg.toStringAsFixed(2)}',
             ),
 
@@ -1435,7 +1530,9 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
             ),
 
             _summaryRow(
-              'Estimated Value',
+              isSinhala
+                  ? 'ඇස්තමේන්තුගත වටිනාකම'
+                  : 'Estimated Value',
               'LKR ${_estimatedValue.toStringAsFixed(2)}',
               highlight: true,
             ),
@@ -1471,8 +1568,10 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                       ),
                     ),
                     child:
-                        const Text(
-                      'Cancel',
+                        Text(
+                      isSinhala
+                          ? 'අවලංගු කරන්න'
+                          : 'Cancel',
                     ),
                   ),
                 ),
@@ -1516,8 +1615,10 @@ class _NewCollectionScreenState extends State<NewCollectionScreen> {
                                       Colors.white,
                                 ),
                               )
-                            : const Text(
-                                'Confirm & Save',
+                            : Text(
+                                isSinhala
+                                    ? 'තහවුරු කර සුරකින්න'
+                                    : 'Confirm & Save',
                               ),
                   ),
                 ),

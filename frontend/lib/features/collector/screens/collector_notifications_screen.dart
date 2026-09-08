@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import '../../../core/services/collector_storage_service.dart';
+import '../../../core/services/language_service.dart';
 
 // ===========================================================
 // COLLECTOR NOTIFICATIONS SCREEN
@@ -32,6 +33,13 @@ class _CollectorNotificationsScreenState
   static const Color textDark = Color(0xFF252B28);
   static const Color textGrey = Color(0xFF667085);
   static const Color borderColor = Color(0xFFE7ECE8);
+
+  // =========================================================
+  // LANGUAGE SERVICE
+  // =========================================================
+
+  final LanguageService languageService =
+      LanguageService.instance;
 
   // =========================================================
   // BASE URL
@@ -76,7 +84,26 @@ class _CollectorNotificationsScreenState
   void initState() {
     super.initState();
 
+    languageService.addListener(
+      _onLanguageChanged,
+    );
+
     _loadNotifications();
+  }
+
+  @override
+  void dispose() {
+    languageService.removeListener(
+      _onLanguageChanged,
+    );
+
+    super.dispose();
+  }
+
+  void _onLanguageChanged() {
+    if (!mounted) return;
+
+    setState(() {});
   }
 
   // =========================================================
@@ -84,7 +111,8 @@ class _CollectorNotificationsScreenState
   // =========================================================
 
   Future<String?> _getAuthToken() async {
-    final token = await CollectorStorageService.getToken();
+    final token =
+        await CollectorStorageService.getToken();
 
     debugPrint(
       'COLLECTOR NOTIFICATION TOKEN: '
@@ -134,8 +162,9 @@ class _CollectorNotificationsScreenState
         setState(() {
           _isLoading = false;
           _isRefreshing = false;
-          _errorMessage =
-              'Collector session not found. Please login again.';
+          _errorMessage = languageService.isSinhala
+              ? 'ගොවි එකතුකරන්නාගේ සැසිය සොයාගත නොහැක. කරුණාකර නැවත පිවිසෙන්න.'
+              : 'Collector session not found. Please login again.';
         });
 
         return;
@@ -176,11 +205,14 @@ class _CollectorNotificationsScreenState
 
         if (decoded is! Map) {
           throw Exception(
-            'Invalid notifications response',
+            languageService.isSinhala
+                ? 'දැනුම්දීම් ප්‍රතිචාරය වලංගු නොවේ.'
+                : 'Invalid notifications response',
           );
         }
 
-        final data = Map<String, dynamic>.from(decoded);
+        final data =
+            Map<String, dynamic>.from(decoded);
 
         if (data['success'] == true) {
           final rawNotifications =
@@ -188,7 +220,9 @@ class _CollectorNotificationsScreenState
 
           if (rawNotifications is! List) {
             throw Exception(
-              'Invalid notifications list',
+              languageService.isSinhala
+                  ? 'දැනුම්දීම් ලැයිස්තුව වලංගු නොවේ.'
+                  : 'Invalid notifications list',
             );
           }
 
@@ -202,7 +236,8 @@ class _CollectorNotificationsScreenState
           if (!mounted) return;
 
           setState(() {
-            _notifications = loadedNotifications;
+            _notifications =
+                loadedNotifications;
             _isLoading = false;
             _isRefreshing = false;
             _errorMessage = null;
@@ -213,7 +248,9 @@ class _CollectorNotificationsScreenState
 
         throw Exception(
           data['message']?.toString() ??
-              'Failed to load notifications',
+              (languageService.isSinhala
+                  ? 'දැනුම්දීම් ලබාගැනීමට නොහැක.'
+                  : 'Failed to load notifications'),
         );
       }
 
@@ -231,8 +268,9 @@ class _CollectorNotificationsScreenState
         setState(() {
           _isLoading = false;
           _isRefreshing = false;
-          _errorMessage =
-              'Collector session expired. Please login again.';
+          _errorMessage = languageService.isSinhala
+              ? 'ගොවි එකතුකරන්නාගේ සැසිය කල් ඉකුත් වී ඇත. කරුණාකර නැවත පිවිසෙන්න.'
+              : 'Collector session expired. Please login again.';
         });
 
         return;
@@ -252,15 +290,18 @@ class _CollectorNotificationsScreenState
         setState(() {
           _isLoading = false;
           _isRefreshing = false;
-          _errorMessage =
-              'Notification API was not found on the server.';
+          _errorMessage = languageService.isSinhala
+              ? 'දැනුම්දීම් API එක server එකේ සොයාගත නොහැක.'
+              : 'Notification API was not found on the server.';
         });
 
         return;
       }
 
       throw Exception(
-        'Server returned ${response.statusCode}',
+        languageService.isSinhala
+            ? 'Server වෙතින් ${response.statusCode} දෝෂයක් ලැබුණි.'
+            : 'Server returned ${response.statusCode}',
       );
     } catch (error) {
       debugPrint(
@@ -293,7 +334,8 @@ class _CollectorNotificationsScreenState
       return;
     }
 
-    final notification = _notifications[index];
+    final notification =
+        _notifications[index];
 
     // Already read
     if (notification.isRead) {
@@ -372,7 +414,8 @@ class _CollectorNotificationsScreenState
     // =======================================================
 
     setState(() {
-      for (final notification in _notifications) {
+      for (final notification
+          in _notifications) {
         notification.isRead = true;
       }
     });
@@ -490,22 +533,26 @@ class _CollectorNotificationsScreenState
         );
       },
       child: ListView.separated(
-        physics: const AlwaysScrollableScrollPhysics(
+        physics:
+            const AlwaysScrollableScrollPhysics(
           parent: BouncingScrollPhysics(),
         ),
-        padding: const EdgeInsets.fromLTRB(
+        padding:
+            const EdgeInsets.fromLTRB(
           14,
           16,
           14,
           24,
         ),
-        itemCount: _notifications.length,
+        itemCount:
+            _notifications.length,
         separatorBuilder: (_, __) {
           return const SizedBox(
             height: 9,
           );
         },
-        itemBuilder: (context, index) {
+        itemBuilder:
+            (context, index) {
           return _buildNotificationCard(
             _notifications[index],
             index,
@@ -520,23 +567,32 @@ class _CollectorNotificationsScreenState
   // =========================================================
 
   Widget _buildHeader() {
+    final bool isSinhala =
+        languageService.isSinhala;
+
     return Container(
       height: 56,
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
+      padding:
+          const EdgeInsets.symmetric(
         horizontal: 14,
       ),
-      decoration: const BoxDecoration(
+      decoration:
+          const BoxDecoration(
         color: primaryGreen,
       ),
       child: Row(
         children: [
-          const Expanded(
+          Expanded(
             child: Text(
-              'Notifications',
-              style: TextStyle(
+              isSinhala
+                  ? 'දැනුම්දීම්'
+                  : 'Notifications',
+              style:
+                  const TextStyle(
                 fontSize: 15,
-                fontWeight: FontWeight.w700,
+                fontWeight:
+                    FontWeight.w700,
                 color: Colors.white,
               ),
             ),
@@ -547,7 +603,8 @@ class _CollectorNotificationsScreenState
             const SizedBox(
               width: 14,
               height: 14,
-              child: CircularProgressIndicator(
+              child:
+                  CircularProgressIndicator(
                 strokeWidth: 1.8,
                 color: Colors.white,
               ),
@@ -557,19 +614,27 @@ class _CollectorNotificationsScreenState
           if (_unreadCount > 0 &&
               !_isRefreshing)
             TextButton(
-              onPressed: _markAllAsRead,
-              style: TextButton.styleFrom(
-                foregroundColor: Colors.white,
+              onPressed:
+                  _markAllAsRead,
+              style:
+                  TextButton.styleFrom(
+                foregroundColor:
+                    Colors.white,
                 padding:
-                    const EdgeInsets.symmetric(
+                    const EdgeInsets
+                        .symmetric(
                   horizontal: 8,
                 ),
               ),
-              child: const Text(
-                'Mark all as read',
-                style: TextStyle(
+              child: Text(
+                isSinhala
+                    ? 'සියල්ල කියවූ ලෙස සලකුණු කරන්න'
+                    : 'Mark all as read',
+                style:
+                    const TextStyle(
                   fontSize: 9,
-                  fontWeight: FontWeight.w600,
+                  fontWeight:
+                      FontWeight.w600,
                 ),
               ),
             ),
@@ -586,7 +651,8 @@ class _CollectorNotificationsScreenState
     _NotificationItem notification,
     int index,
   ) {
-    final icon = _getNotificationIcon(
+    final icon =
+        _getNotificationIcon(
       notification.type,
     );
 
@@ -594,14 +660,18 @@ class _CollectorNotificationsScreenState
       onTap: () {
         _markAsRead(index);
       },
-      borderRadius: BorderRadius.circular(11),
+      borderRadius:
+          BorderRadius.circular(11),
       child: AnimatedContainer(
-        duration: const Duration(
+        duration:
+            const Duration(
           milliseconds: 180,
         ),
         width: double.infinity,
-        padding: const EdgeInsets.all(13),
-        decoration: BoxDecoration(
+        padding:
+            const EdgeInsets.all(13),
+        decoration:
+            BoxDecoration(
           // UNREAD = LIGHT GREEN
           // READ = WHITE
           color: notification.isRead
@@ -614,7 +684,9 @@ class _CollectorNotificationsScreenState
           border: Border.all(
             color: notification.isRead
                 ? borderColor
-                : const Color(0xFFCFE5D5),
+                : const Color(
+                    0xFFCFE5D5,
+                  ),
           ),
         ),
         child: Row(
@@ -630,8 +702,10 @@ class _CollectorNotificationsScreenState
               height: 38,
               decoration:
                   const BoxDecoration(
-                color: Color(0xFFE3F1E7),
-                shape: BoxShape.circle,
+                color:
+                    Color(0xFFE3F1E7),
+                shape:
+                    BoxShape.circle,
               ),
               child: Icon(
                 icon,
@@ -663,48 +737,50 @@ class _CollectorNotificationsScreenState
                     children: [
                       Expanded(
                         child: Text(
-                          notification.title,
-                          style: TextStyle(
-                            fontSize: 10.5,
+                          notification
+                              .title,
+                          style:
+                              TextStyle(
+                            fontSize:
+                                10.5,
 
                             // UNREAD = BOLD
                             // READ = NORMAL/SEMIBOLD
                             fontWeight:
-                                notification.isRead
-                                    ? FontWeight.w600
-                                    : FontWeight.w700,
+                                notification
+                                        .isRead
+                                    ? FontWeight
+                                        .w600
+                                    : FontWeight
+                                        .w700,
 
-                            color: textDark,
+                            color:
+                                textDark,
                           ),
                         ),
                       ),
 
                       // =================================================
                       // ONLY UNREAD DOT
-                      //
-                      // When notification becomes READ:
-                      // notification.isRead = true
-                      //
-                      // Therefore this dot disappears automatically.
-                      //
-                      // NO "READ" TEXT
-                      // NO DOUBLE TICK
-                      // NO READ ICON
                       // =================================================
 
-                      if (!notification.isRead)
+                      if (!notification
+                          .isRead)
                         Container(
                           width: 7,
                           height: 7,
                           margin:
-                              const EdgeInsets.only(
+                              const EdgeInsets
+                                  .only(
                             top: 3,
                             left: 8,
                           ),
                           decoration:
                               const BoxDecoration(
-                            color: primaryGreen,
-                            shape: BoxShape.circle,
+                            color:
+                                primaryGreen,
+                            shape:
+                                BoxShape.circle,
                           ),
                         ),
                     ],
@@ -719,8 +795,10 @@ class _CollectorNotificationsScreenState
                   // =================================================
 
                   Text(
-                    notification.message,
-                    style: const TextStyle(
+                    notification
+                        .message,
+                    style:
+                        const TextStyle(
                       fontSize: 9,
                       height: 1.45,
                       color: textGrey,
@@ -737,9 +815,11 @@ class _CollectorNotificationsScreenState
 
                   Text(
                     notification.time,
-                    style: const TextStyle(
+                    style:
+                        const TextStyle(
                       fontSize: 8,
-                      color: Color(0xFF98A2B3),
+                      color:
+                          Color(0xFF98A2B3),
                     ),
                   ),
                 ],
@@ -763,16 +843,19 @@ class _CollectorNotificationsScreenState
         return Icons.route_outlined;
 
       case NotificationType.farmer:
-        return Icons.person_add_alt_1_outlined;
+        return Icons
+            .person_add_alt_1_outlined;
 
       case NotificationType.verified:
         return Icons.verified_outlined;
 
       case NotificationType.rejected:
-        return Icons.error_outline_rounded;
+        return Icons
+            .error_outline_rounded;
 
       case NotificationType.general:
-        return Icons.notifications_none_rounded;
+        return Icons
+            .notifications_none_rounded;
     }
   }
 
@@ -781,19 +864,26 @@ class _CollectorNotificationsScreenState
   // =========================================================
 
   Widget _buildErrorState() {
+    final bool isSinhala =
+        languageService.isSinhala;
+
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(30),
+        padding:
+            const EdgeInsets.all(30),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisSize:
+              MainAxisSize.min,
           children: [
             Container(
               width: 64,
               height: 64,
               decoration:
                   const BoxDecoration(
-                color: Color(0xFFFFF0F0),
-                shape: BoxShape.circle,
+                color:
+                    Color(0xFFFFF0F0),
+                shape:
+                    BoxShape.circle,
               ),
               child: const Icon(
                 Icons.cloud_off_rounded,
@@ -806,12 +896,17 @@ class _CollectorNotificationsScreenState
               height: 14,
             ),
 
-            const Text(
-              'Unable to load notifications',
-              textAlign: TextAlign.center,
-              style: TextStyle(
+            Text(
+              isSinhala
+                  ? 'දැනුම්දීම් ලබාගත නොහැක'
+                  : 'Unable to load notifications',
+              textAlign:
+                  TextAlign.center,
+              style:
+                  const TextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w700,
+                fontWeight:
+                    FontWeight.w700,
                 color: textDark,
               ),
             ),
@@ -822,9 +917,13 @@ class _CollectorNotificationsScreenState
 
             Text(
               _errorMessage ??
-                  'Please check your connection and try again.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
+                  (isSinhala
+                      ? 'ඔබගේ අන්තර්ජාල සම්බන්ධතාවය පරීක්ෂා කර නැවත උත්සාහ කරන්න.'
+                      : 'Please check your connection and try again.'),
+              textAlign:
+                  TextAlign.center,
+              style:
+                  const TextStyle(
                 fontSize: 9.5,
                 height: 1.4,
                 color: textGrey,
@@ -837,7 +936,8 @@ class _CollectorNotificationsScreenState
 
             SizedBox(
               height: 32,
-              child: ElevatedButton(
+              child:
+                  ElevatedButton(
                 onPressed: () {
                   _loadNotifications();
                 },
@@ -849,20 +949,27 @@ class _CollectorNotificationsScreenState
                       Colors.white,
                   elevation: 0,
                   padding:
-                      const EdgeInsets.symmetric(
+                      const EdgeInsets
+                          .symmetric(
                     horizontal: 18,
                   ),
                   shape:
                       RoundedRectangleBorder(
                     borderRadius:
-                        BorderRadius.circular(7),
+                        BorderRadius.circular(
+                      7,
+                    ),
                   ),
                 ),
-                child: const Text(
-                  'Try again',
-                  style: TextStyle(
+                child: Text(
+                  isSinhala
+                      ? 'නැවත උත්සාහ කරන්න'
+                      : 'Try again',
+                  style:
+                      const TextStyle(
                     fontSize: 9,
-                    fontWeight: FontWeight.w600,
+                    fontWeight:
+                        FontWeight.w600,
                   ),
                 ),
               ),
@@ -878,6 +985,9 @@ class _CollectorNotificationsScreenState
   // =========================================================
 
   Widget _buildEmptyState() {
+    final bool isSinhala =
+        languageService.isSinhala;
+
     return RefreshIndicator(
       color: primaryGreen,
       onRefresh: () {
@@ -893,12 +1003,16 @@ class _CollectorNotificationsScreenState
         children: [
           SizedBox(
             height:
-                MediaQuery.of(context).size.height *
+                MediaQuery.of(context)
+                        .size
+                        .height *
                     0.65,
             child: Center(
               child: Padding(
                 padding:
-                    const EdgeInsets.all(30),
+                    const EdgeInsets.all(
+                  30,
+                ),
                 child: Column(
                   mainAxisSize:
                       MainAxisSize.min,
@@ -910,13 +1024,15 @@ class _CollectorNotificationsScreenState
                           const BoxDecoration(
                         color:
                             Color(0xFFE8F3EB),
-                        shape: BoxShape.circle,
+                        shape:
+                            BoxShape.circle,
                       ),
                       child: const Icon(
                         Icons
                             .notifications_none_rounded,
                         size: 29,
-                        color: primaryGreen,
+                        color:
+                            primaryGreen,
                       ),
                     ),
 
@@ -924,9 +1040,12 @@ class _CollectorNotificationsScreenState
                       height: 14,
                     ),
 
-                    const Text(
-                      'No notifications yet',
-                      style: TextStyle(
+                    Text(
+                      isSinhala
+                          ? 'තවම දැනුම්දීම් නොමැත'
+                          : 'No notifications yet',
+                      style:
+                          const TextStyle(
                         fontSize: 13,
                         fontWeight:
                             FontWeight.w700,
@@ -938,11 +1057,14 @@ class _CollectorNotificationsScreenState
                       height: 5,
                     ),
 
-                    const Text(
-                      'Important collection and route updates will appear here.',
+                    Text(
+                      isSinhala
+                          ? 'වැදගත් එකතු කිරීම් සහ මාර්ග යාවත්කාලීන කිරීම් මෙහි පෙන්වනු ඇත.'
+                          : 'Important collection and route updates will appear here.',
                       textAlign:
                           TextAlign.center,
-                      style: TextStyle(
+                      style:
+                          const TextStyle(
                         fontSize: 9.5,
                         height: 1.4,
                         color: textGrey,
@@ -1071,7 +1193,9 @@ class _NotificationItem {
     }
 
     final stringValue =
-        value?.toString().toLowerCase().trim();
+        value?.toString()
+            .toLowerCase()
+            .trim();
 
     return stringValue == '1' ||
         stringValue == 'true';
@@ -1124,7 +1248,8 @@ class _NotificationItem {
       return '';
     }
 
-    final date = DateTime.tryParse(
+    final date =
+        DateTime.tryParse(
       value.toString(),
     );
 
@@ -1132,7 +1257,8 @@ class _NotificationItem {
       return value.toString();
     }
 
-    final localDate = date.toLocal();
+    final localDate =
+        date.toLocal();
 
     final now = DateTime.now();
 

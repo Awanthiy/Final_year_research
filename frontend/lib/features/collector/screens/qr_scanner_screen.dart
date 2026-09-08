@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../../core/services/language_service.dart';
+
 class QrScannerScreen extends StatefulWidget {
   const QrScannerScreen({
     super.key,
@@ -13,25 +15,58 @@ class QrScannerScreen extends StatefulWidget {
 
 class _QrScannerScreenState
     extends State<QrScannerScreen> {
+  final LanguageService languageService =
+      LanguageService.instance;
 
   bool _scanned = false;
+
+  bool get isSinhala =>
+      languageService.isSinhala;
+
+  @override
+  void initState() {
+    super.initState();
+
+    languageService.addListener(
+      _onLanguageChanged,
+    );
+  }
+
+  @override
+  void dispose() {
+    languageService.removeListener(
+      _onLanguageChanged,
+    );
+
+    super.dispose();
+  }
+
+  void _onLanguageChanged() {
+    if (!mounted) return;
+
+    setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
+
       appBar: AppBar(
-        backgroundColor: const Color(0xff0B6B2D),
+        backgroundColor:
+            const Color(0xff0B6B2D),
         foregroundColor: Colors.white,
-        title: const Text(
-          'Scan Farmer QR',
+
+        title: Text(
+          isSinhala
+              ? 'ගොවි QR කේතය ස්කෑන් කරන්න'
+              : 'Scan Farmer QR',
         ),
       ),
 
       body: Stack(
         alignment: Alignment.center,
         children: [
-
           MobileScanner(
             onDetect: (capture) {
               if (_scanned) return;
@@ -58,7 +93,10 @@ class _QrScannerScreenState
             },
           ),
 
-          // Scanner box
+          // =====================================================
+          // SCANNER BOX
+          // =====================================================
+
           Container(
             width: 260,
             height: 260,
@@ -72,17 +110,24 @@ class _QrScannerScreenState
             ),
           ),
 
+          // =====================================================
+          // SCANNER INSTRUCTION
+          // =====================================================
+
           Positioned(
             bottom: 80,
             left: 30,
             right: 30,
             child: Text(
-              'Place the farmer QR code inside the box',
+              isSinhala
+                  ? 'ගොවි QR කේතය කොටුව තුළට තබන්න'
+                  : 'Place the farmer QR code inside the box',
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 13,
-                fontWeight: FontWeight.w600,
+                fontWeight:
+                    FontWeight.w600,
               ),
             ),
           ),

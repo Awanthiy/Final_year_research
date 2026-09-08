@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+
+import '../../../core/services/language_service.dart';
 import 'edit_collection_screen.dart';
 
-class CollectionDetailsScreen extends StatelessWidget {
+class CollectionDetailsScreen extends StatefulWidget {
   const CollectionDetailsScreen({
     super.key,
     this.farmerId = 'FRM00125',
@@ -46,13 +48,50 @@ class CollectionDetailsScreen extends StatelessWidget {
   static const Color textGrey = Color(0xff667085);
   static const Color borderColor = Color(0xffE7EBE8);
 
+  LanguageService get languageService => LanguageService.instance;
+
+  bool get isSinhala => languageService.isSinhala;
+
   bool get isVerified =>
       status.toLowerCase() == 'verified';
 
   @override
+  State<CollectionDetailsScreen> createState() =>
+      _CollectionDetailsScreenState();
+}
+
+class _CollectionDetailsScreenState
+    extends State<CollectionDetailsScreen> {
+  LanguageService get languageService =>
+      LanguageService.instance;
+
+  bool get isSinhala => languageService.isSinhala;
+
+  @override
+  void initState() {
+    super.initState();
+    languageService.addListener(_onLanguageChanged);
+  }
+
+  @override
+  void dispose() {
+    languageService.removeListener(_onLanguageChanged);
+    super.dispose();
+  }
+
+  void _onLanguageChanged() {
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  bool get isVerified =>
+      widget.status.toLowerCase() == 'verified';
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: backgroundColor,
+      backgroundColor:
+          CollectionDetailsScreen.backgroundColor,
       body: SafeArea(
         child: Column(
           children: [
@@ -60,7 +99,8 @@ class CollectionDetailsScreen extends StatelessWidget {
 
             Expanded(
               child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
+                physics:
+                    const BouncingScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(
                   16,
                   12,
@@ -68,7 +108,8 @@ class CollectionDetailsScreen extends StatelessWidget {
                   24,
                 ),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment:
+                      CrossAxisAlignment.start,
                   children: [
                     _buildFarmerCard(),
 
@@ -78,10 +119,13 @@ class CollectionDetailsScreen extends StatelessWidget {
 
                     const SizedBox(height: 18),
 
-                    const Text(
-                      'Collection Information',
-                      style: TextStyle(
-                        color: textDark,
+                    Text(
+                      isSinhala
+                          ? 'එකතු කිරීමේ තොරතුරු'
+                          : 'Collection Information',
+                      style: const TextStyle(
+                        color:
+                            CollectionDetailsScreen.textDark,
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                       ),
@@ -101,10 +145,11 @@ class CollectionDetailsScreen extends StatelessWidget {
 
                     const SizedBox(height: 18),
 
-                    const Text(
-                      'Remarks',
-                      style: TextStyle(
-                        color: textDark,
+                    Text(
+                      isSinhala ? 'සටහන්' : 'Remarks',
+                      style: const TextStyle(
+                        color:
+                            CollectionDetailsScreen.textDark,
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                       ),
@@ -116,7 +161,6 @@ class CollectionDetailsScreen extends StatelessWidget {
 
                     const SizedBox(height: 16),
 
-                    // Pending collection only
                     if (!isVerified) ...[
                       _buildEditButton(context),
                       const SizedBox(height: 10),
@@ -140,7 +184,7 @@ class CollectionDetailsScreen extends StatelessWidget {
   Widget _buildHeader(BuildContext context) {
     return Container(
       height: 56,
-      color: primaryGreen,
+      color: CollectionDetailsScreen.primaryGreen,
       child: Row(
         children: [
           SizedBox(
@@ -157,11 +201,13 @@ class CollectionDetailsScreen extends StatelessWidget {
             ),
           ),
 
-          const Expanded(
+          Expanded(
             child: Text(
-              'Collection Details',
+              isSinhala
+                  ? 'එකතු කිරීමේ විස්තර'
+                  : 'Collection Details',
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
                 color: Colors.white,
@@ -188,12 +234,14 @@ class CollectionDetailsScreen extends StatelessWidget {
         children: [
           Expanded(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment:
+                  CrossAxisAlignment.start,
               children: [
                 Text(
-                  farmerName,
+                  widget.farmerName,
                   style: const TextStyle(
-                    color: textDark,
+                    color:
+                        CollectionDetailsScreen.textDark,
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                   ),
@@ -202,9 +250,10 @@ class CollectionDetailsScreen extends StatelessWidget {
                 const SizedBox(height: 3),
 
                 Text(
-                  farmerId,
+                  widget.farmerId,
                   style: const TextStyle(
-                    color: textGrey,
+                    color:
+                        CollectionDetailsScreen.textGrey,
                     fontSize: 8.5,
                   ),
                 ),
@@ -212,9 +261,10 @@ class CollectionDetailsScreen extends StatelessWidget {
                 const SizedBox(height: 3),
 
                 Text(
-                  area,
+                  widget.area,
                   style: const TextStyle(
-                    color: textGrey,
+                    color:
+                        CollectionDetailsScreen.textGrey,
                     fontSize: 8.5,
                   ),
                 ),
@@ -245,12 +295,14 @@ class CollectionDetailsScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(5),
       ),
       child: Text(
-        status,
+        isVerified
+            ? (isSinhala ? 'තහවුරු කළ' : 'Verified')
+            : (isSinhala ? 'පොරොත්තුවෙන්' : 'Pending'),
         style: TextStyle(
           fontSize: 8,
           fontWeight: FontWeight.w700,
           color: isVerified
-              ? primaryGreen
+              ? CollectionDetailsScreen.primaryGreen
               : const Color(0xffD97706),
         ),
       ),
@@ -274,31 +326,34 @@ class CollectionDetailsScreen extends StatelessWidget {
           const Icon(
             Icons.calendar_month_outlined,
             size: 17,
-            color: primaryGreen,
+            color: CollectionDetailsScreen.primaryGreen,
           ),
 
           const SizedBox(width: 8),
 
           Expanded(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment:
+                  CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Date',
-                  style: TextStyle(
+                Text(
+                  isSinhala ? 'දිනය' : 'Date',
+                  style: const TextStyle(
                     fontSize: 8,
-                    color: textGrey,
+                    color:
+                        CollectionDetailsScreen.textGrey,
                   ),
                 ),
 
                 const SizedBox(height: 2),
 
                 Text(
-                  date,
+                  widget.date,
                   style: const TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
-                    color: textDark,
+                    color:
+                        CollectionDetailsScreen.textDark,
                   ),
                 ),
               ],
@@ -308,7 +363,8 @@ class CollectionDetailsScreen extends StatelessWidget {
           Container(
             width: 1,
             height: 28,
-            color: borderColor,
+            color:
+                CollectionDetailsScreen.borderColor,
           ),
 
           const SizedBox(width: 12),
@@ -316,30 +372,33 @@ class CollectionDetailsScreen extends StatelessWidget {
           const Icon(
             Icons.access_time_rounded,
             size: 16,
-            color: primaryGreen,
+            color: CollectionDetailsScreen.primaryGreen,
           ),
 
           const SizedBox(width: 7),
 
           Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment:
+                CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Time',
-                style: TextStyle(
+              Text(
+                isSinhala ? 'වේලාව' : 'Time',
+                style: const TextStyle(
                   fontSize: 8,
-                  color: textGrey,
+                  color:
+                      CollectionDetailsScreen.textGrey,
                 ),
               ),
 
               const SizedBox(height: 2),
 
               Text(
-                time,
+                widget.time,
                 style: const TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
-                  color: textDark,
+                  color:
+                      CollectionDetailsScreen.textDark,
                 ),
               ),
             ],
@@ -360,36 +419,50 @@ class CollectionDetailsScreen extends StatelessWidget {
       child: Column(
         children: [
           _detailRow(
-            title: 'Gross Weight',
+            title: isSinhala
+                ? 'දළ බර'
+                : 'Gross Weight',
             value:
-                '${grossWeight.toStringAsFixed(2)} kg',
+                '${widget.grossWeight.toStringAsFixed(2)} kg',
           ),
 
           _divider(),
 
           _detailRow(
-            title: 'Bag Count',
-            value: '$bagCount',
+            title: isSinhala
+                ? 'මලු ගණන'
+                : 'Bag Count',
+            value: '${widget.bagCount}',
           ),
 
           _divider(),
 
           _detailRow(
-            title: 'Bag Deduction',
-            subtitle: '1 kg per bag',
+            title: isSinhala
+                ? 'මලු අඩු කිරීම'
+                : 'Bag Deduction',
+            subtitle: isSinhala
+                ? 'එක් මලකට කිලෝග්‍රෑම් 1'
+                : '1 kg per bag',
             value:
-                '- ${bagDeduction.toStringAsFixed(2)} kg',
-            valueColor: const Color(0xffD92D20),
+                '- ${widget.bagDeduction.toStringAsFixed(2)} kg',
+            valueColor:
+                const Color(0xffD92D20),
           ),
 
           _divider(),
 
           _detailRow(
-            title: 'Other Deduction',
-            subtitle: 'Transport / Other',
+            title: isSinhala
+                ? 'වෙනත් අඩු කිරීම'
+                : 'Other Deduction',
+            subtitle: isSinhala
+                ? 'ප්‍රවාහන / වෙනත්'
+                : 'Transport / Other',
             value:
-                '- ${otherDeduction.toStringAsFixed(2)} kg',
-            valueColor: const Color(0xffD92D20),
+                '- ${widget.otherDeduction.toStringAsFixed(2)} kg',
+            valueColor:
+                const Color(0xffD92D20),
           ),
         ],
       ),
@@ -408,30 +481,33 @@ class CollectionDetailsScreen extends StatelessWidget {
         vertical: 13,
       ),
       decoration: BoxDecoration(
-        color: lightGreen,
+        color: CollectionDetailsScreen.lightGreen,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: primaryGreen.withOpacity(0.08),
+          color: CollectionDetailsScreen.primaryGreen
+              .withOpacity(0.08),
         ),
       ),
       child: Column(
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Net Weight',
-                  style: TextStyle(
-                    color: textGrey,
+                  isSinhala ? 'ශුද්ධ බර' : 'Net Weight',
+                  style: const TextStyle(
+                    color:
+                        CollectionDetailsScreen.textGrey,
                     fontSize: 10,
                   ),
                 ),
               ),
 
               Text(
-                '${netWeight.toStringAsFixed(2)} kg',
+                '${widget.netWeight.toStringAsFixed(2)} kg',
                 style: const TextStyle(
-                  color: primaryGreen,
+                  color:
+                      CollectionDetailsScreen.primaryGreen,
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
                 ),
@@ -443,27 +519,32 @@ class CollectionDetailsScreen extends StatelessWidget {
 
           Divider(
             height: 1,
-            color: primaryGreen.withOpacity(0.12),
+            color: CollectionDetailsScreen.primaryGreen
+                .withOpacity(0.12),
           ),
 
           const SizedBox(height: 10),
 
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Rate (LKR/kg)',
-                  style: TextStyle(
-                    color: textGrey,
+                  isSinhala
+                      ? 'අනුපාතය (LKR/kg)'
+                      : 'Rate (LKR/kg)',
+                  style: const TextStyle(
+                    color:
+                        CollectionDetailsScreen.textGrey,
                     fontSize: 10,
                   ),
                 ),
               ),
 
               Text(
-                'LKR ${rate.toStringAsFixed(2)}',
+                'LKR ${widget.rate.toStringAsFixed(2)}',
                 style: const TextStyle(
-                  color: textDark,
+                  color:
+                      CollectionDetailsScreen.textDark,
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                 ),
@@ -490,16 +571,20 @@ class CollectionDetailsScreen extends StatelessWidget {
         color: const Color(0xffF0F7F2),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: primaryGreen.withOpacity(0.08),
+          color: CollectionDetailsScreen.primaryGreen
+              .withOpacity(0.08),
         ),
       ),
       child: Row(
         children: [
-          const Expanded(
+          Expanded(
             child: Text(
-              'Estimated Value',
-              style: TextStyle(
-                color: primaryGreen,
+              isSinhala
+                  ? 'ඇස්තමේන්තුගත වටිනාකම'
+                  : 'Estimated Value',
+              style: const TextStyle(
+                color:
+                    CollectionDetailsScreen.primaryGreen,
                 fontSize: 10.5,
                 fontWeight: FontWeight.w700,
               ),
@@ -507,9 +592,10 @@ class CollectionDetailsScreen extends StatelessWidget {
           ),
 
           Text(
-            'LKR ${totalValue.toStringAsFixed(2)}',
+            'LKR ${widget.totalValue.toStringAsFixed(2)}',
             style: const TextStyle(
-              color: primaryGreen,
+              color:
+                  CollectionDetailsScreen.primaryGreen,
               fontSize: 14,
               fontWeight: FontWeight.w800,
             ),
@@ -535,18 +621,21 @@ class CollectionDetailsScreen extends StatelessWidget {
           const Icon(
             Icons.notes_rounded,
             size: 17,
-            color: primaryGreen,
+            color: CollectionDetailsScreen.primaryGreen,
           ),
 
           const SizedBox(width: 8),
 
           Expanded(
             child: Text(
-              remarks.isEmpty
-                  ? 'No remarks added.'
-                  : remarks,
+              widget.remarks.isEmpty
+                  ? (isSinhala
+                      ? 'සටහන් කිසිවක් එකතු කර නැත.'
+                      : 'No remarks added.')
+                  : widget.remarks,
               style: const TextStyle(
-                color: textGrey,
+                color:
+                    CollectionDetailsScreen.textGrey,
                 fontSize: 10,
                 height: 1.4,
               ),
@@ -576,15 +665,15 @@ class CollectionDetailsScreen extends StatelessWidget {
             MaterialPageRoute(
               builder: (_) =>
                   EditCollectionScreen(
-                farmerId: farmerId,
-                farmerName: farmerName,
-                date: date,
-                grossWeight: grossWeight,
-                bagCount: bagCount,
+                farmerId: widget.farmerId,
+                farmerName: widget.farmerName,
+                date: widget.date,
+                grossWeight: widget.grossWeight,
+                bagCount: widget.bagCount,
                 otherDeduction:
-                    otherDeduction,
-                rate: rate,
-                remarks: remarks,
+                    widget.otherDeduction,
+                rate: widget.rate,
+                remarks: widget.remarks,
               ),
             ),
           );
@@ -600,8 +689,6 @@ class CollectionDetailsScreen extends StatelessWidget {
 
           if (updated == true &&
               context.mounted) {
-            // Close details page and tell
-            // My Collections page to refresh.
             Navigator.pop(
               context,
               true,
@@ -614,16 +701,19 @@ class CollectionDetailsScreen extends StatelessWidget {
           size: 17,
         ),
 
-        label: const Text(
-          'Edit Collection',
-          style: TextStyle(
+        label: Text(
+          isSinhala
+              ? 'එකතු කිරීම සංස්කරණය කරන්න'
+              : 'Edit Collection',
+          style: const TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w700,
           ),
         ),
 
         style: ElevatedButton.styleFrom(
-          backgroundColor: primaryGreen,
+          backgroundColor:
+              CollectionDetailsScreen.primaryGreen,
           foregroundColor: Colors.white,
           elevation: 0,
           shape: RoundedRectangleBorder(
@@ -664,7 +754,7 @@ class CollectionDetailsScreen extends StatelessWidget {
                 ? Icons.lock_outline_rounded
                 : Icons.edit_note_rounded,
             color: isVerified
-                ? primaryGreen
+                ? CollectionDetailsScreen.primaryGreen
                 : const Color(0xffB7791F),
             size: 17,
           ),
@@ -678,11 +768,16 @@ class CollectionDetailsScreen extends StatelessWidget {
               children: [
                 Text(
                   isVerified
-                      ? 'Collection Verified'
-                      : 'Collection Pending',
+                      ? (isSinhala
+                          ? 'එකතු කිරීම තහවුරු කර ඇත'
+                          : 'Collection Verified')
+                      : (isSinhala
+                          ? 'එකතු කිරීම තහවුරු කිරීම සඳහා පොරොත්තුවෙන්'
+                          : 'Collection Pending'),
                   style: TextStyle(
                     color: isVerified
-                        ? primaryGreen
+                        ? CollectionDetailsScreen
+                            .primaryGreen
                         : const Color(
                             0xff9A6700,
                           ),
@@ -696,10 +791,15 @@ class CollectionDetailsScreen extends StatelessWidget {
 
                 Text(
                   isVerified
-                      ? 'This collection has been verified by the administrator and can no longer be edited.'
-                      : 'This collection is waiting for verification. You can edit incorrect details before the administrator verifies it.',
+                      ? (isSinhala
+                          ? 'මෙම එකතු කිරීම පරිපාලකයා විසින් තහවුරු කර ඇති බැවින් තවදුරටත් සංස්කරණය කළ නොහැක.'
+                          : 'This collection has been verified by the administrator and can no longer be edited.')
+                      : (isSinhala
+                          ? 'මෙම එකතු කිරීම තහවුරු කිරීම සඳහා පොරොත්තුවෙන් පවතී. පරිපාලකයා තහවුරු කිරීමට පෙර වැරදි තොරතුරු සංස්කරණය කළ හැක.'
+                          : 'This collection is waiting for verification. You can edit incorrect details before the administrator verifies it.'),
                   style: const TextStyle(
-                    color: textGrey,
+                    color:
+                        CollectionDetailsScreen.textGrey,
                     fontSize: 9,
                     height: 1.4,
                   ),
@@ -720,7 +820,8 @@ class CollectionDetailsScreen extends StatelessWidget {
     required String title,
     required String value,
     String? subtitle,
-    Color valueColor = textDark,
+    Color valueColor =
+        CollectionDetailsScreen.textDark,
   }) {
     return Padding(
       padding: const EdgeInsets.symmetric(
@@ -737,7 +838,8 @@ class CollectionDetailsScreen extends StatelessWidget {
                 Text(
                   title,
                   style: const TextStyle(
-                    color: textDark,
+                    color:
+                        CollectionDetailsScreen.textDark,
                     fontSize: 10,
                     fontWeight:
                         FontWeight.w600,
@@ -750,7 +852,8 @@ class CollectionDetailsScreen extends StatelessWidget {
                   Text(
                     subtitle,
                     style: const TextStyle(
-                      color: textGrey,
+                      color:
+                          CollectionDetailsScreen.textGrey,
                       fontSize: 8,
                     ),
                   ),
@@ -775,7 +878,8 @@ class CollectionDetailsScreen extends StatelessWidget {
   Widget _divider() {
     return const Divider(
       height: 1,
-      color: borderColor,
+      color:
+          CollectionDetailsScreen.borderColor,
       indent: 13,
       endIndent: 13,
     );
@@ -787,7 +891,8 @@ class CollectionDetailsScreen extends StatelessWidget {
       borderRadius:
           BorderRadius.circular(10),
       border: Border.all(
-        color: borderColor,
+        color:
+            CollectionDetailsScreen.borderColor,
       ),
     );
   }

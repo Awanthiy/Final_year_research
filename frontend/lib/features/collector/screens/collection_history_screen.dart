@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'collection_details_screen.dart';
 import '/../core/services/collector_collection_service.dart';
 import '../../../core/services/profile_image_notifier.dart';
+import '../../../core/services/language_service.dart';
+
 class CollectionHistoryScreen extends StatefulWidget {
   const CollectionHistoryScreen({
     super.key,
@@ -35,6 +37,16 @@ class _CollectionHistoryScreenState
       Color(0xffE7EBE8);
 
   // =========================================================
+  // LANGUAGE
+  // =========================================================
+
+  final LanguageService languageService =
+      LanguageService.instance;
+
+  bool get isSinhala =>
+      languageService.isSinhala;
+
+  // =========================================================
   // STATE
   // =========================================================
 
@@ -54,7 +66,26 @@ class _CollectionHistoryScreenState
   void initState() {
     super.initState();
 
+    languageService.addListener(
+      _onLanguageChanged,
+    );
+
     _loadCollections();
+  }
+
+  @override
+  void dispose() {
+    languageService.removeListener(
+      _onLanguageChanged,
+    );
+
+    super.dispose();
+  }
+
+  void _onLanguageChanged() {
+    if (!mounted) return;
+
+    setState(() {});
   }
 
   // =========================================================
@@ -71,7 +102,8 @@ class _CollectionHistoryScreenState
 
     try {
       final result =
-          await CollectorCollectionService.getMyCollections();
+          await CollectorCollectionService
+              .getMyCollections();
 
       if (!mounted) return;
 
@@ -81,7 +113,9 @@ class _CollectionHistoryScreenState
 
           _errorMessage =
               result['message']?.toString() ??
-                  'Unable to load collections.';
+                  (isSinhala
+                      ? 'එකතු කිරීම් පූරණය කළ නොහැක.'
+                      : 'Unable to load collections.');
         });
 
         return;
@@ -112,7 +146,9 @@ class _CollectionHistoryScreenState
       setState(() {
         _isLoading = false;
         _errorMessage =
-            'Unable to load collections.';
+            isSinhala
+                ? 'එකතු කිරීම් පූරණය කළ නොහැක.'
+                : 'Unable to load collections.';
       });
 
       debugPrint(
@@ -249,11 +285,15 @@ class _CollectionHistoryScreenState
               color: Color(0xffD92D20),
             ),
 
-            const SizedBox(height: 10),
+            const SizedBox(
+              height: 10,
+            ),
 
             Text(
               _errorMessage ??
-                  'Unable to load collections.',
+                  (isSinhala
+                      ? 'එකතු කිරීම් පූරණය කළ නොහැක.'
+                      : 'Unable to load collections.'),
               textAlign:
                   TextAlign.center,
               style: const TextStyle(
@@ -262,7 +302,9 @@ class _CollectionHistoryScreenState
               ),
             ),
 
-            const SizedBox(height: 12),
+            const SizedBox(
+              height: 12,
+            ),
 
             ElevatedButton(
               onPressed:
@@ -275,8 +317,10 @@ class _CollectionHistoryScreenState
                     Colors.white,
                 elevation: 0,
               ),
-              child: const Text(
-                'Retry',
+              child: Text(
+                isSinhala
+                    ? 'නැවත උත්සාහ කරන්න'
+                    : 'Retry',
               ),
             ),
           ],
@@ -298,11 +342,13 @@ class _CollectionHistoryScreenState
           const BoxDecoration(
         color: primaryGreen,
       ),
-      child: const Text(
-        'My Collections',
+      child: Text(
+        isSinhala
+            ? 'මගේ එකතු කිරීම්'
+            : 'My Collections',
         textAlign:
             TextAlign.center,
-        style: TextStyle(
+        style: const TextStyle(
           fontSize: 15,
           fontWeight:
               FontWeight.w700,
@@ -322,15 +368,24 @@ class _CollectionHistoryScreenState
       child: Row(
         children: [
           _buildTab(
-            title: 'All',
+            title:
+                isSinhala
+                    ? 'සියල්ල'
+                    : 'All',
             index: 0,
           ),
           _buildTab(
-            title: 'Verified',
+            title:
+                isSinhala
+                    ? 'තහවුරු කළ'
+                    : 'Verified',
             index: 1,
           ),
           _buildTab(
-            title: 'Pending',
+            title:
+                isSinhala
+                    ? 'අපේක්ෂිත'
+                    : 'Pending',
             index: 2,
           ),
         ],
@@ -716,7 +771,7 @@ class _CollectionHistoryScreenState
             BorderRadius.circular(4),
       ),
       child: Text(
-        status,
+        _localizedStatus(status),
         style: TextStyle(
           fontSize: 7.5,
           fontWeight:
@@ -736,6 +791,35 @@ class _CollectionHistoryScreenState
   }
 
   // =========================================================
+  // LOCALIZED STATUS
+  // =========================================================
+
+  String _localizedStatus(
+    String status,
+  ) {
+    switch (
+        status.toLowerCase()) {
+      case 'verified':
+        return isSinhala
+            ? 'තහවුරු කළ'
+            : 'Verified';
+
+      case 'pending':
+        return isSinhala
+            ? 'අපේක්ෂිත'
+            : 'Pending';
+
+      case 'rejected':
+        return isSinhala
+            ? 'ප්‍රතික්ෂේප කළ'
+            : 'Rejected';
+
+      default:
+        return status;
+    }
+  }
+
+  // =========================================================
   // EMPTY STATE
   // =========================================================
 
@@ -746,30 +830,34 @@ class _CollectionHistoryScreenState
       child: ListView(
         physics:
             const AlwaysScrollableScrollPhysics(),
-        children: const [
-          SizedBox(
+        children: [
+          const SizedBox(
             height: 180,
           ),
 
-          Icon(
+          const Icon(
             Icons.inbox_outlined,
             size: 38,
             color:
                 Color(0xff98A2B3),
           ),
 
-          SizedBox(
+          const SizedBox(
             height: 8,
           ),
 
           Center(
             child: Text(
-              'No collections found',
-              style: TextStyle(
+              isSinhala
+                  ? 'එකතු කිරීම් හමු නොවීය'
+                  : 'No collections found',
+              style:
+                  const TextStyle(
                 fontSize: 11,
                 fontWeight:
                     FontWeight.w600,
-                color: textGrey,
+                color:
+                    textGrey,
               ),
             ),
           ),

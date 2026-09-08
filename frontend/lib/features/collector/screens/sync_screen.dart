@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import '../../../core/services/collector_storage_service.dart';
+import '../../../core/services/language_service.dart';
 
 class SyncScreen extends StatefulWidget {
   const SyncScreen({
@@ -50,6 +51,16 @@ class _SyncScreenState
       Color(0xffE3E8E5);
 
   // =========================================================
+  // LANGUAGE
+  // =========================================================
+
+  final LanguageService languageService =
+      LanguageService.instance;
+
+  bool get isSinhala =>
+      languageService.isSinhala;
+
+  // =========================================================
   // STATE
   // =========================================================
 
@@ -70,7 +81,26 @@ class _SyncScreenState
   void initState() {
     super.initState();
 
+    languageService.addListener(
+      _onLanguageChanged,
+    );
+
     _loadSyncData();
+  }
+
+  @override
+  void dispose() {
+    languageService.removeListener(
+      _onLanguageChanged,
+    );
+
+    super.dispose();
+  }
+
+  void _onLanguageChanged() {
+    if (!mounted) return;
+
+    setState(() {});
   }
 
   // =========================================================
@@ -116,9 +146,11 @@ class _SyncScreenState
 
       ScaffoldMessenger.of(context)
           .showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'There are no pending records to sync.',
+            isSinhala
+                ? 'සමමුහුර්ත කිරීමට අපේක්ෂිත වාර්තා නොමැත.'
+                : 'There are no pending records to sync.',
           ),
         ),
       );
@@ -144,9 +176,11 @@ class _SyncScreenState
 
       ScaffoldMessenger.of(context)
           .showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Your session has expired. Please login again.',
+            isSinhala
+                ? 'ඔබගේ සැසිය කල් ඉකුත් වී ඇත. කරුණාකර නැවත පිවිසෙන්න.'
+                : 'Your session has expired. Please login again.',
           ),
         ),
       );
@@ -171,7 +205,6 @@ class _SyncScreenState
         headers: {
           'Content-Type':
               'application/json',
-
           'Authorization':
               'Bearer $token',
         },
@@ -213,15 +246,13 @@ class _SyncScreenState
         final failed =
             responseData['failed'];
 
-        final syncedList =
-            synced is List
-                ? synced
-                : [];
+        final syncedList = synced is List
+            ? synced
+            : [];
 
-        final failedList =
-            failed is List
-                ? failed
-                : [];
+        final failedList = failed is List
+            ? failed
+            : [];
 
         // ---------------------------------------------------
         // GET LOCAL IDS OF SUCCESSFUL RECORDS
@@ -299,7 +330,9 @@ class _SyncScreenState
           ).showSnackBar(
             SnackBar(
               content: Text(
-                '${syncedList.length} collection(s) synced successfully.',
+                isSinhala
+                    ? '${syncedList.length} එකතු කිරීම් සාර්ථකව සමමුහුර්ත කරන ලදී.'
+                    : '${syncedList.length} collection(s) synced successfully.',
               ),
             ),
           );
@@ -309,8 +342,10 @@ class _SyncScreenState
           ).showSnackBar(
             SnackBar(
               content: Text(
-                '${syncedList.length} synced, '
-                '${failedList.length} failed.',
+                isSinhala
+                    ? '${syncedList.length} සමමුහුර්ත කරන ලදී, ${failedList.length} අසාර්ථක විය.'
+                    : '${syncedList.length} synced, '
+                      '${failedList.length} failed.',
               ),
             ),
           );
@@ -325,9 +360,11 @@ class _SyncScreenState
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Session expired. Please login again.',
+              isSinhala
+                  ? 'සැසිය කල් ඉකුත් වී ඇත. කරුණාකර නැවත පිවිසෙන්න.'
+                  : 'Session expired. Please login again.',
             ),
           ),
         );
@@ -335,7 +372,9 @@ class _SyncScreenState
         final message =
             responseData['message']
                 ?.toString() ??
-            'Sync failed';
+            (isSinhala
+                ? 'සමමුහුර්ත කිරීම අසාර්ථක විය.'
+                : 'Sync failed');
 
         if (!mounted) {
           return;
@@ -363,10 +402,12 @@ class _SyncScreenState
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Unable to connect to the server. '
-            'Your records are still saved on this device.',
+            isSinhala
+                ? 'සේවාදායකයට සම්බන්ධ විය නොහැක. ඔබගේ වාර්තා තවමත් මෙම උපාංගයේ සුරක්ෂිතව ඇත.'
+                : 'Unable to connect to the server. '
+                  'Your records are still saved on this device.',
           ),
         ),
       );
@@ -406,7 +447,9 @@ class _SyncScreenState
             ? 'PM'
             : 'AM';
 
-    return 'Today, $hour:$minute $period';
+    return isSinhala
+        ? 'අද, $hour:$minute $period'
+        : 'Today, $hour:$minute $period';
   }
 
   // =========================================================
@@ -440,10 +483,12 @@ class _SyncScreenState
                     primaryGreen,
               ),
               child:
-                  const Text(
-                'Sync Data',
+                  Text(
+                isSinhala
+                    ? 'දත්ත සමමුහුර්ත කිරීම'
+                    : 'Sync Data',
                 style:
-                    TextStyle(
+                    const TextStyle(
                   fontSize: 15,
                   fontWeight:
                       FontWeight.w700,
@@ -479,10 +524,12 @@ class _SyncScreenState
                     // TITLE
                     // =========================================
 
-                    const Text(
-                      'Sync Your Data',
+                    Text(
+                      isSinhala
+                          ? 'ඔබගේ දත්ත සමමුහුර්ත කරන්න'
+                          : 'Sync Your Data',
                       style:
-                          TextStyle(
+                          const TextStyle(
                         fontSize: 18,
                         fontWeight:
                             FontWeight
@@ -496,20 +543,22 @@ class _SyncScreenState
                       height: 8,
                     ),
 
-                    const Padding(
+                    Padding(
                       padding:
-                          EdgeInsets
+                          const EdgeInsets
                               .symmetric(
                         horizontal: 25,
                       ),
                       child:
                           Text(
-                        'Sync your locally saved collection records when an internet connection is available.',
+                        isSinhala
+                            ? 'අන්තර්ජාල සම්බන්ධතාවයක් ඇති විට උපාංගයේ සුරකින ලද එකතු කිරීමේ වාර්තා සමමුහුර්ත කරන්න.'
+                            : 'Sync your locally saved collection records when an internet connection is available.',
                         textAlign:
                             TextAlign
                                 .center,
                         style:
-                            TextStyle(
+                            const TextStyle(
                           fontSize: 11,
                           height: 1.5,
                           color:
@@ -532,7 +581,9 @@ class _SyncScreenState
                           child:
                               _buildStatusCard(
                             title:
-                                'Pending Records',
+                                isSinhala
+                                    ? 'අපේක්ෂිත වාර්තා'
+                                    : 'Pending Records',
                             value:
                                 _pendingCount
                                     .toString(),
@@ -547,7 +598,9 @@ class _SyncScreenState
                           child:
                               _buildStatusCard(
                             title:
-                                'Synced Today',
+                                isSinhala
+                                    ? 'අද සමමුහුර්ත කළ'
+                                    : 'Synced Today',
                             value:
                                 _syncedToday
                                     .toString(),
@@ -598,10 +651,12 @@ class _SyncScreenState
                                   CrossAxisAlignment
                                       .start,
                               children: [
-                                const Text(
-                                  'Last Sync',
+                                Text(
+                                  isSinhala
+                                      ? 'අවසන් සමමුහුර්ත කිරීම'
+                                      : 'Last Sync',
                                   style:
-                                      TextStyle(
+                                      const TextStyle(
                                     fontSize:
                                         9,
                                     color:
@@ -632,11 +687,17 @@ class _SyncScreenState
 
                           Text(
                             _isSyncing
-                                ? 'Syncing...'
+                                ? (isSinhala
+                                    ? 'සමමුහුර්ත කරමින්...'
+                                    : 'Syncing...')
                                 : _pendingCount ==
                                         0
-                                    ? 'Synced'
-                                    : 'Pending',
+                                    ? (isSinhala
+                                        ? 'සමමුහුර්ත කර ඇත'
+                                        : 'Synced')
+                                    : (isSinhala
+                                        ? 'අපේක්ෂිත'
+                                        : 'Pending'),
                             style:
                                 TextStyle(
                               fontSize:
@@ -712,10 +773,12 @@ class _SyncScreenState
                                           Colors.white,
                                     ),
                                   )
-                                : const Text(
-                                    'Sync Now',
+                                : Text(
+                                    isSinhala
+                                        ? 'දැන් සමමුහුර්ත කරන්න'
+                                        : 'Sync Now',
                                     style:
-                                        TextStyle(
+                                        const TextStyle(
                                       fontSize:
                                           12,
                                       fontWeight:
@@ -755,13 +818,15 @@ class _SyncScreenState
                         ),
                       ),
                       child:
-                          const Text(
-                        'Collection records saved while offline will remain on the device until they are successfully synced.',
+                          Text(
+                        isSinhala
+                            ? 'අන්තර්ජාලය නොමැති විට සුරකින ලද එකතු කිරීමේ වාර්තා සාර්ථකව සමමුහුර්ත කරන තෙක් උපාංගයේම පවතිනු ඇත.'
+                            : 'Collection records saved while offline will remain on the device until they are successfully synced.',
                         textAlign:
                             TextAlign
                                 .left,
                         style:
-                            TextStyle(
+                            const TextStyle(
                           fontSize: 9,
                           height: 1.4,
                           color:

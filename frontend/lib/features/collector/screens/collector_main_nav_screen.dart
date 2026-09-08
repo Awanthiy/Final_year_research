@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/services/language_service.dart';
+
 import 'collector_collection_screen.dart';
 import 'collection_history_screen.dart';
 import 'collector_notifications_screen.dart';
@@ -32,6 +34,9 @@ class _CollectorMainNavScreenState
   static const Color backgroundColor =
       Color(0xffF7F9F7);
 
+  final LanguageService languageService =
+      LanguageService.instance;
+
   /* =========================================================
      COLLECTOR MAIN PAGES
 
@@ -54,52 +59,96 @@ class _CollectorMainNavScreenState
      NAVIGATION ITEMS
   ========================================================= */
 
-  final List<_CollectorNavItem> _navItems = const [
-    _CollectorNavItem(
-      icon:
-          Icons.add_circle_outline_rounded,
-      activeIcon:
-          Icons.add_circle_rounded,
-      label: 'Add Collection',
-    ),
+  @override
+  void initState() {
+    super.initState();
 
-    _CollectorNavItem(
-      icon:
-          Icons.inventory_2_outlined,
-      activeIcon:
-          Icons.inventory_2_rounded,
-      label: 'Collections',
-    ),
+    languageService.addListener(
+      _onLanguageChanged,
+    );
+  }
 
-    _CollectorNavItem(
-      icon:
-          Icons.notifications_none_rounded,
-      activeIcon:
-          Icons.notifications_rounded,
-      label: 'Notifications',
-    ),
+  @override
+  void dispose() {
+    languageService.removeListener(
+      _onLanguageChanged,
+    );
 
-    _CollectorNavItem(
-      icon:
-          Icons.sync_outlined,
-      activeIcon:
-          Icons.sync_rounded,
-      label: 'Sync',
-    ),
+    super.dispose();
+  }
 
-    _CollectorNavItem(
-      icon:
-          Icons.person_outline_rounded,
-      activeIcon:
-          Icons.person_rounded,
-      label: 'Profile',
-    ),
-  ];
+  void _onLanguageChanged() {
+    if (!mounted) return;
+
+    setState(() {});
+  }
+
+  List<_CollectorNavItem> _getNavItems(
+    bool isSinhala,
+  ) {
+    return [
+      _CollectorNavItem(
+        icon:
+            Icons.add_circle_outline_rounded,
+        activeIcon:
+            Icons.add_circle_rounded,
+        label: isSinhala
+            ? 'එකතු කිරීම'
+            : 'Add Collection',
+      ),
+
+      _CollectorNavItem(
+        icon:
+            Icons.inventory_2_outlined,
+        activeIcon:
+            Icons.inventory_2_rounded,
+        label: isSinhala
+            ? 'එකතු කිරීම්'
+            : 'Collections',
+      ),
+
+      _CollectorNavItem(
+        icon:
+            Icons.notifications_none_rounded,
+        activeIcon:
+            Icons.notifications_rounded,
+        label: isSinhala
+            ? 'දැනුම්දීම්'
+            : 'Notifications',
+      ),
+
+      _CollectorNavItem(
+        icon:
+            Icons.sync_outlined,
+        activeIcon:
+            Icons.sync_rounded,
+        label: isSinhala
+            ? 'සමමුහුර්ත'
+            : 'Sync',
+      ),
+
+      _CollectorNavItem(
+        icon:
+            Icons.person_outline_rounded,
+        activeIcon:
+            Icons.person_rounded,
+        label: isSinhala
+            ? 'පැතිකඩ'
+            : 'Profile',
+      ),
+    ];
+  }
 
   @override
   Widget build(
     BuildContext context,
   ) {
+    final bool isSinhala =
+        languageService.isSinhala;
+
+    final List<_CollectorNavItem> navItems =
+        _getNavItems(isSinhala);
+
     return Scaffold(
       backgroundColor:
           backgroundColor,
@@ -112,7 +161,7 @@ class _CollectorMainNavScreenState
       ),
 
       bottomNavigationBar:
-          _buildBottomNav(),
+          _buildBottomNav(navItems),
     );
   }
 
@@ -120,7 +169,9 @@ class _CollectorMainNavScreenState
      BOTTOM NAV BAR
   ========================================================= */
 
-  Widget _buildBottomNav() {
+  Widget _buildBottomNav(
+    List<_CollectorNavItem> navItems,
+  ) {
     return Container(
       decoration:
           BoxDecoration(
@@ -164,11 +215,10 @@ class _CollectorMainNavScreenState
           child: Row(
             children:
                 List.generate(
-              _navItems.length,
+              navItems.length,
               (index) {
                 final item =
-                    _navItems[
-                        index];
+                    navItems[index];
 
                 final bool
                     isSelected =
@@ -209,21 +259,25 @@ class _CollectorMainNavScreenState
                               : item
                                   .icon,
 
-                          size: 20,
+                          size:
+                              20,
 
-                          color: isSelected
-                              ? primaryGreen
-                              : inactiveColor,
+                          color:
+                              isSelected
+                                  ? primaryGreen
+                                  : inactiveColor,
                         ),
 
                         const SizedBox(
-                          height: 4,
+                          height:
+                              4,
                         ),
 
                         Text(
                           item.label,
 
-                          maxLines: 1,
+                          maxLines:
+                              1,
 
                           overflow:
                               TextOverflow

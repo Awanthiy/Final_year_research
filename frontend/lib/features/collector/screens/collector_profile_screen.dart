@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/services/collector_storage_service.dart';
+import '../../../core/services/language_service.dart';
 import '../../auth/screens/collector_login_screen.dart';
 import 'collector_change_password_screen.dart';
 
@@ -39,6 +40,12 @@ class _CollectorProfileScreenState
   static const String _photoStorageKey =
       'collector_profile_photo';
 
+  LanguageService get languageService =>
+      LanguageService.instance;
+
+  bool get isSinhala =>
+      languageService.isSinhala;
+
   bool _isLoading = true;
 
   String _fullName = 'Collector';
@@ -59,7 +66,26 @@ class _CollectorProfileScreenState
   void initState() {
     super.initState();
 
+    languageService.addListener(
+      _onLanguageChanged,
+    );
+
     _loadCollectorData();
+  }
+
+  @override
+  void dispose() {
+    languageService.removeListener(
+      _onLanguageChanged,
+    );
+
+    super.dispose();
+  }
+
+  void _onLanguageChanged() {
+    if (!mounted) return;
+
+    setState(() {});
   }
 
   // =========================================================
@@ -109,7 +135,8 @@ class _CollectorProfileScreenState
             collector?['district']?.toString() ??
                 'Not Assigned';
 
-        _profilePhotoPath = savedPhotoPath;
+        _profilePhotoPath =
+            savedPhotoPath;
 
         _isLoading = false;
       });
@@ -127,6 +154,165 @@ class _CollectorProfileScreenState
   }
 
   // =========================================================
+  // LANGUAGE
+  // =========================================================
+
+  void _selectLanguage(String language) {
+    languageService.setLanguage(language);
+
+    if (!mounted) return;
+
+    setState(() {});
+  }
+
+  Widget _buildLanguageSelector() {
+    final bool sinhalaSelected =
+        languageService.isSinhala;
+
+    return PopupMenuButton<String>(
+      onSelected: _selectLanguage,
+
+      offset: const Offset(0, 48),
+
+      color: Colors.white,
+
+      elevation: 8,
+
+      shape: RoundedRectangleBorder(
+        borderRadius:
+            BorderRadius.circular(14),
+      ),
+
+      itemBuilder: (context) => [
+        PopupMenuItem<String>(
+          value: 'si',
+          child: Row(
+            children: [
+              const Text(
+                '🇱🇰',
+                style: TextStyle(
+                  fontSize: 19,
+                ),
+              ),
+
+              const SizedBox(width: 10),
+
+              Text(
+                'සිංහල',
+                style: TextStyle(
+                  color: sinhalaSelected
+                      ? primaryGreen
+                      : Colors.black87,
+                  fontSize: 15,
+                  fontWeight: sinhalaSelected
+                      ? FontWeight.w700
+                      : FontWeight.w500,
+                ),
+              ),
+
+              const Spacer(),
+
+              if (sinhalaSelected)
+                const Icon(
+                  Icons.check_circle,
+                  color: primaryGreen,
+                  size: 19,
+                ),
+            ],
+          ),
+        ),
+
+        PopupMenuItem<String>(
+          value: 'en',
+          child: Row(
+            children: [
+              const Text(
+                '🇬🇧',
+                style: TextStyle(
+                  fontSize: 19,
+                ),
+              ),
+
+              const SizedBox(width: 10),
+
+              Text(
+                'English',
+                style: TextStyle(
+                  color: !sinhalaSelected
+                      ? primaryGreen
+                      : Colors.black87,
+                  fontSize: 15,
+                  fontWeight: !sinhalaSelected
+                      ? FontWeight.w700
+                      : FontWeight.w500,
+                ),
+              ),
+
+              const Spacer(),
+
+              if (!sinhalaSelected)
+                const Icon(
+                  Icons.check_circle,
+                  color: primaryGreen,
+                  size: 19,
+                ),
+            ],
+          ),
+        ),
+      ],
+
+      child: Container(
+        padding:
+            const EdgeInsets.symmetric(
+          horizontal: 13,
+          vertical: 9,
+        ),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius:
+              BorderRadius.circular(22),
+          border: Border.all(
+            color: borderColor,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.language_rounded,
+              size: 15,
+              color: primaryGreen,
+            ),
+
+            const SizedBox(width: 6),
+
+            Text(
+              sinhalaSelected
+                  ? 'සිංහල'
+                  : 'English',
+              style: const TextStyle(
+                fontSize: 9.5,
+                fontWeight:
+                    FontWeight.w700,
+                color: primaryGreen,
+              ),
+            ),
+
+            const SizedBox(width: 3),
+
+            const Icon(
+              Icons
+                  .keyboard_arrow_down_rounded,
+              size: 17,
+              color: primaryGreen,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // =========================================================
   // SHOW PHOTO OPTIONS
   // =========================================================
 
@@ -134,44 +320,53 @@ class _CollectorProfileScreenState
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
+      shape:
+          const RoundedRectangleBorder(
+        borderRadius:
+            BorderRadius.vertical(
           top: Radius.circular(22),
         ),
       ),
       builder: (sheetContext) {
         return SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(
+            padding:
+                const EdgeInsets.fromLTRB(
               20,
               12,
               20,
               20,
             ),
             child: Column(
-              mainAxisSize: MainAxisSize.min,
+              mainAxisSize:
+                  MainAxisSize.min,
               children: [
-                // HANDLE
                 Container(
                   width: 42,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(
+                    color:
+                        const Color(
                       0xFFD0D5D2,
                     ),
                     borderRadius:
-                        BorderRadius.circular(10),
+                        BorderRadius.circular(
+                      10,
+                    ),
                   ),
                 ),
 
                 const SizedBox(height: 18),
 
-                const Align(
+                Align(
                   alignment:
                       Alignment.centerLeft,
                   child: Text(
-                    'Profile Photo',
-                    style: TextStyle(
+                    isSinhala
+                        ? 'පැතිකඩ ඡායාරූපය'
+                        : 'Profile Photo',
+                    style:
+                        const TextStyle(
                       fontSize: 15,
                       fontWeight:
                           FontWeight.w700,
@@ -182,12 +377,15 @@ class _CollectorProfileScreenState
 
                 const SizedBox(height: 5),
 
-                const Align(
+                Align(
                   alignment:
                       Alignment.centerLeft,
                   child: Text(
-                    'Choose how you want to update your photo.',
-                    style: TextStyle(
+                    isSinhala
+                        ? 'ඔබගේ ඡායාරූපය යාවත්කාලීන කරන ආකාරය තෝරන්න.'
+                        : 'Choose how you want to update your photo.',
+                    style:
+                        const TextStyle(
                       fontSize: 10,
                       color: textGrey,
                     ),
@@ -196,13 +394,15 @@ class _CollectorProfileScreenState
 
                 const SizedBox(height: 18),
 
-                // CAMERA
                 _PhotoOptionTile(
                   icon:
                       Icons.camera_alt_outlined,
-                  title: 'Take Photo',
-                  subtitle:
-                      'Use your camera',
+                  title: isSinhala
+                      ? 'ඡායාරූපයක් ගන්න'
+                      : 'Take Photo',
+                  subtitle: isSinhala
+                      ? 'ඔබගේ කැමරාව භාවිතා කරන්න'
+                      : 'Use your camera',
                   onTap: () {
                     Navigator.pop(
                       sheetContext,
@@ -216,13 +416,16 @@ class _CollectorProfileScreenState
 
                 const SizedBox(height: 10),
 
-                // GALLERY
                 _PhotoOptionTile(
                   icon:
-                      Icons.photo_library_outlined,
-                  title: 'Choose from Gallery',
-                  subtitle:
-                      'Select a photo from your device',
+                      Icons
+                          .photo_library_outlined,
+                  title: isSinhala
+                      ? 'ගැලරියෙන් තෝරන්න'
+                      : 'Choose from Gallery',
+                  subtitle: isSinhala
+                      ? 'ඔබගේ උපාංගයෙන් ඡායාරූපයක් තෝරන්න'
+                      : 'Select a photo from your device',
                   onTap: () {
                     Navigator.pop(
                       sheetContext,
@@ -234,19 +437,25 @@ class _CollectorProfileScreenState
                   },
                 ),
 
-                if (_profilePhotoPath != null &&
-                    _profilePhotoPath!.isNotEmpty) ...[
+                if (_profilePhotoPath !=
+                        null &&
+                    _profilePhotoPath!
+                        .isNotEmpty) ...[
                   const SizedBox(height: 10),
 
-                  // REMOVE
                   _PhotoOptionTile(
                     icon:
                         Icons.delete_outline,
-                    title: 'Remove Photo',
-                    subtitle:
-                        'Use the default profile icon',
+                    title: isSinhala
+                        ? 'ඡායාරූපය ඉවත් කරන්න'
+                        : 'Remove Photo',
+                    subtitle: isSinhala
+                        ? 'පෙරනිමි පැතිකඩ අයිකනය භාවිතා කරන්න'
+                        : 'Use the default profile icon',
                     iconColor:
-                        const Color(0xFFD92D20),
+                        const Color(
+                      0xFFD92D20,
+                    ),
                     onTap: () {
                       Navigator.pop(
                         sheetContext,
@@ -259,7 +468,6 @@ class _CollectorProfileScreenState
 
                 const SizedBox(height: 8),
 
-                // CANCEL
                 SizedBox(
                   width: double.infinity,
                   height: 46,
@@ -283,9 +491,12 @@ class _CollectorProfileScreenState
                         ),
                       ),
                     ),
-                    child: const Text(
-                      'Cancel',
-                      style: TextStyle(
+                    child: Text(
+                      isSinhala
+                          ? 'අවලංගු කරන්න'
+                          : 'Cancel',
+                      style:
+                          const TextStyle(
                         color: textGrey,
                         fontSize: 11,
                         fontWeight:
@@ -339,9 +550,11 @@ class _CollectorProfileScreenState
 
       ScaffoldMessenger.of(context)
           .showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Profile photo updated successfully.',
+            isSinhala
+                ? 'පැතිකඩ ඡායාරූපය සාර්ථකව යාවත්කාලීන කරන ලදී.'
+                : 'Profile photo updated successfully.',
           ),
           backgroundColor: primaryGreen,
         ),
@@ -355,9 +568,11 @@ class _CollectorProfileScreenState
 
       ScaffoldMessenger.of(context)
           .showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Unable to update profile photo.',
+            isSinhala
+                ? 'පැතිකඩ ඡායාරූපය යාවත්කාලීන කළ නොහැක.'
+                : 'Unable to update profile photo.',
           ),
           backgroundColor: Colors.red,
         ),
@@ -386,9 +601,11 @@ class _CollectorProfileScreenState
 
       ScaffoldMessenger.of(context)
           .showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Profile photo removed.',
+            isSinhala
+                ? 'පැතිකඩ ඡායාරූපය ඉවත් කරන ලදී.'
+                : 'Profile photo removed.',
           ),
           backgroundColor: primaryGreen,
         ),
@@ -443,7 +660,6 @@ class _CollectorProfileScreenState
             ),
           ),
 
-          // CAMERA BUTTON
           Positioned(
             right: -2,
             bottom: -2,
@@ -484,17 +700,21 @@ class _CollectorProfileScreenState
             borderRadius:
                 BorderRadius.circular(14),
           ),
-          title: const Text(
-            'Logout',
-            style: TextStyle(
+          title: Text(
+            isSinhala
+                ? 'ඉවත් වන්න'
+                : 'Logout',
+            style: const TextStyle(
               color: textDark,
               fontWeight:
                   FontWeight.w700,
             ),
           ),
-          content: const Text(
-            'Are you sure you want to logout from your collector account?',
-            style: TextStyle(
+          content: Text(
+            isSinhala
+                ? 'ඔබගේ එකතුකරු ගිණුමෙන් ඉවත් වීමට අවශ්‍ය බව විශ්වාසද?'
+                : 'Are you sure you want to logout from your collector account?',
+            style: const TextStyle(
               color: textGrey,
               fontSize: 13,
             ),
@@ -507,9 +727,12 @@ class _CollectorProfileScreenState
                   false,
                 );
               },
-              child: const Text(
-                'Cancel',
-                style: TextStyle(
+              child: Text(
+                isSinhala
+                    ? 'අවලංගු කරන්න'
+                    : 'Cancel',
+                style:
+                    const TextStyle(
                   color: primaryGreen,
                   fontWeight:
                       FontWeight.w700,
@@ -540,8 +763,11 @@ class _CollectorProfileScreenState
                   ),
                 ),
               ),
-              child:
-                  const Text('Logout'),
+              child: Text(
+                isSinhala
+                    ? 'ඉවත් වන්න'
+                    : 'Logout',
+              ),
             ),
           ],
         );
@@ -610,9 +836,12 @@ class _CollectorProfileScreenState
                         height: 22,
                       ),
 
-                      const Text(
-                        'Personal Information',
-                        style: TextStyle(
+                      Text(
+                        isSinhala
+                            ? 'පෞද්ගලික තොරතුරු'
+                            : 'Personal Information',
+                        style:
+                            const TextStyle(
                           fontSize: 11,
                           fontWeight:
                               FontWeight.w700,
@@ -630,9 +859,12 @@ class _CollectorProfileScreenState
                         height: 16,
                       ),
 
-                      const Text(
-                        'Collection Assignment',
-                        style: TextStyle(
+                      Text(
+                        isSinhala
+                            ? 'එකතු කිරීමේ පැවරීම'
+                            : 'Collection Assignment',
+                        style:
+                            const TextStyle(
                           fontSize: 11,
                           fontWeight:
                               FontWeight.w700,
@@ -650,12 +882,27 @@ class _CollectorProfileScreenState
                         height: 16,
                       ),
 
-                      _buildChangePasswordButton(
-                        context,
+                      Text(
+                        isSinhala
+                            ? 'ගිණුම සහ සැකසුම්'
+                            : 'Account & Settings',
+                        style:
+                            const TextStyle(
+                          fontSize: 11,
+                          fontWeight:
+                              FontWeight.w700,
+                          color: textDark,
+                        ),
                       ),
 
                       const SizedBox(
-                        height: 10,
+                        height: 8,
+                      ),
+
+                      _buildSettingsCard(),
+
+                      const SizedBox(
+                        height: 14,
                       ),
 
                       _buildLogoutButton(),
@@ -683,9 +930,11 @@ class _CollectorProfileScreenState
           const BoxDecoration(
         color: primaryGreen,
       ),
-      child: const Text(
-        'Profile',
-        style: TextStyle(
+      child: Text(
+        isSinhala
+            ? 'පැතිකඩ'
+            : 'Profile',
+        style: const TextStyle(
           fontSize: 15,
           fontWeight:
               FontWeight.w700,
@@ -728,7 +977,6 @@ class _CollectorProfileScreenState
       ),
       child: Row(
         children: [
-          // PROFILE PHOTO
           _buildProfileAvatar(),
 
           const SizedBox(
@@ -757,9 +1005,12 @@ class _CollectorProfileScreenState
                   height: 4,
                 ),
 
-                const Text(
-                  'Collector',
-                  style: TextStyle(
+                Text(
+                  isSinhala
+                      ? 'එකතුකරු'
+                      : 'Collector',
+                  style:
+                      const TextStyle(
                     fontSize: 10.5,
                     color: textGrey,
                   ),
@@ -771,16 +1022,19 @@ class _CollectorProfileScreenState
 
                 Text(
                   _isLoading
-                      ? 'Collector ID: ...'
-                      : 'Collector ID: $_collectorId',
+                      ? (isSinhala
+                          ? 'එකතුකරු ID: ...'
+                          : 'Collector ID: ...')
+                      : (isSinhala
+                          ? 'එකතුකරු ID: $_collectorId'
+                          : 'Collector ID: $_collectorId'),
                   style:
                       const TextStyle(
                     fontSize: 9,
                     fontWeight:
                         FontWeight.w500,
-                    color: Color(
-                      0xFF98A2B3,
-                    ),
+                    color:
+                        Color(0xFF98A2B3),
                   ),
                 ),
 
@@ -788,13 +1042,15 @@ class _CollectorProfileScreenState
                   height: 6,
                 ),
 
-                // CHANGE PHOTO TEXT
                 GestureDetector(
                   onTap:
                       _showPhotoOptions,
-                  child: const Text(
-                    'Change photo',
-                    style: TextStyle(
+                  child: Text(
+                    isSinhala
+                        ? 'ඡායාරූපය වෙනස් කරන්න'
+                        : 'Change photo',
+                    style:
+                        const TextStyle(
                       fontSize: 8.5,
                       fontWeight:
                           FontWeight.w700,
@@ -815,8 +1071,7 @@ class _CollectorProfileScreenState
   // PERSONAL INFORMATION CARD
   // =========================================================
 
-  Widget
-      _buildPersonalInformationCard() {
+  Widget _buildPersonalInformationCard() {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -830,22 +1085,35 @@ class _CollectorProfileScreenState
       child: Column(
         children: [
           _ProfileRow(
-            label: 'NIC',
+            label: isSinhala
+                ? 'ජා.හැ.අංකය'
+                : 'NIC',
             value: _isLoading
                 ? '...'
                 : _nicNumber,
           ),
+
           _ProfileRow(
-            label: 'Phone Number',
+            label: isSinhala
+                ? 'දුරකථන අංකය'
+                : 'Phone Number',
             value: _isLoading
                 ? '...'
                 : _phoneNumber,
           ),
+
           _ProfileRow(
-            label: 'District',
+            label: isSinhala
+                ? 'දිස්ත්‍රික්කය'
+                : 'District',
             value: _isLoading
                 ? '...'
-                : _district,
+                : (_district ==
+                        'Not Assigned'
+                    ? (isSinhala
+                        ? 'පවරා නැත'
+                        : 'Not Assigned')
+                    : _district),
             showDivider: false,
           ),
         ],
@@ -871,16 +1139,31 @@ class _CollectorProfileScreenState
       child: Column(
         children: [
           _ProfileRow(
-            label: 'Assigned Route',
+            label: isSinhala
+                ? 'පවරා ඇති මාර්ගය'
+                : 'Assigned Route',
             value: _isLoading
                 ? '...'
-                : _routeName,
+                : (_routeName ==
+                        'Not Assigned'
+                    ? (isSinhala
+                        ? 'පවරා නැත'
+                        : 'Not Assigned')
+                    : _routeName),
           ),
+
           _ProfileRow(
-            label: 'Collection Center',
+            label: isSinhala
+                ? 'එකතු කිරීමේ මධ්‍යස්ථානය'
+                : 'Collection Center',
             value: _isLoading
                 ? '...'
-                : _collectionCenter,
+                : (_collectionCenter ==
+                        'Not Assigned'
+                    ? (isSinhala
+                        ? 'පවරා නැත'
+                        : 'Not Assigned')
+                    : _collectionCenter),
             showDivider: false,
           ),
         ],
@@ -889,60 +1172,35 @@ class _CollectorProfileScreenState
   }
 
   // =========================================================
-  // CHANGE PASSWORD
+  // SETTINGS CARD
   // =========================================================
 
-  Widget
-      _buildChangePasswordButton(
-    BuildContext context,
-  ) {
-    return SizedBox(
+  Widget _buildSettingsCard() {
+    return Container(
       width: double.infinity,
-      height: 46,
-      child: OutlinedButton(
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) =>
-                  const CollectorChangePasswordScreen(),
-            ),
-          );
-        },
-        style:
-            OutlinedButton.styleFrom(
-          foregroundColor:
-              primaryGreen,
-          backgroundColor:
-              Colors.white,
-          side:
-              const BorderSide(
-            color: primaryGreen,
-            width: 1,
-          ),
-          elevation: 0,
-          shape:
-              RoundedRectangleBorder(
-            borderRadius:
-                BorderRadius.circular(
-              9,
-            ),
-          ),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius:
+            BorderRadius.circular(10),
+        border: Border.all(
+          color: borderColor,
         ),
-        child: const Text(
-          'Change Password',
-          style: TextStyle(
-            fontSize: 10.5,
-            fontWeight:
-                FontWeight.w700,
+      ),
+      child: Column(
+        children: [
+          // LANGUAGE
+          _LanguageTile(
+            isSinhala: isSinhala,
+            languageSelector:
+                _buildLanguageSelector(),
           ),
-        ),
+        ],
       ),
     );
   }
 
   // =========================================================
-  // LOGOUT
+  // LOGOUT BUTTON
   // =========================================================
 
   Widget _buildLogoutButton() {
@@ -969,9 +1227,12 @@ class _CollectorProfileScreenState
             ),
           ),
         ),
-        child: const Text(
-          'Logout',
-          style: TextStyle(
+        child: Text(
+          isSinhala
+              ? 'ඉවත් වන්න'
+              : 'Logout',
+          style:
+              const TextStyle(
             fontSize: 10.5,
             fontWeight:
                 FontWeight.w700,
@@ -980,6 +1241,97 @@ class _CollectorProfileScreenState
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+// =========================================================
+// LANGUAGE TILE
+// =========================================================
+
+class _LanguageTile
+    extends StatelessWidget {
+  final bool isSinhala;
+  final Widget languageSelector;
+
+  const _LanguageTile({
+    required this.isSinhala,
+    required this.languageSelector,
+  });
+
+  @override
+  Widget build(
+    BuildContext context,
+  ) {
+    return Padding(
+      padding:
+          const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 11,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration:
+                BoxDecoration(
+              color:
+                  const Color(0xFFEEF7F0),
+              borderRadius:
+                  BorderRadius.circular(
+                9,
+              ),
+            ),
+            child: const Icon(
+              Icons.language_rounded,
+              size: 18,
+              color:
+                  Color(0xFF0B6B2D),
+            ),
+          ),
+
+          const SizedBox(width: 11),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment:
+                  CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isSinhala
+                      ? 'භාෂාව'
+                      : 'Language',
+                  style:
+                      const TextStyle(
+                    fontSize: 10.5,
+                    fontWeight:
+                        FontWeight.w700,
+                    color:
+                        Color(0xFF252B28),
+                  ),
+                ),
+
+                const SizedBox(height: 2),
+
+                Text(
+                  isSinhala
+                      ? 'යෙදුමේ භාෂාව වෙනස් කරන්න'
+                      : 'Change app language',
+                  style:
+                      const TextStyle(
+                    fontSize: 8.5,
+                    color:
+                        Color(0xFF667085),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          languageSelector,
+        ],
       ),
     );
   }
@@ -1002,9 +1354,8 @@ class _PhotoOptionTile
     required this.title,
     required this.subtitle,
     required this.onTap,
-    this.iconColor = const Color(
-      0xFF0B6B2D,
-    ),
+    this.iconColor =
+        const Color(0xFF0B6B2D),
   });
 
   @override
@@ -1041,7 +1392,8 @@ class _PhotoOptionTile
                   BoxDecoration(
                 color: iconColor
                     .withOpacity(.10),
-                shape: BoxShape.circle,
+                shape:
+                    BoxShape.circle,
               ),
               child: Icon(
                 icon,
@@ -1050,9 +1402,7 @@ class _PhotoOptionTile
               ),
             ),
 
-            const SizedBox(
-              width: 12,
-            ),
+            const SizedBox(width: 12),
 
             Expanded(
               child: Column(
@@ -1070,9 +1420,11 @@ class _PhotoOptionTile
                           Color(0xFF252B28),
                     ),
                   ),
+
                   const SizedBox(
                     height: 3,
                   ),
+
                   Text(
                     subtitle,
                     style:
