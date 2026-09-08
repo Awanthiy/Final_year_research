@@ -7,14 +7,13 @@ class NotificationScreen extends StatefulWidget {
   const NotificationScreen({super.key});
 
   @override
-  State<NotificationScreen> createState() =>
-      _NotificationScreenState();
+  State<NotificationScreen> createState() => _NotificationScreenState();
 }
 
 class _NotificationScreenState extends State<NotificationScreen>
     with WidgetsBindingObserver {
   // ==========================================================
-  // COLORS - PASSBOOK STYLE
+  // COLORS - SAME STYLE AS PASSBOOK SCREEN
   // ==========================================================
 
   static const Color primaryGreen = Color(0xFF0B6B2D);
@@ -26,10 +25,6 @@ class _NotificationScreenState extends State<NotificationScreen>
 
   static const Color unreadBg = Color(0xFFEAF3EC);
   static const Color unreadBorder = Color(0xFFB9DFC3);
-
-  // ==========================================================
-  // STATE
-  // ==========================================================
 
   FarmerNotificationService? _notificationService;
 
@@ -61,16 +56,14 @@ class _NotificationScreenState extends State<NotificationScreen>
   }
 
   @override
-  void didChangeAppLifecycleState(
-    AppLifecycleState state,
-  ) {
+  void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _loadNotifications(showLoader: false);
     }
   }
 
   // ==========================================================
-  // INITIALIZE NOTIFICATIONS
+  // INITIALIZE
   // ==========================================================
 
   Future<void> _initializeNotifications() async {
@@ -78,25 +71,19 @@ class _NotificationScreenState extends State<NotificationScreen>
       final token = await StorageService.getToken();
 
       debugPrint(
-        '[NotificationScreen] Token exists: '
-        '${token != null && token.trim().isNotEmpty}',
+        '[NotificationScreen] Token exists: ${token != null && token.trim().isNotEmpty}',
       );
 
       if (token == null || token.trim().isEmpty) {
-        throw Exception(
-          'Authentication token not found',
-        );
+        throw Exception('Authentication token not found');
       }
 
-      _notificationService =
-          FarmerNotificationService(
+      _notificationService = FarmerNotificationService(
         baseUrl: 'http://localhost:5000/api',
         token: token.trim(),
       );
 
-      await _loadNotifications(
-        showLoader: false,
-      );
+      await _loadNotifications(showLoader: false);
     } catch (e) {
       debugPrint(
         '[NotificationScreen] Initialization error: $e',
@@ -123,13 +110,10 @@ class _NotificationScreenState extends State<NotificationScreen>
         final token = await StorageService.getToken();
 
         if (token == null || token.trim().isEmpty) {
-          throw Exception(
-            'Authentication token not found',
-          );
+          throw Exception('Authentication token not found');
         }
 
-        _notificationService =
-            FarmerNotificationService(
+        _notificationService = FarmerNotificationService(
           baseUrl: 'http://localhost:5000/api',
           token: token.trim(),
         );
@@ -144,8 +128,7 @@ class _NotificationScreenState extends State<NotificationScreen>
 
       final service = _notificationService!;
 
-      final notifications =
-          await service.getNotifications();
+      final notifications = await service.getNotifications();
 
       if (!mounted) return;
 
@@ -175,8 +158,7 @@ class _NotificationScreenState extends State<NotificationScreen>
   Future<void> _markAsRead(
     int index,
   ) async {
-    if (index < 0 ||
-        index >= _notifications.length) {
+    if (index < 0 || index >= _notifications.length) {
       return;
     }
 
@@ -188,8 +170,9 @@ class _NotificationScreenState extends State<NotificationScreen>
       return;
     }
 
-    final alreadyRead =
-        _toBool(notification['is_read']);
+    final alreadyRead = _toBool(
+      notification['is_read'],
+    );
 
     if (alreadyRead) {
       return;
@@ -202,7 +185,9 @@ class _NotificationScreenState extends State<NotificationScreen>
         return;
       }
 
-      await service.markAsRead(id);
+      await service.markAsRead(
+        id,
+      );
 
       if (!mounted) return;
 
@@ -253,16 +238,14 @@ class _NotificationScreenState extends State<NotificationScreen>
       if (!mounted) return;
 
       setState(() {
-        _notifications = _notifications
-            .map(
-              (notification) {
-                return {
-                  ...notification,
-                  'is_read': 1,
-                };
-              },
-            )
-            .toList();
+        _notifications = _notifications.map(
+          (notification) {
+            return {
+              ...notification,
+              'is_read': 1,
+            };
+          },
+        ).toList();
 
         _isMarkingAllRead = false;
       });
@@ -306,8 +289,7 @@ class _NotificationScreenState extends State<NotificationScreen>
     }
 
     if (value is String) {
-      final normalized =
-          value.trim().toLowerCase();
+      final normalized = value.trim().toLowerCase();
 
       return normalized == '1' ||
           normalized == 'true' ||
@@ -373,25 +355,23 @@ class _NotificationScreenState extends State<NotificationScreen>
     }
   }
 
-  String _formatDate(dynamic value) {
+  String _formatDate(
+    dynamic value,
+  ) {
     if (value == null) {
       return '';
     }
 
     try {
-      final date =
-          DateTime.parse(value.toString());
+      final date = DateTime.parse(
+        value.toString(),
+      );
 
-      final year =
-          date.year.toString().padLeft(4, '0');
-      final month =
-          date.month.toString().padLeft(2, '0');
-      final day =
-          date.day.toString().padLeft(2, '0');
-      final hour =
-          date.hour.toString().padLeft(2, '0');
-      final minute =
-          date.minute.toString().padLeft(2, '0');
+      final year = date.year.toString().padLeft(4, '0');
+      final month = date.month.toString().padLeft(2, '0');
+      final day = date.day.toString().padLeft(2, '0');
+      final hour = date.hour.toString().padLeft(2, '0');
+      final minute = date.minute.toString().padLeft(2, '0');
 
       return '$year-$month-$day $hour:$minute';
     } catch (_) {
@@ -411,74 +391,62 @@ class _NotificationScreenState extends State<NotificationScreen>
       width: double.infinity,
       color: primaryGreen,
       child: Stack(
+        alignment: Alignment.center,
         children: [
-          // ====================================================
-          // TITLE
-          // EXACT CENTER OF THE SCREEN
-          // ====================================================
+          // ----------------------------------------------------
+          // TITLE - TRUE CENTER OF SCREEN
+          // ----------------------------------------------------
 
-          const Positioned.fill(
-            child: Center(
-              child: Text(
-                'Notifications',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.1,
-                ),
+          const Center(
+            child: Text(
+              'Notifications',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.1,
               ),
             ),
           ),
 
-          // ====================================================
-          // MARK ALL READ
-          // RIGHT SIDE ONLY
-          // ====================================================
+          // ----------------------------------------------------
+          // MARK ALL READ - RIGHT SIDE
+          // ----------------------------------------------------
 
           if (unreadCount > 0)
             Positioned(
               right: 10,
-              top: 0,
-              bottom: 0,
-              child: Center(
-                child: InkWell(
-                  onTap: _isMarkingAllRead
-                      ? null
-                      : _markAllAsRead,
-                  borderRadius:
-                      BorderRadius.circular(6),
-                  child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 6,
-                    ),
-                    child: _isMarkingAllRead
-                        ? const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child:
-                                CircularProgressIndicator(
-                              strokeWidth: 1.7,
-                              valueColor:
-                                  AlwaysStoppedAnimation<
-                                      Color>(
-                                Colors.white,
-                              ),
-                            ),
-                          )
-                        : const Text(
-                            'Mark all read',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 9.5,
-                              fontWeight:
-                                  FontWeight.w600,
+              child: InkWell(
+                onTap: _isMarkingAllRead
+                    ? null
+                    : _markAllAsRead,
+                borderRadius: BorderRadius.circular(6),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 6,
+                  ),
+                  child: _isMarkingAllRead
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 1.7,
+                            valueColor:
+                                AlwaysStoppedAnimation<Color>(
+                              Colors.white,
                             ),
                           ),
-                  ),
+                        )
+                      : const Text(
+                          'Mark all read',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                 ),
               ),
             ),
@@ -499,8 +467,7 @@ class _NotificationScreenState extends State<NotificationScreen>
           height: 25,
           child: CircularProgressIndicator(
             strokeWidth: 2.2,
-            valueColor:
-                AlwaysStoppedAnimation<Color>(
+            valueColor: AlwaysStoppedAnimation<Color>(
               primaryGreen,
             ),
           ),
@@ -516,11 +483,12 @@ class _NotificationScreenState extends State<NotificationScreen>
       return _buildEmptyState();
     }
 
-    final unreadCount =
-        _notifications.where(
-      (notification) =>
-          !_toBool(notification['is_read']),
-    ).length;
+    final unreadCount = _notifications
+        .where(
+          (notification) =>
+              !_toBool(notification['is_read']),
+        )
+        .length;
 
     return RefreshIndicator(
       color: primaryGreen,
@@ -529,8 +497,7 @@ class _NotificationScreenState extends State<NotificationScreen>
         showLoader: false,
       ),
       child: ListView(
-        physics:
-            const AlwaysScrollableScrollPhysics(),
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(
           12,
           10,
@@ -538,9 +505,9 @@ class _NotificationScreenState extends State<NotificationScreen>
           20,
         ),
         children: [
-          // ====================================================
+          // ----------------------------------------------------
           // UNREAD COUNT
-          // ====================================================
+          // ----------------------------------------------------
 
           if (unreadCount > 0)
             Padding(
@@ -549,8 +516,7 @@ class _NotificationScreenState extends State<NotificationScreen>
                 bottom: 7,
               ),
               child: Text(
-                '$unreadCount unread notification'
-                '${unreadCount == 1 ? '' : 's'}',
+                '$unreadCount unread notification${unreadCount == 1 ? '' : 's'}',
                 style: const TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
@@ -559,9 +525,9 @@ class _NotificationScreenState extends State<NotificationScreen>
               ),
             ),
 
-          // ====================================================
-          // NOTIFICATIONS
-          // ====================================================
+          // ----------------------------------------------------
+          // NOTIFICATION LIST
+          // ----------------------------------------------------
 
           ...List.generate(
             _notifications.length,
@@ -573,8 +539,7 @@ class _NotificationScreenState extends State<NotificationScreen>
                 padding: const EdgeInsets.only(
                   bottom: 8,
                 ),
-                child:
-                    _buildNotificationCard(
+                child: _buildNotificationCard(
                   notification,
                   index,
                 ),
@@ -594,8 +559,9 @@ class _NotificationScreenState extends State<NotificationScreen>
     Map<String, dynamic> notification,
     int index,
   ) {
-    final isRead =
-        _toBool(notification['is_read']);
+    final isRead = _toBool(
+      notification['is_read'],
+    );
 
     final title =
         notification['title']?.toString() ??
@@ -609,22 +575,21 @@ class _NotificationScreenState extends State<NotificationScreen>
       notification['created_at'],
     );
 
-    final icon =
-        _getNotificationIcon(notification);
+    final icon = _getNotificationIcon(
+      notification,
+    );
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: () => _markAsRead(index),
-        borderRadius:
-            BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(10),
         child: Container(
           decoration: BoxDecoration(
             color: isRead
                 ? Colors.white
                 : unreadBg,
-            borderRadius:
-                BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: isRead
                   ? borderColor
@@ -633,28 +598,28 @@ class _NotificationScreenState extends State<NotificationScreen>
             ),
             boxShadow: [
               BoxShadow(
-                color:
-                    Colors.black.withOpacity(0.025),
+                color: Colors.black.withOpacity(0.025),
                 blurRadius: 5,
-                offset: const Offset(0, 2),
+                offset: const Offset(
+                  0,
+                  2,
+                ),
               ),
             ],
           ),
-          padding:
-              const EdgeInsets.all(11),
+          padding: const EdgeInsets.all(11),
           child: Row(
             crossAxisAlignment:
                 CrossAxisAlignment.start,
             children: [
-              // =================================================
+              // ------------------------------------------------
               // ICON
-              // =================================================
+              // ------------------------------------------------
 
               Container(
                 width: 38,
                 height: 38,
-                decoration:
-                    BoxDecoration(
+                decoration: BoxDecoration(
                   color: isRead
                       ? const Color(0xFFF0F3F1)
                       : lightGreen,
@@ -671,16 +636,16 @@ class _NotificationScreenState extends State<NotificationScreen>
 
               const SizedBox(width: 10),
 
-              // =================================================
+              // ------------------------------------------------
               // CONTENT
-              // =================================================
+              // ------------------------------------------------
 
               Expanded(
                 child: Column(
                   crossAxisAlignment:
                       CrossAxisAlignment.start,
                   children: [
-                    // TITLE
+                    // TITLE + UNREAD DOT
                     Row(
                       crossAxisAlignment:
                           CrossAxisAlignment.start,
@@ -702,7 +667,6 @@ class _NotificationScreenState extends State<NotificationScreen>
                           ),
                         ),
 
-                        // UNREAD DOT
                         if (!isRead) ...[
                           const SizedBox(width: 6),
                           Container(
@@ -715,8 +679,7 @@ class _NotificationScreenState extends State<NotificationScreen>
                             decoration:
                                 const BoxDecoration(
                               color: primaryGreen,
-                              shape:
-                                  BoxShape.circle,
+                              shape: BoxShape.circle,
                             ),
                           ),
                         ],
@@ -752,8 +715,7 @@ class _NotificationScreenState extends State<NotificationScreen>
                           const SizedBox(width: 3),
                           Text(
                             date,
-                            style:
-                                const TextStyle(
+                            style: const TextStyle(
                               fontSize: 8.7,
                               color: textGrey,
                               fontWeight:
@@ -785,33 +747,31 @@ class _NotificationScreenState extends State<NotificationScreen>
         showLoader: false,
       ),
       child: ListView(
-        physics:
-            const AlwaysScrollableScrollPhysics(),
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(12),
         children: [
           const SizedBox(height: 70),
 
           Container(
             width: double.infinity,
-            padding:
-                const EdgeInsets.symmetric(
+            padding: const EdgeInsets.symmetric(
               horizontal: 20,
               vertical: 24,
             ),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius:
-                  BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: borderColor,
               ),
               boxShadow: [
                 BoxShadow(
-                  color:
-                      Colors.black.withOpacity(0.025),
+                  color: Colors.black.withOpacity(0.025),
                   blurRadius: 5,
-                  offset:
-                      const Offset(0, 2),
+                  offset: const Offset(
+                    0,
+                    2,
+                  ),
                 ),
               ],
             ),
@@ -820,8 +780,7 @@ class _NotificationScreenState extends State<NotificationScreen>
                 Container(
                   width: 64,
                   height: 64,
-                  decoration:
-                      const BoxDecoration(
+                  decoration: const BoxDecoration(
                     color: lightGreen,
                     shape: BoxShape.circle,
                   ),
@@ -836,12 +795,10 @@ class _NotificationScreenState extends State<NotificationScreen>
 
                 const Text(
                   'No notifications',
-                  textAlign:
-                      TextAlign.center,
+                  textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 12,
-                    fontWeight:
-                        FontWeight.w700,
+                    fontWeight: FontWeight.w700,
                     color: textDark,
                   ),
                 ),
@@ -850,8 +807,7 @@ class _NotificationScreenState extends State<NotificationScreen>
 
                 const Text(
                   'You are all caught up.',
-                  textAlign:
-                      TextAlign.center,
+                  textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 9.5,
                     color: textGrey,
@@ -877,8 +833,7 @@ class _NotificationScreenState extends State<NotificationScreen>
         showLoader: false,
       ),
       child: ListView(
-        physics:
-            const AlwaysScrollableScrollPhysics(),
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(12),
         children: [
           const SizedBox(height: 65),
@@ -889,8 +844,7 @@ class _NotificationScreenState extends State<NotificationScreen>
                 width: 64,
                 height: 64,
                 decoration: BoxDecoration(
-                  color:
-                      Colors.red.withOpacity(0.07),
+                  color: Colors.red.withOpacity(0.07),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -904,12 +858,10 @@ class _NotificationScreenState extends State<NotificationScreen>
 
               const Text(
                 'Something went wrong',
-                textAlign:
-                    TextAlign.center,
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight:
-                      FontWeight.w700,
+                  fontWeight: FontWeight.w700,
                   color: textDark,
                 ),
               ),
@@ -917,15 +869,13 @@ class _NotificationScreenState extends State<NotificationScreen>
               const SizedBox(height: 5),
 
               Padding(
-                padding:
-                    const EdgeInsets.symmetric(
+                padding: const EdgeInsets.symmetric(
                   horizontal: 30,
                 ),
                 child: Text(
                   _errorMessage ??
                       'Unable to load notifications.',
-                  textAlign:
-                      TextAlign.center,
+                  textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 9.5,
                     color: textGrey,
@@ -952,23 +902,18 @@ class _NotificationScreenState extends State<NotificationScreen>
                     'Retry',
                     style: TextStyle(
                       fontSize: 10,
-                      fontWeight:
-                          FontWeight.w600,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  style:
-                      ElevatedButton.styleFrom(
-                    backgroundColor:
-                        primaryGreen,
-                    foregroundColor:
-                        Colors.white,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: primaryGreen,
+                    foregroundColor: Colors.white,
                     elevation: 0,
                     padding:
                         const EdgeInsets.symmetric(
                       horizontal: 14,
                     ),
-                    shape:
-                        RoundedRectangleBorder(
+                    shape: RoundedRectangleBorder(
                       borderRadius:
                           BorderRadius.circular(7),
                     ),
@@ -988,18 +933,19 @@ class _NotificationScreenState extends State<NotificationScreen>
 
   @override
   Widget build(BuildContext context) {
-    final unreadCount =
-        _notifications.where(
-      (notification) =>
-          !_toBool(notification['is_read']),
-    ).length;
+    final unreadCount = _notifications
+        .where(
+          (notification) =>
+              !_toBool(notification['is_read']),
+        )
+        .length;
 
     return Scaffold(
       backgroundColor: pageBg,
       body: SafeArea(
         child: Column(
           children: [
-            // HEADER
+            // TRUE CENTERED HEADER
             _buildHeader(unreadCount),
 
             // BODY

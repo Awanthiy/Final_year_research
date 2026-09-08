@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../../../core/services/farmer_service.dart';
 import '../../../core/services/storage_service.dart';
 import '../../../core/services/profile_image_notifier.dart';
-import 'notification_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -103,8 +102,6 @@ class _HomeScreenState
 
       final collectionResult =
           await FarmerService.getCollections();
-
-      
 
       final earningsResult =
           await FarmerService.getEarnings();
@@ -564,56 +561,6 @@ class _HomeScreenState
         ),
 
         // ------------------------------------------------------
-        // NOTIFICATION
-        // ------------------------------------------------------
-
-        IconButton(
-          onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) =>
-                    const NotificationScreen(),
-              ),
-            );
-          },
-          splashRadius: 22,
-          icon: Stack(
-            clipBehavior:
-                Clip.none,
-            children: [
-              const Icon(
-                Icons
-                    .notifications_none_rounded,
-                size: 23,
-                color:
-                    HomeScreen.textDark,
-              ),
-
-              Positioned(
-                right: 1,
-                top: 0,
-                child: Container(
-                  width: 6,
-                  height: 6,
-                  decoration:
-                      const BoxDecoration(
-                    color:
-                        Color(0xFFE05252),
-                    shape:
-                        BoxShape.circle,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        const SizedBox(
-          width: 4,
-        ),
-
-        // ------------------------------------------------------
         // PROFILE
         // ------------------------------------------------------
 
@@ -621,8 +568,7 @@ class _HomeScreenState
           valueListenable:
               ProfileImageNotifier
                   .instance,
-          builder:
-              (
+          builder: (
             context,
             imagePath,
             child,
@@ -638,10 +584,9 @@ class _HomeScreenState
                     BoxShape.circle,
                 border:
                     Border.all(
-                  color:
-                      HomeScreen
-                          .primaryGreen
-                          .withOpacity(
+                  color: HomeScreen
+                      .primaryGreen
+                      .withOpacity(
                     0.12,
                   ),
                 ),
@@ -770,9 +715,8 @@ class _HomeScreenState
         ),
         boxShadow: [
           BoxShadow(
-            color:
-                Colors.black
-                    .withOpacity(
+            color: Colors.black
+                .withOpacity(
               0.06,
             ),
             blurRadius: 10,
@@ -914,9 +858,8 @@ class _HomeScreenState
         ),
         boxShadow: [
           BoxShadow(
-            color:
-                Colors.black
-                    .withOpacity(
+            color: Colors.black
+                .withOpacity(
               0.025,
             ),
             blurRadius: 8,
@@ -996,8 +939,7 @@ class _HomeScreenState
             decoration:
                 const BoxDecoration(
               color:
-                  HomeScreen
-                      .iconBg,
+                  HomeScreen.iconBg,
               shape:
                   BoxShape.circle,
             ),
@@ -1091,7 +1033,8 @@ class _HomeScreenState
 
               _buildSummaryRow(
                 icon:
-                    Icons.payments_outlined,
+                    Icons
+                        .payments_outlined,
                 label:
                     'Estimated Earnings',
                 value: _isLoading
@@ -1146,7 +1089,8 @@ class _HomeScreenState
 
               _buildSummaryRow(
                 icon:
-                    Icons.schedule_rounded,
+                    Icons
+                        .schedule_rounded,
                 label:
                     'Pending Verification',
                 value: _isLoading
