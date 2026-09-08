@@ -9,11 +9,20 @@ import {
   BadgeCheck,
   Clock3,
   RefreshCw,
+  X,
   XCircle,
 } from "lucide-react";
 
-import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import {
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
+import {
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 
 // ==========================================================
 // API
@@ -38,10 +47,13 @@ const formatNumber = (value, decimals = 2) => {
   });
 };
 
-const formatWeight = (value) => `${formatNumber(value, 2)} kg`;
+const formatWeight = (value) => {
+  return `${formatNumber(value, 2)} kg`;
+};
 
-const formatCurrency = (value) =>
-  `LKR ${formatNumber(value, 2)}`;
+const formatCurrency = (value) => {
+  return `LKR ${formatNumber(value, 2)}`;
+};
 
 const formatDate = (value) => {
   if (!value) return "---";
@@ -108,7 +120,11 @@ const StatusBadge = ({ status }) => {
 // STAT CARD
 // ==========================================================
 
-const StatCard = ({ icon: Icon, label, value }) => {
+const StatCard = ({
+  icon: Icon,
+  label,
+  value,
+}) => {
   return (
     <div className="rounded-2xl border border-[#E7ECE9] bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
       <div className="flex items-center justify-between">
@@ -140,19 +156,49 @@ const StatCard = ({ icon: Icon, label, value }) => {
 const Collections = () => {
   const navigate = useNavigate();
 
+  const [searchParams, setSearchParams] =
+    useSearchParams();
+
+  // ========================================================
+  // STATE
+  // ========================================================
+
   const [collections, setCollections] = useState([]);
 
   const [loading, setLoading] = useState(true);
 
   const [error, setError] = useState("");
 
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(
+    searchParams.get("search") || ""
+  );
 
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [statusFilter, setStatusFilter] =
+    useState("all");
 
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] =
+    useState(1);
 
   const itemsPerPage = 8;
+
+  // ========================================================
+  // KEEP SEARCH IN SYNC WITH URL
+  // ========================================================
+
+  useEffect(() => {
+    const urlSearch =
+      searchParams.get("search") || "";
+
+    setSearch((currentSearch) => {
+      if (currentSearch === urlSearch) {
+        return currentSearch;
+      }
+
+      return urlSearch;
+    });
+
+    setCurrentPage(1);
+  }, [searchParams]);
 
   // ========================================================
   // LOAD COLLECTIONS
@@ -174,7 +220,8 @@ const Collections = () => {
       };
 
       if (token) {
-        headers.Authorization = `Bearer ${token}`;
+        headers.Authorization =
+          `Bearer ${token}`;
       }
 
       console.log(
@@ -204,7 +251,8 @@ const Collections = () => {
 
       if (!response.ok) {
         throw new Error(
-          data.message || "Failed to load collections"
+          data.message ||
+            "Failed to load collections"
         );
       }
 
@@ -220,7 +268,8 @@ const Collections = () => {
       );
 
       setError(
-        err.message || "Unable to load collections"
+        err.message ||
+          "Unable to load collections"
       );
 
       setCollections([]);
@@ -238,43 +287,88 @@ const Collections = () => {
   }, []);
 
   // ========================================================
-  // FILTER
+  // FILTER COLLECTIONS
   // ========================================================
 
   const filteredCollections = useMemo(() => {
-    const searchValue = search.trim().toLowerCase();
+    const searchValue =
+      search.trim().toLowerCase();
 
-    return collections.filter((collection) => {
-      const status = normaliseStatus(
-        collection.status
-      );
+    return collections.filter(
+      (collection) => {
+        const status = normaliseStatus(
+          collection.status
+        );
 
-      const matchesStatus =
-        statusFilter === "all" ||
-        status.toLowerCase() ===
-          statusFilter.toLowerCase();
+        // ------------------------------
+        // STATUS FILTER
+        // ------------------------------
 
-      const searchableText = [
-        collection.collection_id,
-        collection.farmer_id,
-        collection.farmer_name,
-        collection.collector_id,
-        collection.collector_name,
-        collection.route_name,
-        collection.route_id,
-        collection.collection_date,
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
+        const matchesStatus =
+          statusFilter === "all" ||
+          status.toLowerCase() ===
+            statusFilter.toLowerCase();
 
-      const matchesSearch =
-        !searchValue ||
-        searchableText.includes(searchValue);
+        // ------------------------------
+        // SEARCHABLE CONTENT
+        // ------------------------------
 
-      return matchesStatus && matchesSearch;
-    });
-  }, [collections, search, statusFilter]);
+        const searchableText = [
+          collection.collection_id,
+
+          collection.farmer_id,
+
+          collection.farmer_name,
+
+          collection.farmer_nic,
+
+          collection.farmer_phone,
+
+          collection.collector_id,
+
+          collection.collector_name,
+
+          collection.collector_nic,
+
+          collection.collector_phone,
+
+          collection.route_name,
+
+          collection.route_id,
+
+          collection.district,
+
+          collection.collection_date,
+
+          collection.net_weight,
+
+          collection.estimated_value,
+        ]
+          .filter(
+            (value) =>
+              value !== null &&
+              value !== undefined
+          )
+          .join(" ")
+          .toLowerCase();
+
+        const matchesSearch =
+          !searchValue ||
+          searchableText.includes(
+            searchValue
+          );
+
+        return (
+          matchesStatus &&
+          matchesSearch
+        );
+      }
+    );
+  }, [
+    collections,
+    search,
+    statusFilter,
+  ]);
 
   // ========================================================
   // PAGINATION
@@ -283,7 +377,8 @@ const Collections = () => {
   const totalPages = Math.max(
     1,
     Math.ceil(
-      filteredCollections.length / itemsPerPage
+      filteredCollections.length /
+        itemsPerPage
     )
   );
 
@@ -294,39 +389,51 @@ const Collections = () => {
 
   const paginatedCollections =
     filteredCollections.slice(
-      (safeCurrentPage - 1) * itemsPerPage,
-      safeCurrentPage * itemsPerPage
+      (safeCurrentPage - 1) *
+        itemsPerPage,
+
+      safeCurrentPage *
+        itemsPerPage
     );
 
   // ========================================================
   // COUNTS
   // ========================================================
 
-  const totalCount = collections.length;
+  const totalCount =
+    collections.length;
 
-  const pendingCount = collections.filter(
-    (item) =>
-      String(item.status).toLowerCase() ===
-      "pending"
-  ).length;
+  const pendingCount =
+    collections.filter(
+      (item) =>
+        normaliseStatus(
+          item.status
+        ) === "Pending"
+    ).length;
 
-  const verifiedCount = collections.filter(
-    (item) =>
-      String(item.status).toLowerCase() ===
-      "verified"
-  ).length;
+  const verifiedCount =
+    collections.filter(
+      (item) =>
+        normaliseStatus(
+          item.status
+        ) === "Verified"
+    ).length;
 
-  const rejectedCount = collections.filter(
-    (item) =>
-      String(item.status).toLowerCase() ===
-      "rejected"
-  ).length;
+  const rejectedCount =
+    collections.filter(
+      (item) =>
+        normaliseStatus(
+          item.status
+        ) === "Rejected"
+    ).length;
 
   // ========================================================
   // VIEW COLLECTION
   // ========================================================
 
-  const handleViewCollection = (collection) => {
+  const handleViewCollection = (
+    collection
+  ) => {
     if (!collection?.id) {
       console.error(
         "Collection ID missing:",
@@ -371,8 +478,46 @@ const Collections = () => {
   // ========================================================
 
   const handleSearchChange = (e) => {
-    setSearch(e.target.value);
+    const value = e.target.value;
+
+    setSearch(value);
+
     setCurrentPage(1);
+
+    if (value.trim()) {
+      setSearchParams(
+        {
+          search: value,
+        },
+        {
+          replace: true,
+        }
+      );
+    } else {
+      setSearchParams(
+        {},
+        {
+          replace: true,
+        }
+      );
+    }
+  };
+
+  // ========================================================
+  // CLEAR SEARCH
+  // ========================================================
+
+  const clearSearch = () => {
+    setSearch("");
+
+    setCurrentPage(1);
+
+    setSearchParams(
+      {},
+      {
+        replace: true,
+      }
+    );
   };
 
   // ========================================================
@@ -380,7 +525,10 @@ const Collections = () => {
   // ========================================================
 
   const handleStatusChange = (e) => {
-    setStatusFilter(e.target.value);
+    setStatusFilter(
+      e.target.value
+    );
+
     setCurrentPage(1);
   };
 
@@ -443,10 +591,29 @@ const Collections = () => {
             <input
               type="text"
               value={search}
-              onChange={handleSearchChange}
+              onChange={
+                handleSearchChange
+              }
               placeholder="Search collection ID, farmer, collector..."
-              className="h-10 w-full rounded-xl border border-[#E7ECE9] bg-[#FAFBFA] pl-9 pr-3 text-[11px] text-[#18211D] outline-none transition focus:border-[#0B6B2D] focus:bg-white"
+              className={`h-10 w-full rounded-xl border border-[#E7ECE9] bg-[#FAFBFA] pl-9 ${
+                search
+                  ? "pr-10"
+                  : "pr-3"
+              } text-[11px] text-[#18211D] outline-none transition focus:border-[#0B6B2D] focus:bg-white`}
             />
+
+            {/* CLEAR SEARCH */}
+
+            {search && (
+              <button
+                type="button"
+                onClick={clearSearch}
+                className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-[#98A2B3] transition hover:bg-[#EDF8F0] hover:text-[#0B6B2D]"
+                title="Clear search"
+              >
+                <X size={14} />
+              </button>
+            )}
 
           </div>
 
@@ -461,7 +628,9 @@ const Collections = () => {
 
             <select
               value={statusFilter}
-              onChange={handleStatusChange}
+              onChange={
+                handleStatusChange
+              }
               className="h-10 min-w-[150px] appearance-none rounded-xl border border-[#E7ECE9] bg-[#FAFBFA] pl-9 pr-8 text-[11px] text-[#18211D] outline-none focus:border-[#0B6B2D]"
             >
 
@@ -489,7 +658,9 @@ const Collections = () => {
 
           <button
             type="button"
-            onClick={loadCollections}
+            onClick={
+              loadCollections
+            }
             disabled={loading}
             className="flex h-10 items-center justify-center gap-2 rounded-xl border border-[#E7ECE9] bg-white px-4 text-[10px] font-semibold text-[#475467] transition hover:bg-[#F5F7F6] disabled:cursor-not-allowed disabled:opacity-60"
           >
@@ -509,6 +680,31 @@ const Collections = () => {
 
         </div>
 
+        {/* ACTIVE SEARCH INFO */}
+
+        {search && (
+          <div className="mt-3 flex items-center justify-between rounded-lg bg-[#F6FAF7] px-3 py-2">
+
+            <p className="text-[10px] text-[#667085]">
+
+              Searching for{" "}
+
+              <span className="font-semibold text-[#0B6B2D]">
+                "{search}"
+              </span>
+
+            </p>
+
+            <p className="text-[10px] font-semibold text-[#475467]">
+              {filteredCollections.length} result
+              {filteredCollections.length !== 1
+                ? "s"
+                : ""}
+            </p>
+
+          </div>
+        )}
+
       </div>
 
       {/* ==================================================
@@ -516,8 +712,20 @@ const Collections = () => {
       ================================================== */}
 
       {error && (
-        <div className="mb-5 rounded-xl border border-[#F5C2C0] bg-[#FFF5F4] px-4 py-3 text-[11px] text-[#D92D20]">
-          {error}
+        <div className="mb-5 flex items-center justify-between rounded-xl border border-[#F5C2C0] bg-[#FFF5F4] px-4 py-3 text-[11px] text-[#D92D20]">
+
+          <span>
+            {error}
+          </span>
+
+          <button
+            type="button"
+            onClick={loadCollections}
+            className="rounded-lg px-2 py-1 text-[10px] font-semibold hover:bg-[#FDE8E6]"
+          >
+            Retry
+          </button>
+
         </div>
       )}
 
@@ -532,6 +740,7 @@ const Collections = () => {
           <table className="w-full min-w-[900px]">
 
             <thead>
+
               <tr className="border-b border-[#EEF1EF] bg-[#FAFBFA]">
 
                 <th className="px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
@@ -567,6 +776,7 @@ const Collections = () => {
                 </th>
 
               </tr>
+
             </thead>
 
             <tbody>
@@ -602,7 +812,8 @@ const Collections = () => {
               {/* EMPTY */}
 
               {!loading &&
-                paginatedCollections.length === 0 && (
+                paginatedCollections.length ===
+                  0 && (
                   <tr>
 
                     <td
@@ -618,13 +829,28 @@ const Collections = () => {
                         />
 
                         <p className="mt-3 text-[12px] font-semibold text-[#475467]">
-                          No collections found
+                          {search
+                            ? "No matching collections"
+                            : "No collections found"}
                         </p>
 
                         <p className="mt-1 text-[10px] text-[#98A2B3]">
-                          Try changing your search
-                          or filter.
+                          {search
+                            ? "Try another collection ID, farmer, or collector."
+                            : "Try changing your search or filter."}
                         </p>
+
+                        {search && (
+                          <button
+                            type="button"
+                            onClick={
+                              clearSearch
+                            }
+                            className="mt-3 rounded-lg bg-[#EDF8F0] px-3 py-2 text-[10px] font-semibold text-[#0B6B2D] transition hover:bg-[#DDF2E2]"
+                          >
+                            Clear Search
+                          </button>
+                        )}
 
                       </div>
 
