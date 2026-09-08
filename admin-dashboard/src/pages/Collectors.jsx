@@ -10,9 +10,14 @@ import {
   ChevronRight,
   MapPin,
   RefreshCw,
+  X,
 } from "lucide-react";
 
-import { useNavigate } from "react-router-dom";
+import {
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
+
 import {
   useEffect,
   useMemo,
@@ -21,6 +26,23 @@ import {
 
 const API_URL =
   "http://localhost:5000/api/admin/collectors";
+
+/* =========================================================
+   BALANGODA AREA LIST
+========================================================= */
+
+const BALANGODA_AREAS = [
+  "Balangoda",
+  "Pambahinna",
+  "Imbulpe",
+  "Kaltota",
+  "Weligepola",
+  "Rajawaka",
+  "Opanayake",
+  "Belihuloya",
+  "Samanalawewa",
+  "Kiriella",
+];
 
 /* =========================================================
    SUMMARY CARD
@@ -35,6 +57,7 @@ const SummaryCard = ({
 }) => {
   return (
     <div className="rounded-2xl border border-[#E7ECE9] bg-white p-5 shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
+
       <div className="flex items-center justify-between">
 
         <div>
@@ -54,6 +77,7 @@ const SummaryCard = ({
         </div>
 
       </div>
+
     </div>
   );
 };
@@ -63,15 +87,11 @@ const SummaryCard = ({
 ========================================================= */
 
 const StatusBadge = ({ status }) => {
-  const normalized =
-    String(status || "").toLowerCase();
+  const normalized = String(status || "").toLowerCase();
 
   const styles = {
-    active:
-      "bg-[#EDF8F0] text-[#0B6B2D]",
-
-    inactive:
-      "bg-[#F2F4F7] text-[#667085]",
+    active: "bg-[#EDF8F0] text-[#0B6B2D]",
+    inactive: "bg-[#F2F4F7] text-[#667085]",
   };
 
   return (
@@ -125,11 +145,22 @@ const RouteDisplay = ({ route }) => {
 const Collectors = () => {
   const navigate = useNavigate();
 
+  const [searchParams, setSearchParams] =
+    useSearchParams();
+
   const [collectors, setCollectors] =
     useState([]);
 
+  /*
+   * Search value comes from URL too.
+   *
+   * Example:
+   * /collectors?search=COL001
+   */
   const [searchText, setSearchText] =
-    useState("");
+    useState(
+      searchParams.get("search") || ""
+    );
 
   const [selectedArea, setSelectedArea] =
     useState("All Areas");
@@ -140,23 +171,38 @@ const Collectors = () => {
   const [isLoading, setIsLoading] =
     useState(true);
 
+  const [isRefreshing, setIsRefreshing] =
+    useState(false);
+
   const [error, setError] =
     useState("");
 
-  /* =========================================================
-     LOAD COLLECTORS FROM BACKEND
-  ========================================================= */
+  /* =======================================================
+     LOAD COLLECTORS
+  ======================================================= */
 
-  const loadCollectors = async () => {
+  const loadCollectors = async (
+    showRefreshState = false
+  ) => {
     try {
-      setIsLoading(true);
+      if (showRefreshState) {
+        setIsRefreshing(true);
+      } else {
+        setIsLoading(true);
+      }
+
       setError("");
 
-      const response = await fetch(API_URL);
+      const response =
+        await fetch(API_URL);
 
-      const data = await response.json();
+      const data =
+        await response.json();
 
-      if (!response.ok || !data.success) {
+      if (
+        !response.ok ||
+        !data.success
+      ) {
         throw new Error(
           data.message ||
             "Failed to load collectors"
@@ -178,20 +224,86 @@ const Collectors = () => {
       );
     } finally {
       setIsLoading(false);
+      setIsRefreshing(false);
     }
   };
 
-  /* =========================================================
+  /* =======================================================
      INITIAL LOAD
-  ========================================================= */
+  ======================================================= */
 
   useEffect(() => {
     loadCollectors();
   }, []);
 
-  /* =========================================================
+  /* =======================================================
+     SYNC URL SEARCH -> INPUT
+  ======================================================= */
+
+  useEffect(() => {
+    const urlSearch =
+      searchParams.get("search") || "";
+
+    setSearchText(urlSearch);
+  }, [searchParams]);
+
+  /* =======================================================
+     SEARCH HANDLER
+  ======================================================= */
+
+  const handleSearchChange = (event) => {
+    const value =
+      event.target.value;
+
+    setSearchText(value);
+
+    const params =
+      new URLSearchParams(
+        searchParams
+      );
+
+    if (value.trim()) {
+      params.set(
+        "search",
+        value
+      );
+    } else {
+      params.delete("search");
+    }
+
+    setSearchParams(
+      params,
+      {
+        replace: true,
+      }
+    );
+  };
+
+  /* =======================================================
+     CLEAR SEARCH
+  ======================================================= */
+
+  const clearSearch = () => {
+    setSearchText("");
+
+    const params =
+      new URLSearchParams(
+        searchParams
+      );
+
+    params.delete("search");
+
+    setSearchParams(
+      params,
+      {
+        replace: true,
+      }
+    );
+  };
+
+  /* =======================================================
      SUMMARY DATA
-  ========================================================= */
+  ======================================================= */
 
   const totalCollectors =
     collectors.length;
@@ -201,7 +313,8 @@ const Collectors = () => {
       (collector) =>
         String(
           collector.status
-        ).toLowerCase() === "active"
+        ).toLowerCase() ===
+        "active"
     ).length;
 
   const inactiveCollectors =
@@ -209,7 +322,8 @@ const Collectors = () => {
       (collector) =>
         String(
           collector.status
-        ).toLowerCase() === "inactive"
+        ).toLowerCase() ===
+        "inactive"
     ).length;
 
   const unassignedCollectors =
@@ -218,26 +332,18 @@ const Collectors = () => {
         !collector.route_id
     ).length;
 
-  /* =========================================================
+  /* =======================================================
      AVAILABLE AREAS
-  ========================================================= */
+  ======================================================= */
 
-  const availableAreas = useMemo(() => {
-    const areas = collectors
-      .map(
-        (collector) =>
-          collector.district
-      )
-      .filter(Boolean);
+  const availableAreas =
+    useMemo(() => {
+      return BALANGODA_AREAS;
+    }, []);
 
-    return [
-      ...new Set(areas),
-    ];
-  }, [collectors]);
-
-  /* =========================================================
+  /* =======================================================
      FILTER COLLECTORS
-  ========================================================= */
+  ======================================================= */
 
   const filteredCollectors =
     useMemo(() => {
@@ -248,6 +354,11 @@ const Collectors = () => {
 
       return collectors.filter(
         (collector) => {
+
+          /* -----------------------------------------------
+             SEARCH
+          ------------------------------------------------ */
+
           const searchableValues = [
             collector.collector_id,
             collector.full_name,
@@ -266,6 +377,10 @@ const Collectors = () => {
               .toLowerCase()
               .includes(search);
 
+          /* -----------------------------------------------
+             STATUS
+          ------------------------------------------------ */
+
           const matchesStatus =
             selectedStatus ===
               "All Status" ||
@@ -274,11 +389,19 @@ const Collectors = () => {
             ).toLowerCase() ===
               selectedStatus.toLowerCase();
 
+          /* -----------------------------------------------
+             AREA
+          ------------------------------------------------ */
+
           const matchesArea =
             selectedArea ===
               "All Areas" ||
-            collector.district ===
-              selectedArea;
+            String(
+              collector.district || ""
+            )
+              .trim()
+              .toLowerCase() ===
+              selectedArea.toLowerCase();
 
           return (
             matchesSearch &&
@@ -294,12 +417,16 @@ const Collectors = () => {
       selectedStatus,
     ]);
 
+  /* =======================================================
+     RENDER
+  ======================================================= */
+
   return (
     <div className="w-full">
 
-      {/* =====================================================
+      {/* ===================================================
           PAGE ACTION
-      ===================================================== */}
+      ==================================================== */}
 
       <div className="mb-5 flex justify-end">
 
@@ -319,9 +446,9 @@ const Collectors = () => {
 
       </div>
 
-      {/* =====================================================
+      {/* ===================================================
           SUMMARY CARDS
-      ===================================================== */}
+      ==================================================== */}
 
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
 
@@ -347,9 +474,7 @@ const Collectors = () => {
 
         <SummaryCard
           title="Route Not Assigned"
-          value={
-            unassignedCollectors
-          }
+          value={unassignedCollectors}
           icon={MapPinned}
           iconBg="bg-[#FFF4E5]"
           iconColor="text-[#D97706]"
@@ -357,9 +482,9 @@ const Collectors = () => {
 
       </section>
 
-      {/* =====================================================
+      {/* ===================================================
           SEARCH + FILTERS
-      ===================================================== */}
+      ==================================================== */}
 
       <section className="mt-5 rounded-2xl border border-[#E7ECE9] bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
 
@@ -371,20 +496,29 @@ const Collectors = () => {
 
             <Search
               size={16}
-              className="text-[#98A2B3]"
+              className="shrink-0 text-[#98A2B3]"
             />
 
             <input
               type="text"
               value={searchText}
-              onChange={(event) =>
-                setSearchText(
-                  event.target.value
-                )
+              onChange={
+                handleSearchChange
               }
               placeholder="Search by Collector ID, name, NIC or phone..."
               className="w-full border-none bg-transparent text-[11px] text-[#18211D] outline-none placeholder:text-[#98A2B3]"
             />
+
+            {searchText && (
+              <button
+                type="button"
+                onClick={clearSearch}
+                title="Clear search"
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[#98A2B3] transition hover:bg-[#EDF6F0] hover:text-[#0B6B2D]"
+              >
+                <X size={13} />
+              </button>
+            )}
 
           </div>
 
@@ -399,6 +533,7 @@ const Collectors = () => {
             }
             className="h-10 rounded-xl border border-[#E7ECE9] bg-white px-3 text-[11px] text-[#475467] outline-none focus:border-[#0B6B2D]"
           >
+
             <option value="All Areas">
               All Areas
             </option>
@@ -427,6 +562,7 @@ const Collectors = () => {
             }
             className="h-10 rounded-xl border border-[#E7ECE9] bg-white px-3 text-[11px] text-[#475467] outline-none focus:border-[#0B6B2D]"
           >
+
             <option value="All Status">
               All Status
             </option>
@@ -445,28 +581,56 @@ const Collectors = () => {
 
           <button
             type="button"
-            onClick={loadCollectors}
-            disabled={isLoading}
+            onClick={() =>
+              loadCollectors(true)
+            }
+            disabled={isRefreshing}
             title="Refresh Collectors"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E7ECE9] bg-white text-[#667085] transition hover:bg-[#F8FAF9] hover:text-[#0B6B2D] disabled:opacity-50"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E7ECE9] bg-white text-[#667085] transition hover:bg-[#F8FAF9] hover:text-[#0B6B2D] disabled:cursor-not-allowed disabled:opacity-50"
           >
+
             <RefreshCw
               size={15}
               className={
-                isLoading
+                isRefreshing
                   ? "animate-spin"
                   : ""
               }
             />
+
           </button>
 
         </div>
 
+        {/* SEARCH INFO */}
+
+        {searchText.trim() && (
+          <div className="mt-3 flex items-center justify-between rounded-xl bg-[#F5F9F6] px-3 py-2">
+
+            <p className="text-[9px] text-[#667085]">
+              Searching for{" "}
+              <span className="font-semibold text-[#0B6B2D]">
+                "{searchText}"
+              </span>
+            </p>
+
+            <p className="text-[9px] font-semibold text-[#0B6B2D]">
+              {filteredCollectors.length}{" "}
+              result
+              {filteredCollectors.length ===
+              1
+                ? ""
+                : "s"}
+            </p>
+
+          </div>
+        )}
+
       </section>
 
-      {/* =====================================================
-          ERROR MESSAGE
-      ===================================================== */}
+      {/* ===================================================
+          ERROR
+      ==================================================== */}
 
       {error && (
         <div className="mt-5 flex items-center justify-between gap-4 rounded-xl border border-[#F7C5C1] bg-[#FFF4F3] px-4 py-3">
@@ -477,7 +641,9 @@ const Collectors = () => {
 
           <button
             type="button"
-            onClick={loadCollectors}
+            onClick={() =>
+              loadCollectors()
+            }
             className="text-[10px] font-semibold text-[#B42318] underline"
           >
             Try Again
@@ -486,15 +652,15 @@ const Collectors = () => {
         </div>
       )}
 
-      {/* =====================================================
+      {/* ===================================================
           COLLECTORS TABLE
-      ===================================================== */}
+      ==================================================== */}
 
       <section className="mt-5 overflow-hidden rounded-2xl border border-[#E7ECE9] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
 
-        {/* TABLE TITLE */}
+        {/* TABLE HEADER */}
 
-        <div className="flex items-center justify-between border-b border-[#EEF1EF] px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF1EF] px-5 py-4">
 
           <div>
 
@@ -511,7 +677,11 @@ const Collectors = () => {
           {!isLoading && (
             <span className="text-[10px] font-medium text-[#667085]">
               {filteredCollectors.length}{" "}
-              collectors
+              collector
+              {filteredCollectors.length ===
+              1
+                ? ""
+                : "s"}
             </span>
           )}
 
@@ -519,9 +689,10 @@ const Collectors = () => {
 
         {/* =================================================
             LOADING
-        ================================================= */}
+        ================================================== */}
 
         {isLoading ? (
+
           <div className="flex min-h-[280px] items-center justify-center">
 
             <div className="flex flex-col items-center gap-3">
@@ -535,12 +706,13 @@ const Collectors = () => {
             </div>
 
           </div>
-        ) : filteredCollectors.length >
-          0 ? (
+
+        ) : filteredCollectors.length > 0 ? (
+
           <>
             {/* =============================================
                 TABLE
-            ============================================= */}
+            ============================================== */}
 
             <div className="overflow-x-auto">
 
@@ -578,6 +750,7 @@ const Collectors = () => {
 
                   {filteredCollectors.map(
                     (collector) => (
+
                       <tr
                         key={collector.id}
                         className="transition hover:bg-[#FBFCFB]"
@@ -685,14 +858,13 @@ const Collectors = () => {
                             }
                             className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E7ECE9] text-[#667085] transition hover:border-[#BFD8C6] hover:bg-[#EDF6F0] hover:text-[#0B6B2D] disabled:cursor-not-allowed disabled:opacity-40"
                           >
-                            <Eye
-                              size={14}
-                            />
+                            <Eye size={14} />
                           </button>
 
                         </td>
 
                       </tr>
+
                     )
                   )}
 
@@ -704,14 +876,16 @@ const Collectors = () => {
 
             {/* =============================================
                 PAGINATION
-            ============================================= */}
+            ============================================== */}
 
             <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
 
               <p className="text-[9px] text-[#98A2B3]">
                 Showing{" "}
                 {filteredCollectors.length}{" "}
-                of {totalCollectors} collectors
+                of{" "}
+                {totalCollectors}{" "}
+                collectors
               </p>
 
               <div className="flex items-center gap-1">
@@ -746,11 +920,14 @@ const Collectors = () => {
               </div>
 
             </div>
+
           </>
+
         ) : (
+
           /* =================================================
-             EMPTY DATABASE
-          ================================================= */
+             EMPTY
+          ================================================== */
 
           <div className="flex min-h-[280px] items-center justify-center p-6">
 
@@ -774,9 +951,25 @@ const Collectors = () => {
 
                 {collectors.length === 0
                   ? "Create your first collector account to start assigning collection routes."
-                  : "No collectors match the current search or filters."}
+                  : searchText.trim()
+                  ? `No collectors match "${searchText}".`
+                  : "No collectors match the current filters."}
 
               </p>
+
+              {/* CLEAR SEARCH */}
+
+              {searchText.trim() && (
+                <button
+                  type="button"
+                  onClick={clearSearch}
+                  className="mt-4 rounded-lg bg-[#EDF6F0] px-3 py-2 text-[9px] font-semibold text-[#0B6B2D] transition hover:bg-[#DDEFE1]"
+                >
+                  Clear Search
+                </button>
+              )}
+
+              {/* ADD COLLECTOR */}
 
               {collectors.length === 0 && (
                 <button
@@ -788,15 +981,18 @@ const Collectors = () => {
                   }
                   className="mx-auto mt-4 flex items-center gap-2 rounded-xl bg-[#0B6B2D] px-4 py-2.5 text-[10px] font-semibold text-white transition hover:bg-[#095A26]"
                 >
+
                   <Plus size={14} />
 
                   Add Collector
+
                 </button>
               )}
 
             </div>
 
           </div>
+
         )}
 
       </section>
