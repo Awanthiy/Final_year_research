@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 
 import '../../features/dashboard/screens/home_screen.dart';
-import '../../features/dashboard/screens/collections_screen.dart';
+import '../../features/dashboard/screens/farmernotifications.dart';
 import '../../features/dashboard/screens/passbook_screen.dart';
 import '../../features/dashboard/screens/earnings_screen.dart';
 import '../../features/dashboard/screens/profile_screen.dart';
@@ -28,10 +28,10 @@ class _MainNavScreenState extends State<MainNavScreen> {
       const HomeScreen(),
 
       PassbookScreen(
-        onCollectionTap: _openCollectionsTab,
+        onCollectionTap: _openNotificationsTab,
       ),
 
-      const CollectionsScreen(),
+      const FarmerNotificationsScreen(),
 
       const EarningsScreen(),
 
@@ -40,10 +40,10 @@ class _MainNavScreenState extends State<MainNavScreen> {
   }
 
   // =========================================================
-  // OPEN COLLECTIONS TAB
+  // OPEN NOTIFICATIONS TAB
   // =========================================================
 
-  void _openCollectionsTab() {
+  void _openNotificationsTab() {
     setState(() {
       _currentIndex = 2;
     });
@@ -58,18 +58,22 @@ class _MainNavScreenState extends State<MainNavScreen> {
       icon: Icons.home_rounded,
       label: 'Home',
     ),
+
     _NavItem(
       icon: Icons.menu_book_outlined,
       label: 'Passbook',
     ),
+
     _NavItem(
-      icon: Icons.receipt_long_outlined,
-      label: 'Collections',
+      icon: Icons.notifications_none_rounded,
+      label: 'Notifications',
     ),
+
     _NavItem(
       icon: Icons.account_balance_wallet_outlined,
       label: 'Earnings',
     ),
+
     _NavItem(
       icon: Icons.person_outline_rounded,
       label: 'Profile',

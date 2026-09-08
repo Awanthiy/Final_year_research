@@ -15,372 +15,178 @@ class PassbookScreen extends StatefulWidget {
 }
 
 class _PassbookScreenState extends State<PassbookScreen> {
-  // ==========================================================
+  // =========================================================
   // COLORS
-  // ==========================================================
+  // =========================================================
 
-  static const Color primaryGreen = Color(0xff0B6B2D);
-  static const Color pageBackground = Color(0xffF7F9F7);
-  static const Color cardBorder = Color(0xffE4E9E5);
-  static const Color lightGreen = Color(0xffEAF3EC);
-  static const Color textDark = Color(0xff27322C);
-  static const Color textMuted = Color(0xff667085);
+  static const Color primaryGreen = Color(0xFF0B6B2D);
+  static const Color pageBg = Color(0xFFF7F9F7);
+  static const Color textDark = Color(0xFF252B28);
+  static const Color textGrey = Color(0xFF7C857F);
+  static const Color borderColor = Color(0xFFE4E9E5);
+  static const Color lightGreen = Color(0xFFEAF3EC);
 
-  // ==========================================================
+  // =========================================================
   // STATE
-  // ==========================================================
+  // =========================================================
 
-  bool isLoading = true;
+  int _selectedTab = 0;
 
-  String? errorMessage;
+  List<_CollectionItem> _collections = [];
 
-  Map<String, dynamic> summary = {};
+  bool _isLoading = true;
 
-  List<dynamic> collections = [];
+  String? _errorMessage;
 
-  // 0 = Week
-  // 1 = Month
-  // 2 = Year
-  int selectedTab = 1;
-
-  // ==========================================================
+  // =========================================================
   // INIT
-  // ==========================================================
+  // =========================================================
 
   @override
   void initState() {
     super.initState();
-    _loadPassbook();
+    _loadCollections();
   }
 
-  // ==========================================================
-  // LOAD PASSBOOK
-  // ==========================================================
+  // =========================================================
+  // LOAD COLLECTIONS
+  // =========================================================
 
-  Future<void> _loadPassbook() async {
-    if (mounted) {
-      setState(() {
-        isLoading = true;
-        errorMessage = null;
-      });
-    }
+  Future<void> _loadCollections() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
 
     try {
       final result = await FarmerService.getPassbook();
 
       if (!mounted) return;
 
-      if (result['success'] == true) {
+      if (result['success'] != true) {
         setState(() {
-          summary = Map<String, dynamic>.from(
-            result['summary'] ?? {},
-          );
-
-          collections = List<dynamic>.from(
-            result['collections'] ?? [],
-          );
-
-          isLoading = false;
-        });
-      } else {
-        setState(() {
-          isLoading = false;
-          errorMessage =
+          _isLoading = false;
+          _errorMessage =
               result['message']?.toString() ??
-              'Failed to load passbook.';
+              'Failed to load collections.';
         });
+
+        return;
       }
-    } catch (e) {
+
+      final dynamic rawCollections = result['collections'];
+
+      final List<dynamic> collectionData =
+          rawCollections is List ? rawCollections : [];
+
+      final List<_CollectionItem> records =
+          collectionData.map((item) {
+        return _CollectionItem.fromJson(
+          Map<String, dynamic>.from(item),
+        );
+      }).toList();
+
       if (!mounted) return;
 
       setState(() {
-        isLoading = false;
-        errorMessage =
-            'Unable to load passbook. Please try again.';
+        _collections = records;
+        _isLoading = false;
       });
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        _isLoading = false;
+        _errorMessage = 'Could not connect to server.';
+      });
+
+      debugPrint(
+        'Load farmer collections error: $error',
+      );
     }
   }
 
-  // ==========================================================
+  // =========================================================
   // FILTER COLLECTIONS
-  // ==========================================================
+  // =========================================================
 
-  List<dynamic> get filteredCollections {
+  List<_CollectionItem> get _visibleCollections {
     final now = DateTime.now();
 
-    final today = DateTime(
-      now.year,
-      now.month,
-      now.day,
-    );
+    // -------------------------------------------------------
+    // ALL
+    // -------------------------------------------------------
 
-    return collections.where((item) {
-      final rawDate = item['collection_date'];
-
-      if (rawDate == null) {
-        return false;
-      }
-
-      final parsedDate = DateTime.tryParse(
-        rawDate.toString(),
-      );
-
-      if (parsedDate == null) {
-        return false;
-      }
-
-      final collectionDate = DateTime(
-        parsedDate.year,
-        parsedDate.month,
-        parsedDate.day,
-      );
-
-      // ======================================================
-      // WEEK
-      // ======================================================
-
-      if (selectedTab == 0) {
-        final daysFromMonday = today.weekday - 1;
-
-        final startOfWeek = today.subtract(
-          Duration(days: daysFromMonday),
-        );
-
-        final endOfWeek = startOfWeek.add(
-          const Duration(days: 6),
-        );
-
-        return !collectionDate.isBefore(startOfWeek) &&
-            !collectionDate.isAfter(endOfWeek);
-      }
-
-      // ======================================================
-      // MONTH
-      // ======================================================
-
-      if (selectedTab == 1) {
-        return collectionDate.year == now.year &&
-            collectionDate.month == now.month;
-      }
-
-      // ======================================================
-      // YEAR
-      // ======================================================
-
-      return collectionDate.year == now.year;
-    }).toList();
-  }
-
-  // ==========================================================
-  // FILTERED SUMMARY
-  // ==========================================================
-
-  Map<String, double> get calculatedSummary {
-    double totalWeight = 0;
-    double totalEarnings = 0;
-    double totalDeductions = 0;
-
-    for (final item in filteredCollections) {
-      totalWeight +=
-          double.tryParse(
-            item['net_weight']?.toString() ?? '0',
-          ) ??
-          0;
-
-      totalEarnings +=
-          double.tryParse(
-            item['estimated_value']?.toString() ?? '0',
-          ) ??
-          0;
-
-      totalDeductions +=
-          double.tryParse(
-            item['total_deduction']?.toString() ?? '0',
-          ) ??
-          0;
+    if (_selectedTab == 0) {
+      return _collections;
     }
 
-    return {
-      'weight': totalWeight,
-      'earnings': totalEarnings,
-      'deductions': totalDeductions,
-      'net': totalEarnings - totalDeductions,
-    };
-  }
+    // -------------------------------------------------------
+    // THIS WEEK
+    // -------------------------------------------------------
 
-  // ==========================================================
-  // NUMBER FORMAT
-  // ==========================================================
+    if (_selectedTab == 1) {
+      final DateTime startOfWeek = now.subtract(
+        Duration(
+          days: now.weekday - 1,
+        ),
+      );
 
-  String _formatNumber(
-    dynamic value, {
-    int decimals = 2,
-  }) {
-    final number =
-        double.tryParse(
-          value?.toString() ?? '0',
-        ) ??
-        0;
+      final DateTime weekStart = DateTime(
+        startOfWeek.year,
+        startOfWeek.month,
+        startOfWeek.day,
+      );
 
-    return number.toStringAsFixed(decimals);
-  }
+      final DateTime weekEnd = weekStart.add(
+        const Duration(days: 7),
+      );
 
-  // ==========================================================
-  // MONEY FORMAT
-  // ==========================================================
+      return _collections.where((item) {
+        final date = DateTime(
+          item.collectionDate.year,
+          item.collectionDate.month,
+          item.collectionDate.day,
+        );
 
-  String _formatMoney(dynamic value) {
-    final number =
-        double.tryParse(
-          value?.toString() ?? '0',
-        ) ??
-        0;
-
-    return 'LKR ${number.toStringAsFixed(2)}';
-  }
-
-  // ==========================================================
-  // PERIOD NAME
-  // ==========================================================
-
-  String get selectedPeriodName {
-    switch (selectedTab) {
-      case 0:
-        return 'This Week';
-
-      case 1:
-        return 'This Month';
-
-      case 2:
-        return 'This Year';
-
-      default:
-        return 'This Month';
+        return !date.isBefore(weekStart) &&
+            date.isBefore(weekEnd);
+      }).toList();
     }
+
+    // -------------------------------------------------------
+    // THIS MONTH
+    // -------------------------------------------------------
+
+    if (_selectedTab == 2) {
+      return _collections.where((item) {
+        final date = item.collectionDate;
+
+        return date.year == now.year &&
+            date.month == now.month;
+      }).toList();
+    }
+
+    return _collections;
   }
 
-  // ==========================================================
+  // =========================================================
   // BUILD
-  // ==========================================================
+  // =========================================================
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: pageBackground,
+      backgroundColor: pageBg,
       body: SafeArea(
         child: Column(
           children: [
-            // ==================================================
-            // HEADER
-            // ==================================================
-
             _buildHeader(),
-
-            // ==================================================
-            // CONTENT
-            // ==================================================
-
+            _buildTabs(),
             Expanded(
-              child: isLoading
-                  ? const Center(
-                      child: CircularProgressIndicator(
-                        color: primaryGreen,
-                      ),
-                    )
-                  : errorMessage != null
-                      ? _buildError()
-                      : RefreshIndicator(
-                          color: primaryGreen,
-                          onRefresh: _loadPassbook,
-                          child: ListView(
-                            physics:
-                                const AlwaysScrollableScrollPhysics(),
-                            padding:
-                                const EdgeInsets.fromLTRB(
-                              14,
-                              12,
-                              14,
-                              24,
-                            ),
-                            children: [
-                              // ==============================================
-                              // WEEK / MONTH / YEAR
-                              // ==============================================
-
-                              _buildPeriodTabs(),
-
-                              const SizedBox(height: 14),
-
-                              // ==============================================
-                              // SUMMARY
-                              // ==============================================
-
-                              _buildSummaryCard(),
-
-                              const SizedBox(height: 16),
-
-                              // ==============================================
-                              // COLLECTIONS TITLE
-                              // ==============================================
-
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  const Text(
-                                    'Collection History',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight:
-                                          FontWeight.w700,
-                                      color: textDark,
-                                    ),
-                                  ),
-                                  Text(
-                                    '${filteredCollections.length} records',
-                                    style: const TextStyle(
-                                      fontSize: 10,
-                                      color: textMuted,
-                                    ),
-                                  ),
-                                ],
-                              ),
-
-                              const SizedBox(height: 9),
-
-                              // ==============================================
-                              // COLLECTION CARDS
-                              // ==============================================
-
-                              if (filteredCollections.isEmpty)
-                                _buildEmptyState()
-                              else
-                                ...filteredCollections.map(
-                                  (item) {
-                                    return Padding(
-                                      padding:
-                                          const EdgeInsets.only(
-                                        bottom: 10,
-                                      ),
-                                      child:
-                                          _CollectionRecordCard(
-                                        collection:
-                                            Map<String,
-                                                dynamic>.from(
-                                          item,
-                                        ),
-                                        onTap: () {
-                                          widget
-                                              .onCollectionTap
-                                              ?.call();
-                                        },
-                                      ),
-                                    );
-                                  },
-                                ),
-                            ],
-                          ),
-                        ),
+              child: _buildBody(),
             ),
           ],
         ),
@@ -388,23 +194,73 @@ class _PassbookScreenState extends State<PassbookScreen> {
     );
   }
 
-  // ==========================================================
+  // =========================================================
+  // BODY
+  // =========================================================
+
+  Widget _buildBody() {
+    if (_isLoading) {
+      return const Center(
+        child: CircularProgressIndicator(
+          color: primaryGreen,
+          strokeWidth: 2.5,
+        ),
+      );
+    }
+
+    if (_errorMessage != null) {
+      return _buildErrorState();
+    }
+
+    if (_visibleCollections.isEmpty) {
+      return _buildEmptyState();
+    }
+
+    return RefreshIndicator(
+      color: primaryGreen,
+      onRefresh: _loadCollections,
+      child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        padding: const EdgeInsets.fromLTRB(
+          12,
+          10,
+          12,
+          20,
+        ),
+        itemCount: _visibleCollections.length,
+        separatorBuilder: (_, __) {
+          return const SizedBox(height: 10);
+        },
+        itemBuilder: (context, index) {
+          final item = _visibleCollections[index];
+
+          return _CollectionCard(
+            item: item,
+            onTap: () {
+              widget.onCollectionTap?.call();
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  // =========================================================
   // HEADER
-  // ==========================================================
+  // =========================================================
 
   Widget _buildHeader() {
     return Container(
+      height: 54,
       width: double.infinity,
       color: primaryGreen,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 16,
-        vertical: 15,
-      ),
+      alignment: Alignment.center,
       child: const Text(
-        'Digital Passbook',
-        textAlign: TextAlign.center,
+        'My Passbook',
         style: TextStyle(
-          fontSize: 16,
+          fontSize: 15,
           fontWeight: FontWeight.w700,
           color: Colors.white,
         ),
@@ -412,280 +268,158 @@ class _PassbookScreenState extends State<PassbookScreen> {
     );
   }
 
-  // ==========================================================
-  // PERIOD TABS
-  // ==========================================================
+  // =========================================================
+  // TABS
+  // =========================================================
 
-  Widget _buildPeriodTabs() {
+  Widget _buildTabs() {
     return Container(
-      height: 44,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: cardBorder,
-        ),
-      ),
+      color: Colors.white,
       child: Row(
         children: [
           _buildTab(
+            title: 'All',
             index: 0,
-            title: 'Week',
           ),
           _buildTab(
+            title: 'This Week',
             index: 1,
-            title: 'Month',
           ),
           _buildTab(
+            title: 'This Month',
             index: 2,
-            title: 'Year',
           ),
         ],
       ),
     );
   }
 
-  // ==========================================================
+  // =========================================================
   // TAB
-  // ==========================================================
+  // =========================================================
 
   Widget _buildTab({
-    required int index,
     required String title,
+    required int index,
   }) {
-    final bool isSelected = selectedTab == index;
+    final bool isSelected =
+        _selectedTab == index;
 
     return Expanded(
-      child: GestureDetector(
+      child: InkWell(
         onTap: () {
-          if (selectedTab == index) return;
+          if (_selectedTab == index) return;
 
           setState(() {
-            selectedTab = index;
+            _selectedTab = index;
           });
         },
-        child: AnimatedContainer(
-          duration:
-              const Duration(milliseconds: 180),
-          curve: Curves.easeOut,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: isSelected
-                ? primaryGreen
-                : Colors.transparent,
-            borderRadius:
-                BorderRadius.circular(7),
-          ),
-          child: Text(
-            title,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                vertical: 11,
+              ),
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: isSelected
+                      ? FontWeight.w700
+                      : FontWeight.w500,
+                  color: isSelected
+                      ? primaryGreen
+                      : textGrey,
+                ),
+              ),
+            ),
+            AnimatedContainer(
+              duration: const Duration(
+                milliseconds: 180,
+              ),
+              height: 2,
               color: isSelected
-                  ? Colors.white
-                  : textMuted,
+                  ? primaryGreen
+                  : Colors.transparent,
             ),
-          ),
+          ],
         ),
       ),
     );
   }
 
-  // ==========================================================
-  // SUMMARY CARD
-  // ==========================================================
+  // =========================================================
+  // ERROR STATE
+  // =========================================================
 
-  Widget _buildSummaryCard() {
-    final data = calculatedSummary;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius:
-            BorderRadius.circular(10),
-        border: Border.all(
-          color: cardBorder,
-        ),
-      ),
-      child: Column(
-        children: [
-          // ==================================================
-          // SUMMARY HEADER
-          // ==================================================
-
-          Container(
-            width: double.infinity,
-            padding:
-                const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 10,
-            ),
-            decoration:
-                const BoxDecoration(
-              color: lightGreen,
-              borderRadius:
-                  BorderRadius.vertical(
-                top: Radius.circular(10),
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment:
-                  MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Summary',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight:
-                        FontWeight.w700,
-                    color: textDark,
-                  ),
-                ),
-                Text(
-                  selectedPeriodName,
-                  style: const TextStyle(
-                    fontSize: 9.5,
-                    fontWeight:
-                        FontWeight.w600,
-                    color: primaryGreen,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // ==================================================
-          // TOTAL WEIGHT
-          // ==================================================
-
-          _SummaryRow(
-            label: 'Total Weight',
-            value:
-                '${_formatNumber(data['weight'])} kg',
-          ),
-
-          // ==================================================
-          // TOTAL EARNINGS
-          // ==================================================
-
-          _SummaryRow(
-            label: 'Total Earnings',
-            value:
-                _formatMoney(data['earnings']),
-          ),
-
-          // ==================================================
-          // TOTAL DEDUCTIONS
-          // ==================================================
-
-          _SummaryRow(
-            label: 'Total Deductions',
-            value:
-                _formatMoney(data['deductions']),
-          ),
-
-          // ==================================================
-          // NET AMOUNT
-          // ==================================================
-
-          Container(
-            padding:
-                const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 12,
-            ),
-            decoration:
-                const BoxDecoration(
-              color: lightGreen,
-              borderRadius:
-                  BorderRadius.vertical(
-                bottom: Radius.circular(10),
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment:
-                  MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Net Amount',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight:
-                        FontWeight.w700,
-                    color: textDark,
-                  ),
-                ),
-                Text(
-                  _formatMoney(data['net']),
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight:
-                        FontWeight.w800,
-                    color: primaryGreen,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ==========================================================
-  // ERROR
-  // ==========================================================
-
-  Widget _buildError() {
+  Widget _buildErrorState() {
     return Center(
       child: Padding(
-        padding:
-            const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(24),
         child: Column(
-          mainAxisSize:
-              MainAxisSize.min,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.error_outline_rounded,
-              size: 44,
-              color: Colors.redAccent,
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFDECEC),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.error_outline_rounded,
+                size: 34,
+                color: Color(0xFFD92D20),
+              ),
             ),
 
             const SizedBox(height: 12),
 
+            const Text(
+              'Unable to load collections',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: textDark,
+              ),
+            ),
+
+            const SizedBox(height: 5),
+
             Text(
-              errorMessage ??
-                  'Something went wrong.',
-              textAlign:
-                  TextAlign.center,
+              _errorMessage ??
+                  'Something went wrong. Please try again.',
+              textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 12,
-                color:
-                    Color(0xff424A45),
+                fontSize: 10.5,
+                color: textGrey,
               ),
             ),
 
             const SizedBox(height: 14),
 
             ElevatedButton.icon(
-              onPressed:
-                  _loadPassbook,
+              onPressed: _loadCollections,
               icon: const Icon(
                 Icons.refresh_rounded,
-                size: 18,
+                size: 16,
               ),
-              label:
-                  const Text('Retry'),
-              style:
-                  ElevatedButton.styleFrom(
-                backgroundColor:
-                    primaryGreen,
-                foregroundColor:
-                    Colors.white,
+              label: const Text(
+                'Retry',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: primaryGreen,
+                foregroundColor: Colors.white,
                 elevation: 0,
-                shape:
-                    RoundedRectangleBorder(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 15,
+                  vertical: 9,
+                ),
+                shape: RoundedRectangleBorder(
                   borderRadius:
                       BorderRadius.circular(8),
                 ),
@@ -697,56 +431,88 @@ class _PassbookScreenState extends State<PassbookScreen> {
     );
   }
 
-  // ==========================================================
+  // =========================================================
   // EMPTY STATE
-  // ==========================================================
+  // =========================================================
 
   Widget _buildEmptyState() {
     String message;
 
-    if (selectedTab == 0) {
-      message =
-          'No collections found this week';
-    } else if (selectedTab == 1) {
-      message =
-          'No collections found this month';
+    if (_selectedTab == 0) {
+      message = 'No collections found';
+    } else if (_selectedTab == 1) {
+      message = 'No collections found this week';
     } else {
-      message =
-          'No collections found this year';
+      message = 'No collections found this month';
     }
 
-    return Container(
-      width: double.infinity,
-      padding:
-          const EdgeInsets.all(28),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius:
-            BorderRadius.circular(10),
-        border: Border.all(
-          color: cardBorder,
+    return RefreshIndicator(
+      color: primaryGreen,
+      onRefresh: _loadCollections,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
         ),
-      ),
-      child: Column(
+        padding: const EdgeInsets.fromLTRB(
+          12,
+          30,
+          12,
+          18,
+        ),
         children: [
-          const Icon(
-            Icons.receipt_long_outlined,
-            size: 40,
-            color: Color(0xff7A857E),
-          ),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(
+              horizontal: 20,
+              vertical: 30,
+            ),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius:
+                  BorderRadius.circular(10),
+              border: Border.all(
+                color: borderColor,
+              ),
+            ),
+            child: Column(
+              children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    color: lightGreen,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.receipt_long_outlined,
+                    size: 32,
+                    color: primaryGreen,
+                  ),
+                ),
 
-          const SizedBox(height: 10),
+                const SizedBox(height: 12),
 
-          Text(
-            message,
-            textAlign:
-                TextAlign.center,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight:
-                  FontWeight.w600,
-              color:
-                  Color(0xff424A45),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF424A45),
+                  ),
+                ),
+
+                const SizedBox(height: 4),
+
+                const Text(
+                  'Your collection records will appear here.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    color: textGrey,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -756,221 +522,92 @@ class _PassbookScreenState extends State<PassbookScreen> {
 }
 
 // ============================================================
-// SUMMARY ROW
+// COLLECTION CARD
 // ============================================================
 
-class _SummaryRow extends StatelessWidget {
-  final String label;
-  final String value;
+class _CollectionCard extends StatelessWidget {
+  static const Color primaryGreen =
+      Color(0xFF0B6B2D);
 
-  const _SummaryRow({
-    required this.label,
-    required this.value,
+  static const Color borderColor =
+      Color(0xFFE4E9E5);
+
+  static const Color lightGreen =
+      Color(0xFFEAF3EC);
+
+  final _CollectionItem item;
+  final VoidCallback? onTap;
+
+  const _CollectionCard({
+    required this.item,
+    this.onTap,
   });
 
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding:
-          const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 8,
-      ),
-      child: Row(
-        mainAxisAlignment:
-            MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 10.5,
-              color:
-                  Color(0xff424A45),
-            ),
-          ),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 10.5,
-              fontWeight:
-                  FontWeight.w700,
-              color:
-                  Color(0xff303834),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
+  // =========================================================
+  // STATUS BACKGROUND
+  // =========================================================
 
-// ============================================================
-// COLLECTION RECORD CARD
-// ============================================================
+  Color _statusBackground(String status) {
+    switch (status.toLowerCase()) {
+      case 'verified':
+        return const Color(0xFFDDEEDF);
 
-class _CollectionRecordCard
-    extends StatelessWidget {
-  final Map<String, dynamic> collection;
-  final VoidCallback onTap;
+      case 'rejected':
+        return const Color(0xFFF8E1E1);
 
-  const _CollectionRecordCard({
-    required this.collection,
-    required this.onTap,
-  });
-
-  // ==========================================================
-  // NUMBER
-  // ==========================================================
-
-  String _number(
-    dynamic value, {
-    int decimals = 2,
-  }) {
-    final number =
-        double.tryParse(
-          value?.toString() ?? '0',
-        ) ??
-        0;
-
-    return number.toStringAsFixed(
-      decimals,
-    );
-  }
-
-  // ==========================================================
-  // MONEY
-  // ==========================================================
-
-  String _money(dynamic value) {
-    final number =
-        double.tryParse(
-          value?.toString() ?? '0',
-        ) ??
-        0;
-
-    return 'LKR ${number.toStringAsFixed(2)}';
-  }
-
-  // ==========================================================
-  // DATE
-  // ==========================================================
-
-  String _date(dynamic value) {
-    if (value == null) {
-      return '-';
+      default:
+        return const Color(0xFFFFF0D6);
     }
-
-    final date =
-        DateTime.tryParse(
-      value.toString(),
-    );
-
-    if (date == null) {
-      return value.toString();
-    }
-
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-
-    return '${date.day.toString().padLeft(2, '0')} '
-        '${months[date.month - 1]} '
-        '${date.year}';
   }
 
-  // ==========================================================
+  // =========================================================
+  // STATUS COLOR
+  // =========================================================
+
+  Color _statusColor(String status) {
+    switch (status.toLowerCase()) {
+      case 'verified':
+        return primaryGreen;
+
+      case 'rejected':
+        return Colors.red;
+
+      default:
+        return const Color(0xFF9A6A00);
+    }
+  }
+
+  // =========================================================
+  // STATUS TEXT
+  // =========================================================
+
+  String _statusText(String status) {
+    switch (status.toLowerCase()) {
+      case 'verified':
+        return 'Verified';
+
+      case 'rejected':
+        return 'Rejected';
+
+      default:
+        return 'Pending';
+    }
+  }
+
+  // =========================================================
   // BUILD
-  // ==========================================================
+  // =========================================================
 
   @override
   Widget build(BuildContext context) {
-    final status =
-        collection['status']
-                ?.toString()
-                .toLowerCase() ??
-            'pending';
+    final String statusText =
+        _statusText(item.status);
 
-    final grossWeight =
-        double.tryParse(
-              collection['gross_weight']
-                      ?.toString() ??
-                  '0',
-            ) ??
-            0;
+    final Color statusBackground =
+        _statusBackground(item.status);
 
-    final totalDeduction =
-        double.tryParse(
-              collection['total_deduction']
-                      ?.toString() ??
-                  '0',
-            ) ??
-            0;
-
-    final netWeight =
-        double.tryParse(
-              collection['net_weight']
-                      ?.toString() ??
-                  '0',
-            ) ??
-            0;
-
-    final rate =
-        double.tryParse(
-              collection['rate']
-                      ?.toString() ??
-                  '0',
-            ) ??
-            0;
-
-    final estimatedValue =
-        double.tryParse(
-              collection['estimated_value']
-                      ?.toString() ??
-                  '0',
-            ) ??
-            0;
-
-    // ========================================================
-    // STATUS
-    // ========================================================
-
-    String statusText;
-    Color statusBackground;
-    Color statusColor;
-
-    if (status == 'verified') {
-      statusText = 'Verified';
-      statusBackground =
-          const Color(0xffDDEEDF);
-      statusColor =
-          const Color(0xff0B6B2D);
-    } else if (status == 'rejected') {
-      statusText = 'Rejected';
-      statusBackground =
-          const Color(0xffF8E1E1);
-      statusColor = Colors.red;
-    } else {
-      statusText = 'Pending';
-      statusBackground =
-          const Color(0xffFFF0D6);
-      statusColor =
-          const Color(0xff9A6A00);
-    }
-
-    // ========================================================
-    // CARD
-    // ========================================================
+    final Color statusColor =
+        _statusColor(item.status);
 
     return Material(
       color: Colors.transparent,
@@ -984,26 +621,22 @@ class _CollectionRecordCard
             borderRadius:
                 BorderRadius.circular(10),
             border: Border.all(
-              color:
-                  const Color(0xffE4E9E5),
+              color: borderColor,
             ),
             boxShadow: [
               BoxShadow(
-                color:
-                    Colors.black.withOpacity(
-                  0.025,
-                ),
+                color: Colors.black
+                    .withOpacity(0.025),
                 blurRadius: 5,
-                offset:
-                    const Offset(0, 2),
+                offset: const Offset(0, 2),
               ),
             ],
           ),
           child: Column(
             children: [
-              // ==================================================
+              // =================================================
               // CARD HEADER
-              // ==================================================
+              // =================================================
 
               Container(
                 width: double.infinity,
@@ -1014,38 +647,42 @@ class _CollectionRecordCard
                 ),
                 decoration:
                     const BoxDecoration(
-                  color:
-                      Color(0xffEAF3EC),
+                  color: lightGreen,
                   borderRadius:
                       BorderRadius.vertical(
-                    top:
-                        Radius.circular(10),
+                    top: Radius.circular(10),
                   ),
                 ),
                 child: Row(
                   mainAxisAlignment:
-                      MainAxisAlignment
-                          .spaceBetween,
+                      MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      _date(
-                        collection[
-                            'collection_date'],
-                      ),
-                      style:
-                          const TextStyle(
-                        fontSize: 11,
-                        fontWeight:
-                            FontWeight.w700,
-                        color:
-                            Color(0xff0B6B2D),
-                      ),
+                    // DATE
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.calendar_today_outlined,
+                          size: 13,
+                          color: primaryGreen,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          '${item.day} ${item.month} ${item.year}',
+                          style:
+                              const TextStyle(
+                            fontSize: 11,
+                            fontWeight:
+                                FontWeight.w700,
+                            color: primaryGreen,
+                          ),
+                        ),
+                      ],
                     ),
 
+                    // STATUS
                     Container(
                       padding:
-                          const EdgeInsets
-                              .symmetric(
+                          const EdgeInsets.symmetric(
                         horizontal: 8,
                         vertical: 3,
                       ),
@@ -1054,18 +691,17 @@ class _CollectionRecordCard
                         color:
                             statusBackground,
                         borderRadius:
-                            BorderRadius
-                                .circular(4),
+                            BorderRadius.circular(
+                          4,
+                        ),
                       ),
                       child: Text(
                         statusText,
-                        style:
-                            TextStyle(
+                        style: TextStyle(
                           fontSize: 8.5,
                           fontWeight:
                               FontWeight.w700,
-                          color:
-                              statusColor,
+                          color: statusColor,
                         ),
                       ),
                     ),
@@ -1073,72 +709,55 @@ class _CollectionRecordCard
                 ),
               ),
 
-              // ==================================================
+              // =================================================
               // CARD BODY
-              // ==================================================
+              // =================================================
 
               Padding(
                 padding:
                     const EdgeInsets.fromLTRB(
                   14,
                   10,
-                  10,
+                  14,
                   12,
                 ),
-                child: Row(
+                child: Column(
                   children: [
-                    Expanded(
-                      child: Column(
-                        children: [
-                          _RecordRow(
-                            label:
-                                'Gross Weight',
-                            value:
-                                '${_number(grossWeight)} kg',
-                          ),
+                    _RecordRow(
+                      label: 'Gross Weight',
+                      value: item.grossAmount,
+                    ),
 
-                          _RecordRow(
-                            label:
-                                'Deductions',
-                            value:
-                                '${_number(totalDeduction)} kg',
-                          ),
+                    _RecordRow(
+                      label: 'Deductions',
+                      value: item.deductions,
+                    ),
 
-                          _RecordRow(
-                            label:
-                                'Net Weight',
-                            value:
-                                '${_number(netWeight)} kg',
-                          ),
+                    _RecordRow(
+                      label: 'Net Weight',
+                      value: item.weight,
+                    ),
 
-                          _RecordRow(
-                            label: 'Rate',
-                            value:
-                                '${_money(rate)}/kg',
-                          ),
+                    _RecordRow(
+                      label: 'Rate',
+                      value: item.rate,
+                    ),
 
-                          _RecordRow(
-                            label: 'Amount',
-                            value:
-                                _money(
-                              estimatedValue,
-                            ),
-                            highlight: true,
-                          ),
-                        ],
+                    const SizedBox(height: 2),
+
+                    Container(
+                      height: 1,
+                      color: const Color(
+                        0xFFF0F2F0,
                       ),
                     ),
 
-                    const SizedBox(
-                      width: 8,
-                    ),
+                    const SizedBox(height: 2),
 
-                    const Icon(
-                      Icons
-                          .chevron_right_rounded,
-                      size: 22,
-                      color:
-                          Color(0xff555E58),
+                    _RecordRow(
+                      label: 'Amount',
+                      value: item.earnings,
+                      highlight: true,
                     ),
                   ],
                 ),
@@ -1155,8 +774,7 @@ class _CollectionRecordCard
 // RECORD ROW
 // ============================================================
 
-class _RecordRow
-    extends StatelessWidget {
+class _RecordRow extends StatelessWidget {
   final String label;
   final String value;
   final bool highlight;
@@ -1179,11 +797,9 @@ class _RecordRow
           Expanded(
             child: Text(
               label,
-              style:
-                  const TextStyle(
+              style: const TextStyle(
                 fontSize: 9.5,
-                color:
-                    Color(0xff424A45),
+                color: Color(0xFF424A45),
               ),
             ),
           ),
@@ -1191,22 +807,262 @@ class _RecordRow
           Expanded(
             child: Text(
               value,
+              textAlign: TextAlign.right,
               style: TextStyle(
                 fontSize: 9.5,
-                fontWeight:
-                    FontWeight.w700,
+                fontWeight: FontWeight.w700,
                 color: highlight
-                    ? const Color(
-                        0xff0B6B2D,
-                      )
-                    : const Color(
-                        0xff303834,
-                      ),
+                    ? const Color(0xFF0B6B2D)
+                    : const Color(0xFF303834),
               ),
             ),
           ),
         ],
       ),
     );
+  }
+}
+
+// ============================================================
+// COLLECTION MODEL
+// ============================================================
+
+class _CollectionItem {
+  final DateTime collectionDate;
+
+  final String day;
+  final String month;
+  final String year;
+  final String dayName;
+
+  final String collectionCenter;
+  final String collector;
+
+  final String weight;
+  final String rate;
+
+  final String grossAmount;
+  final String deductions;
+  final String earnings;
+
+  final String status;
+
+  const _CollectionItem({
+    required this.collectionDate,
+    required this.day,
+    required this.month,
+    required this.year,
+    required this.dayName,
+    required this.collectionCenter,
+    required this.collector,
+    required this.weight,
+    required this.rate,
+    required this.grossAmount,
+    required this.deductions,
+    required this.earnings,
+    required this.status,
+  });
+
+  // =========================================================
+  // JSON → MODEL
+  // =========================================================
+
+  factory _CollectionItem.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final DateTime parsedDate =
+        _parseDate(
+      json['collection_date'],
+    );
+
+    final double netWeight =
+        _toDouble(
+      json['net_weight'],
+    );
+
+    final double rate =
+        _toDouble(
+      json['rate'],
+    );
+
+    final double estimatedValue =
+        _toDouble(
+      json['estimated_value'],
+    );
+
+    final double grossWeight =
+        _toDouble(
+      json['gross_weight'],
+    );
+
+    final double totalDeduction =
+        _toDouble(
+      json['total_deduction'],
+    );
+
+    return _CollectionItem(
+      collectionDate: parsedDate,
+
+      day: parsedDate.day.toString(),
+
+      month: _monthName(
+        parsedDate.month,
+      ),
+
+      year: parsedDate.year.toString(),
+
+      dayName: _dayName(
+        parsedDate.weekday,
+      ),
+
+      collectionCenter:
+          json['collection_center']
+                  ?.toString() ??
+              'Collection Center',
+
+      collector:
+          json['collector_name']
+                  ?.toString() ??
+              'Collector',
+
+      weight:
+          '${netWeight.toStringAsFixed(2)} kg',
+
+      rate:
+          'LKR ${rate.toStringAsFixed(2)}/kg',
+
+      grossAmount:
+          '${grossWeight.toStringAsFixed(2)} kg',
+
+      deductions:
+          '${totalDeduction.toStringAsFixed(2)} kg',
+
+      earnings:
+          'LKR ${estimatedValue.toStringAsFixed(2)}',
+
+      status: _formatStatus(
+        json['status'],
+      ),
+    );
+  }
+
+  // =========================================================
+  // DATE PARSER
+  // =========================================================
+
+  static DateTime _parseDate(
+    dynamic value,
+  ) {
+    if (value == null) {
+      return DateTime.now();
+    }
+
+    try {
+      return DateTime.parse(
+        value.toString(),
+      );
+    } catch (_) {
+      return DateTime.now();
+    }
+  }
+
+  // =========================================================
+  // DOUBLE
+  // =========================================================
+
+  static double _toDouble(
+    dynamic value,
+  ) {
+    if (value == null) {
+      return 0.0;
+    }
+
+    if (value is num) {
+      return value.toDouble();
+    }
+
+    return double.tryParse(
+          value.toString(),
+        ) ??
+        0.0;
+  }
+
+  // =========================================================
+  // STATUS
+  // =========================================================
+
+  static String _formatStatus(
+    dynamic value,
+  ) {
+    final String status =
+        value?.toString() ??
+        'pending';
+
+    switch (status.toLowerCase()) {
+      case 'verified':
+        return 'Verified';
+
+      case 'rejected':
+        return 'Rejected';
+
+      case 'pending':
+        return 'Pending';
+
+      default:
+        return status;
+    }
+  }
+
+  // =========================================================
+  // MONTH
+  // =========================================================
+
+  static String _monthName(
+    int month,
+  ) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+
+    if (month < 1 || month > 12) {
+      return '';
+    }
+
+    return months[month - 1];
+  }
+
+  // =========================================================
+  // DAY NAME
+  // =========================================================
+
+  static String _dayName(
+    int weekday,
+  ) {
+    const days = [
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+    ];
+
+    if (weekday < 1 || weekday > 7) {
+      return '';
+    }
+
+    return days[weekday - 1];
   }
 }
