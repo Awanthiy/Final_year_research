@@ -13,81 +13,101 @@ class EarningsScreen extends StatefulWidget {
 }
 
 class _EarningsScreenState extends State<EarningsScreen> {
-  static const Color primaryGreen = Color(0xFF1B6237);
-  static const Color darkGreen = Color(0xFF0D5A33);
+  // ============================================================
+  // COLORS
+  // ============================================================
+
+  static const Color primaryGreen = Color(0xff0B6B2D);
+  static const Color darkGreen = Color(0xff084F23);
   static const Color pageBg = Color(0xFFF7F9F7);
   static const Color lightGreen = Color(0xFFEAF3EC);
-  static const Color borderColor = Color(0xFFE4E9E5);
+  static const Color softGreen = Color(0xFFD7E8DC);
+  static const Color textDark = Color(0xFF26302A);
+  static const Color textGrey = Color(0xFF7A837D);
+  static const Color border = Color(0xFFE5EAE6);
 
-  int _selectedTab = 0;
+  // ============================================================
+  // STATE
+  // ============================================================
 
-  bool _isLoading = true;
-  String? _errorMessage;
+  bool _loading = true;
+  String? _error;
 
   Map<String, dynamic> _summary = {};
   List<dynamic> _collections = [];
+  List<_MonthlyEarning> _monthly = [];
 
-  /// Monthly earnings used by the line chart.
-  List<_MonthlyEarning> _monthlyEarnings = [];
+  // ============================================================
+  // INIT
+  // ============================================================
 
   @override
   void initState() {
     super.initState();
-    _loadEarnings();
+    _load();
   }
 
-  // ==========================================================
+  // ============================================================
   // LOAD
-  // ==========================================================
+  // ============================================================
 
-  Future<void> _loadEarnings() async {
+  Future<void> _load() async {
     if (!mounted) return;
 
     setState(() {
-      _isLoading = true;
-      _errorMessage = null;
+      _loading = true;
+      _error = null;
     });
 
-    final result = await FarmerService.getEarnings();
+    try {
+      final result = await FarmerService.getEarnings();
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    if (result['success'] == true) {
-      final rawSummary = result['summary'];
-      final rawCollections = result['collections'];
+      if (result['success'] == true) {
+        final summary = result['summary'] is Map
+            ? Map<String, dynamic>.from(result['summary'])
+            : <String, dynamic>{};
 
-      final summary = rawSummary is Map
-          ? Map<String, dynamic>.from(rawSummary)
-          : <String, dynamic>{};
+        final collections = result['collections'] is List
+            ? List<dynamic>.from(result['collections'])
+            : <dynamic>[];
 
-      final collections = rawCollections is List
-          ? List<dynamic>.from(rawCollections)
-          : <dynamic>[];
+        final monthly = _buildMonthly(
+          result,
+          summary,
+          collections,
+        );
 
-      final monthly = _buildMonthlyEarnings(
-        result: result,
-        collections: collections,
-      );
+        setState(() {
+          _summary = summary;
+          _collections = collections;
+          _monthly = monthly;
+          _loading = false;
+          _error = null;
+        });
+      } else {
+        setState(() {
+          _loading = false;
+          _error =
+              result['message']?.toString() ??
+              'Failed to load earnings';
+        });
+      }
+    } catch (_) {
+      if (!mounted) return;
 
       setState(() {
-        _summary = summary;
-        _collections = collections;
-        _monthlyEarnings = monthly;
-        _isLoading = false;
-        _errorMessage = null;
-      });
-    } else {
-      setState(() {
-        _isLoading = false;
-        _errorMessage =
-            result['message']?.toString() ?? 'Failed to load earnings';
+        _loading = false;
+        _error =
+            'Something went wrong while loading earnings.';
       });
     }
   }
 
-  // ==========================================================
+  // ============================================================
   // NUMBER
-  // ==========================================================
+  // ============================================================
 
   double _number(dynamic value) {
     if (value == null) return 0;
@@ -102,28 +122,22 @@ class _EarningsScreenState extends State<EarningsScreen> {
         0;
   }
 
-  // ==========================================================
+  // ============================================================
   // MONEY
-  // ==========================================================
+  // ============================================================
 
-  String _money(
-    dynamic value, {
-    bool withPrefix = true,
-  }) {
-    final number = _number(value);
-
-    final formatted = number.toStringAsFixed(2);
-
-    return withPrefix ? 'LKR $formatted' : formatted;
+  String _money(dynamic value) {
+    return 'LKR ${_number(value).toStringAsFixed(2)}';
   }
 
-  // ==========================================================
+  // ============================================================
   // SUMMARY VALUE
-  // ==========================================================
+  // ============================================================
 
   dynamic _summaryValue(List<String> keys) {
     for (final key in keys) {
-      if (_summary.containsKey(key) && _summary[key] != null) {
+      if (_summary.containsKey(key) &&
+          _summary[key] != null) {
         return _summary[key];
       }
     }
@@ -131,47 +145,46 @@ class _EarningsScreenState extends State<EarningsScreen> {
     return null;
   }
 
-  // ==========================================================
-  // MONTHLY EARNINGS
-  // ==========================================================
+  // ============================================================
+  // THIS MONTH EARNINGS
+  // ============================================================
 
-  List<_MonthlyEarning> _buildMonthlyEarnings({
-    required Map<String, dynamic> result,
-    required List<dynamic> collections,
-  }) {
-    /*
-     * First try to use monthly data directly from the backend.
-     *
-     * Supported examples:
-     *
-     * monthly_earnings
-     * monthlyEarnings
-     * monthly
-     *
-     * Example backend response:
-     *
-     * "monthly_earnings": [
-     *   {"month": "2026-04", "earnings": 50000},
-     *   {"month": "2026-05", "earnings": 65000}
-     * ]
-     */
+  double get _thisMonthEarnings {
+    final now = DateTime.now();
 
+    for (final item in _monthly) {
+      if (item.year == now.year &&
+          item.month == now.month) {
+        return item.amount;
+      }
+    }
+
+    return 0;
+  }
+
+  // ============================================================
+  // MONTHLY DATA
+  // ============================================================
+
+  List<_MonthlyEarning> _buildMonthly(
+    Map<String, dynamic> result,
+    Map<String, dynamic> summary,
+    List<dynamic> collections,
+  ) {
     dynamic rawMonthly;
 
-    final possibleKeys = [
+    for (final key in [
       'monthly_earnings',
       'monthlyEarnings',
       'monthly',
-    ];
-
-    for (final key in possibleKeys) {
-      if (result.containsKey(key)) {
+    ]) {
+      if (result[key] is List) {
         rawMonthly = result[key];
         break;
       }
 
-      if (_summary.containsKey(key)) {
-        rawMonthly = _summary[key];
+      if (summary[key] is List) {
+        rawMonthly = summary[key];
         break;
       }
     }
@@ -182,96 +195,84 @@ class _EarningsScreenState extends State<EarningsScreen> {
       for (final item in rawMonthly) {
         if (item is! Map) continue;
 
-        final map = Map<String, dynamic>.from(item);
+        final map =
+            Map<String, dynamic>.from(item);
 
-        final rawMonth =
-            map['month'] ??
-            map['period'] ??
-            map['date'] ??
-            map['collection_month'];
+        final date = _parseMonth(
+          map['month'] ??
+              map['period'] ??
+              map['date'] ??
+              map['collection_month'],
+        );
 
-        final rawValue =
-            map['earnings'] ??
-            map['earning'] ??
-            map['total_earnings'] ??
-            map['totalEarnings'] ??
-            map['amount'] ??
-            map['estimated_value'] ??
-            map['estimatedValue'] ??
-            map['net_amount'] ??
-            map['netAmount'];
+        if (date == null) continue;
 
-        final parsedDate = _parseMonth(rawMonth);
-
-        if (parsedDate == null) continue;
+        final amount = _number(
+          map['earnings'] ??
+              map['earning'] ??
+              map['total_earnings'] ??
+              map['totalEarnings'] ??
+              map['amount'] ??
+              map['estimated_value'] ??
+              map['estimatedValue'] ??
+              map['net_amount'] ??
+              map['netAmount'],
+        );
 
         parsed.add(
           _MonthlyEarning(
-            year: parsedDate.year,
-            month: parsedDate.month,
-            amount: _number(rawValue),
+            year: date.year,
+            month: date.month,
+            amount: amount,
           ),
         );
       }
 
       if (parsed.isNotEmpty) {
-        parsed.sort((a, b) {
-          if (a.year != b.year) {
-            return a.year.compareTo(b.year);
-          }
-
-          return a.month.compareTo(b.month);
-        });
-
-        return _lastSixMonths(parsed);
+        parsed.sort(_sortMonths);
+        return _lastSix(parsed);
       }
     }
 
-    /*
-     * If backend doesn't send monthly earnings,
-     * calculate them from collection history.
-     */
-
     final Map<String, double> grouped = {};
 
-    for (final raw in collections) {
-      if (raw is! Map) continue;
+    for (final rawCollection in collections) {
+      if (rawCollection is! Map) continue;
 
-      final collection = Map<String, dynamic>.from(raw);
+      final collection =
+          Map<String, dynamic>.from(rawCollection);
 
-      final rawDate =
-          collection['collection_date'] ??
-          collection['collectionDate'] ??
-          collection['date'] ??
-          collection['created_at'] ??
-          collection['createdAt'];
-
-      final date = _parseDate(rawDate);
+      final date = _parseDate(
+        collection['collection_date'] ??
+            collection['collectionDate'] ??
+            collection['date'] ??
+            collection['created_at'] ??
+            collection['createdAt'],
+      );
 
       if (date == null) continue;
 
-      final value =
-          collection['estimated_value'] ??
-          collection['estimatedValue'] ??
-          collection['net_amount'] ??
-          collection['netAmount'] ??
-          collection['amount'] ??
-          collection['earnings'] ??
-          collection['earning'];
-
-      final amount = _number(value);
+      final amount = _number(
+        collection['estimated_value'] ??
+            collection['estimatedValue'] ??
+            collection['total_earnings'] ??
+            collection['totalEarnings'] ??
+            collection['net_amount'] ??
+            collection['netAmount'] ??
+            collection['amount'] ??
+            collection['earnings'] ??
+            collection['earning'],
+      );
 
       final key =
           '${date.year}-${date.month.toString().padLeft(2, '0')}';
 
-      grouped[key] = (grouped[key] ?? 0) + amount;
+      grouped[key] =
+          (grouped[key] ?? 0) + amount;
     }
 
-    if (grouped.isEmpty) {
-      return [];
-    }
-
-    final parsed = grouped.entries.map((entry) {
+    final parsed =
+        grouped.entries.map((entry) {
       final parts = entry.key.split('-');
 
       return _MonthlyEarning(
@@ -281,20 +282,14 @@ class _EarningsScreenState extends State<EarningsScreen> {
       );
     }).toList();
 
-    parsed.sort((a, b) {
-      if (a.year != b.year) {
-        return a.year.compareTo(b.year);
-      }
+    parsed.sort(_sortMonths);
 
-      return a.month.compareTo(b.month);
-    });
-
-    return _lastSixMonths(parsed);
+    return _lastSix(parsed);
   }
 
-  // ==========================================================
-  // PARSE DATE
-  // ==========================================================
+  // ============================================================
+  // DATE
+  // ============================================================
 
   DateTime? _parseDate(dynamic value) {
     if (value == null) return null;
@@ -310,9 +305,9 @@ class _EarningsScreenState extends State<EarningsScreen> {
     }
   }
 
-  // ==========================================================
-  // PARSE MONTH
-  // ==========================================================
+  // ============================================================
+  // MONTH
+  // ============================================================
 
   DateTime? _parseMonth(dynamic value) {
     if (value == null) return null;
@@ -325,21 +320,16 @@ class _EarningsScreenState extends State<EarningsScreen> {
       return DateTime.parse(raw);
     } catch (_) {}
 
-    /*
-     * Support:
-     *
-     * 2026-09
-     * Sep 2026
-     * September 2026
-     */
-
-    final match = RegExp(
-      r'^(\d{4})[-/](\d{1,2})$',
-    ).firstMatch(raw);
+    final match =
+        RegExp(r'^(\d{4})[-/](\d{1,2})$')
+            .firstMatch(raw);
 
     if (match != null) {
-      final year = int.parse(match.group(1)!);
-      final month = int.parse(match.group(2)!);
+      final year =
+          int.parse(match.group(1)!);
+
+      final month =
+          int.parse(match.group(2)!);
 
       if (month >= 1 && month <= 12) {
         return DateTime(year, month);
@@ -372,7 +362,10 @@ class _EarningsScreenState extends State<EarningsScreen> {
       'december': 12,
     };
 
-    final parts = raw.toLowerCase().split(RegExp(r'[\s,/-]+'));
+    final parts =
+        raw.toLowerCase().split(
+          RegExp(r'[\s,/-]+'),
+        );
 
     if (parts.length >= 2) {
       int? month;
@@ -383,14 +376,17 @@ class _EarningsScreenState extends State<EarningsScreen> {
           month = months[part];
         }
 
-        final parsedYear = int.tryParse(part);
+        final parsedYear =
+            int.tryParse(part);
 
-        if (parsedYear != null && parsedYear >= 2000) {
+        if (parsedYear != null &&
+            parsedYear >= 2000) {
           year = parsedYear;
         }
       }
 
-      if (month != null && year != null) {
+      if (month != null &&
+          year != null) {
         return DateTime(year, month);
       }
     }
@@ -398,488 +394,226 @@ class _EarningsScreenState extends State<EarningsScreen> {
     return null;
   }
 
-  // ==========================================================
-  // LAST SIX MONTHS
-  // ==========================================================
+  // ============================================================
+  // SORT
+  // ============================================================
 
-  List<_MonthlyEarning> _lastSixMonths(
+  int _sortMonths(
+    _MonthlyEarning a,
+    _MonthlyEarning b,
+  ) {
+    if (a.year != b.year) {
+      return a.year.compareTo(b.year);
+    }
+
+    return a.month.compareTo(b.month);
+  }
+
+  // ============================================================
+  // LAST SIX
+  // ============================================================
+
+  List<_MonthlyEarning> _lastSix(
     List<_MonthlyEarning> values,
   ) {
     if (values.length <= 6) {
       return values;
     }
 
-    return values.sublist(values.length - 6);
+    return values.sublist(
+      values.length - 6,
+    );
   }
 
-  // ==========================================================
+  // ============================================================
   // BUILD
-  // ==========================================================
+  // ============================================================
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: pageBg,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(),
-            _buildTabs(),
-            Expanded(
-              child: IndexedStack(
-                index: _selectedTab,
-                children: [
-                  _buildSummaryTab(),
-                  _buildHistoryTab(),
-                ],
-              ),
-            ),
-          ],
+
+      appBar: AppBar(
+        backgroundColor: primaryGreen,
+        elevation: 0,
+        centerTitle: true,
+        automaticallyImplyLeading: false,
+
+        title: const Text(
+          'Earnings',
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+            color: Colors.white,
+          ),
         ),
       ),
-    );
-  }
 
-  // ==========================================================
-  // HEADER
-  // ==========================================================
-
-  Widget _buildHeader() {
-    return Container(
-      height: 54,
-      width: double.infinity,
-      color: Colors.white,
-      alignment: Alignment.center,
-      child: const Text(
-        'Earnings',
-        style: TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w700,
-          color: Color(0xFF202623),
-        ),
-      ),
-    );
-  }
-
-  // ==========================================================
-  // TABS
-  // ==========================================================
-
-  Widget _buildTabs() {
-    return Container(
-      color: Colors.white,
-      child: Row(
-        children: [
-          _buildTabItem(
-            title: 'Summary',
-            index: 0,
-          ),
-          _buildTabItem(
-            title: 'History',
-            index: 1,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTabItem({
-    required String title,
-    required int index,
-  }) {
-    final selected = _selectedTab == index;
-
-    return Expanded(
-      child: InkWell(
-        onTap: () {
-          setState(() {
-            _selectedTab = index;
-          });
-        },
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: 11,
+      body: _loading
+          ? const Center(
+              child: CircularProgressIndicator(
+                color: primaryGreen,
               ),
-              child: Text(
-                title,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: selected
-                      ? FontWeight.w700
-                      : FontWeight.w500,
-                  color: selected
-                      ? primaryGreen
-                      : const Color(0xFF7A827D),
+            )
+          : _error != null
+              ? _buildError()
+              : RefreshIndicator(
+                  color: primaryGreen,
+                  onRefresh: _load,
+
+                  child: ListView(
+                    physics:
+                        const AlwaysScrollableScrollPhysics(),
+
+                    padding:
+                        const EdgeInsets.fromLTRB(
+                      14,
+                      14,
+                      14,
+                      28,
+                    ),
+
+                    children: [
+                      _buildMainEarningsCard(),
+
+                      const SizedBox(height: 14),
+
+                      _buildMonthlyChart(),
+
+                      const SizedBox(height: 18),
+
+                      _buildOverview(),
+
+                      const SizedBox(height: 18),
+
+                      _buildRecentTitle(),
+
+                      const SizedBox(height: 9),
+
+                      _buildRecentCollections(),
+
+                      const SizedBox(height: 14),
+
+                      _buildHistoryButton(),
+
+                      const SizedBox(height: 10),
+
+                      const Text(
+                        '* Earnings are calculated from your collection records.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 9,
+                          color: textGrey,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ),
-            AnimatedContainer(
-              duration: const Duration(
-                milliseconds: 180,
-              ),
-              height: 2,
-              color: selected
-                  ? primaryGreen
-                  : Colors.transparent,
-            ),
-          ],
-        ),
-      ),
     );
   }
 
-  // ==========================================================
-  // SUMMARY
-  // ==========================================================
+  // ============================================================
+  // MAIN EARNINGS CARD
+  // ============================================================
 
-  Widget _buildSummaryTab() {
-    if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(
-          color: primaryGreen,
-        ),
-      );
-    }
-
-    if (_errorMessage != null) {
-      return _buildErrorState();
-    }
-
-    return RefreshIndicator(
-      color: primaryGreen,
-      onRefresh: _loadEarnings,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(
-          14,
-          12,
-          14,
-          20,
-        ),
-        children: [
-          _buildPeriodSelector(),
-
-          const SizedBox(height: 12),
-
-          _buildEarningsCard(),
-
-          const SizedBox(height: 12),
-
-          if (_monthlyEarnings.isNotEmpty) ...[
-            _buildMonthlyChart(),
-
-            const SizedBox(height: 12),
-          ],
-
-          const Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: 4,
-            ),
-            child: Text(
-              '* Earnings are calculated from your collection records. No payment processing is performed in this section.',
-              style: TextStyle(
-                fontSize: 9,
-                height: 1.35,
-                color: Color(0xFF707A74),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ==========================================================
-  // PERIOD
-  // ==========================================================
-
-  Widget _buildPeriodSelector() {
-    return Container(
-      height: 46,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-      ),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(9),
-        border: Border.all(
-          color: borderColor,
-        ),
-      ),
-      child: const Row(
-        children: [
-          Expanded(
-            child: Text(
-              'Current Earnings',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF303834),
-              ),
-            ),
-          ),
-          Icon(
-            Icons.account_balance_wallet_outlined,
-            size: 18,
-            color: Color(0xFF646D67),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ==========================================================
-  // EARNINGS CARD
-  // ==========================================================
-
-  Widget _buildEarningsCard() {
-    final totalEarnings = _summaryValue([
-      'total_earnings',
-      'totalEarnings',
-      'estimated_value',
-      'estimatedValue',
-      'net_amount',
-      'netAmount',
-    ]);
-
-    final totalWeight = _summaryValue([
+  Widget _buildMainEarningsCard() {
+    final weight = _summaryValue([
       'total_weight',
       'totalWeight',
       'net_weight',
       'netWeight',
     ]);
 
-    final averageRate = _summaryValue([
-      'average_rate',
-      'averageRate',
-      'avg_rate',
-      'avgRate',
-      'rate',
-    ]);
-
-    final collectionDays = _summaryValue([
+    final days = _summaryValue([
       'collection_days',
       'collectionDays',
       'days',
       'total_days',
     ]);
 
-    final totalDeductions = _summaryValue([
-      'total_deductions',
-      'totalDeductions',
-      'deductions',
-    ]);
-
-    final netAmount = _summaryValue([
-      'net_amount',
-      'netAmount',
-      'total_earnings',
-      'totalEarnings',
-      'estimated_value',
-      'estimatedValue',
-    ]);
-
     return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+      padding:
+          const EdgeInsets.all(18),
+
+      decoration:
+          BoxDecoration(
+        color: lightGreen,
+
+        borderRadius:
+            BorderRadius.circular(16),
+
         border: Border.all(
-          color: borderColor,
+          color: softGreen,
         ),
+
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.025),
-            blurRadius: 5,
-            offset: const Offset(0, 2),
+            color:
+                primaryGreen.withOpacity(.06),
+            blurRadius: 12,
+            offset:
+                const Offset(0, 5),
           ),
         ],
       ),
-      child: Column(
-        children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(
-              14,
-              12,
-              14,
-              13,
-            ),
-            decoration: const BoxDecoration(
-              color: darkGreen,
-              borderRadius: BorderRadius.vertical(
-                top: Radius.circular(12),
-              ),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Total Earnings',
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: Colors.white70,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        _money(totalEarnings),
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(
-                  width: 76,
-                  height: 38,
-                  child: CustomPaint(
-                    painter: _MiniLineChartPainter(),
-                  ),
-                ),
-              ],
-            ),
-          ),
 
-          _EarningStatRow(
-            icon: Icons.scale_outlined,
-            label: 'Total Weight',
-            value:
-                '${_number(totalWeight).toStringAsFixed(2)} kg',
-          ),
-
-          _EarningStatRow(
-            icon: Icons.sell_outlined,
-            label: 'Average Rate',
-            value: '${_money(averageRate)} / kg',
-          ),
-
-          _EarningStatRow(
-            icon: Icons.calendar_month_outlined,
-            label: 'Collection Days',
-            value: '${collectionDays ?? 0}',
-          ),
-
-          _EarningStatRow(
-            icon: Icons.event_note_outlined,
-            label: 'Total Deductions',
-            value: _money(totalDeductions),
-          ),
-
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 12,
-            ),
-            decoration: const BoxDecoration(
-              color: lightGreen,
-              borderRadius: BorderRadius.vertical(
-                bottom: Radius.circular(12),
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment:
-                  MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Net Amount',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF27322C),
-                  ),
-                ),
-                Text(
-                  _money(netAmount),
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: primaryGreen,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ==========================================================
-  // MONTHLY CHART
-  // ==========================================================
-
-  Widget _buildMonthlyChart() {
-    final highest = _monthlyEarnings.fold<double>(
-      0,
-      (previous, item) =>
-          math.max(previous, item.amount),
-    );
-
-    final total = _monthlyEarnings.fold<double>(
-      0,
-      (previous, item) => previous + item.amount,
-    );
-
-    final average = _monthlyEarnings.isEmpty
-        ? 0
-        : total / _monthlyEarnings.length;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: borderColor,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.025),
-            blurRadius: 5,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.fromLTRB(
-        14,
-        14,
-        14,
-        12,
-      ),
       child: Column(
         crossAxisAlignment:
             CrossAxisAlignment.start,
+
         children: [
           Row(
             children: [
-              Expanded(
+              Container(
+                width: 40,
+                height: 40,
+
+                decoration:
+                    BoxDecoration(
+                  color: Colors.white,
+
+                  borderRadius:
+                      BorderRadius.circular(11),
+                ),
+
+                child: const Icon(
+                  Icons
+                      .account_balance_wallet_outlined,
+                  color: primaryGreen,
+                  size: 21,
+                ),
+              ),
+
+              const SizedBox(width: 11),
+
+              const Expanded(
                 child: Column(
                   crossAxisAlignment:
                       CrossAxisAlignment.start,
+
                   children: [
-                    const Text(
-                      'Monthly Earnings',
+                    Text(
+                      'This Month Earnings',
+
                       style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF27302B),
+                        fontSize: 11,
+                        fontWeight:
+                            FontWeight.w700,
+                        color:
+                            Color(0xFF5F7065),
                       ),
                     ),
-                    const SizedBox(height: 3),
+
+                    SizedBox(height: 3),
+
                     Text(
-                      'Last ${_monthlyEarnings.length} months',
-                      style: const TextStyle(
-                        fontSize: 9,
-                        color: Color(0xFF858D88),
+                      'Your earnings for this month',
+
+                      style: TextStyle(
+                        fontSize: 8.5,
+                        color:
+                            Color(0xFF7A887F),
                       ),
                     ),
                   ],
@@ -887,35 +621,21 @@ class _EarningsScreenState extends State<EarningsScreen> {
               ),
 
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 5,
+                width: 32,
+                height: 32,
+
+                decoration:
+                    BoxDecoration(
+                  color:
+                      Colors.white.withOpacity(.72),
+                  shape:
+                      BoxShape.circle,
                 ),
-                decoration: BoxDecoration(
-                  color: lightGreen,
-                  borderRadius:
-                      BorderRadius.circular(6),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 7,
-                      height: 7,
-                      decoration: const BoxDecoration(
-                        color: primaryGreen,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 5),
-                    const Text(
-                      'Earnings',
-                      style: TextStyle(
-                        fontSize: 8,
-                        fontWeight: FontWeight.w600,
-                        color: primaryGreen,
-                      ),
-                    ),
-                  ],
+
+                child: const Icon(
+                  Icons.trending_up_rounded,
+                  color: primaryGreen,
+                  size: 18,
                 ),
               ),
             ],
@@ -923,39 +643,72 @@ class _EarningsScreenState extends State<EarningsScreen> {
 
           const SizedBox(height: 14),
 
-          SizedBox(
-            height: 190,
-            width: double.infinity,
-            child: _MonthlyLineChart(
-              data: _monthlyEarnings,
+          Text(
+            _money(_thisMonthEarnings),
+
+            style: const TextStyle(
+              fontSize: 25,
+              fontWeight:
+                  FontWeight.w900,
+              color:
+                  Color(0xFF124B2A),
             ),
           ),
 
-          const SizedBox(height: 10),
+          const SizedBox(height: 5),
+
+          Text(
+            _currentMonthLabel(),
+
+            style: const TextStyle(
+              fontSize: 8.5,
+              color:
+                  Color(0xFF718077),
+            ),
+          ),
+
+          const SizedBox(height: 17),
+
+          Container(
+            height: 1,
+            color:
+                Color(0xFFD5E4D9),
+          ),
+
+          const SizedBox(height: 13),
 
           Row(
             children: [
               Expanded(
-                child: _ChartInfo(
-                  label: 'Highest',
-                  value: _money(
-                    highest,
-                  ),
-                ),
-              ),
-              Expanded(
-                child: _ChartInfo(
-                  label: 'Average',
-                  value: _money(
-                    average,
-                  ),
-                ),
-              ),
-              Expanded(
-                child: _ChartInfo(
-                  label: 'Months',
+                child: _MainStat(
+                  icon:
+                      Icons.scale_outlined,
+
+                  label:
+                      'Tea Leaves',
+
                   value:
-                      '${_monthlyEarnings.length}',
+                      '${_number(weight).toStringAsFixed(1)} kg',
+                ),
+              ),
+
+              Container(
+                width: 1,
+                height: 32,
+                color:
+                    Color(0xFFD1E2D6),
+              ),
+
+              Expanded(
+                child: _MainStat(
+                  icon:
+                      Icons.calendar_today_outlined,
+
+                  label:
+                      'Collection Days',
+
+                  value:
+                      '${days ?? 0}',
                 ),
               ),
             ],
@@ -965,138 +718,600 @@ class _EarningsScreenState extends State<EarningsScreen> {
     );
   }
 
-  // ==========================================================
-  // HISTORY
-  // ==========================================================
+  // ============================================================
+  // CURRENT MONTH LABEL
+  // ============================================================
 
-  Widget _buildHistoryTab() {
-    if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(
-          color: primaryGreen,
+  String _currentMonthLabel() {
+    const months = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ];
+
+    final now = DateTime.now();
+
+    return '${months[now.month - 1]} ${now.year} earnings';
+  }
+
+  // ============================================================
+  // MONTHLY BAR CHART
+  // ============================================================
+
+  Widget _buildMonthlyChart() {
+    if (_monthly.isEmpty) {
+      return _buildEmptyChart();
+    }
+
+    final highest =
+        _monthly.fold<double>(
+      0,
+      (value, item) =>
+          math.max(
+        value,
+        item.amount,
+      ),
+    );
+
+    final total =
+        _monthly.fold<double>(
+      0,
+      (value, item) =>
+          value + item.amount,
+    );
+
+    final average =
+        total / _monthly.length;
+
+    return Container(
+      padding:
+          const EdgeInsets.fromLTRB(
+        15,
+        15,
+        15,
+        13,
+      ),
+
+      decoration:
+          BoxDecoration(
+        color: Colors.white,
+
+        borderRadius:
+            BorderRadius.circular(14),
+
+        border: Border.all(
+          color: border,
         ),
-      );
-    }
 
-    if (_errorMessage != null) {
-      return _buildErrorState();
-    }
+        boxShadow: [
+          BoxShadow(
+            color:
+                Colors.black.withOpacity(.025),
+            blurRadius: 7,
+            offset:
+                const Offset(0, 3),
+          ),
+        ],
+      ),
 
-    if (_collections.isEmpty) {
-      return RefreshIndicator(
-        color: primaryGreen,
-        onRefresh: _loadEarnings,
-        child: ListView(
-          physics:
-              const AlwaysScrollableScrollPhysics(),
-          children: const [
-            SizedBox(height: 100),
-            Center(
-              child: Text(
-                'No earnings records found.',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: Color(0xFF707A74),
+      child: Column(
+        crossAxisAlignment:
+            CrossAxisAlignment.start,
+
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment:
+                      CrossAxisAlignment.start,
+
+                  children: [
+                    Text(
+                      'Monthly Earnings',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight:
+                            FontWeight.w800,
+                        color: textDark,
+                      ),
+                    ),
+
+                    SizedBox(height: 3),
+
+                    Text(
+                      'Your earnings over recent months',
+                      style: TextStyle(
+                        fontSize: 9,
+                        color: textGrey,
+                      ),
+                    ),
+                  ],
                 ),
+              ),
+
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 5,
+                ),
+
+                decoration:
+                    BoxDecoration(
+                  color: lightGreen,
+
+                  borderRadius:
+                      BorderRadius.circular(7),
+                ),
+
+                child: const Row(
+                  children: [
+                    Icon(
+                      Icons.bar_chart_rounded,
+                      size: 13,
+                      color: primaryGreen,
+                    ),
+
+                    SizedBox(width: 4),
+
+                    Text(
+                      'Trend',
+                      style: TextStyle(
+                        fontSize: 8,
+                        fontWeight:
+                            FontWeight.w700,
+                        color:
+                            primaryGreen,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 13),
+
+          SizedBox(
+            height: 190,
+            width: double.infinity,
+
+            child: CustomPaint(
+              painter:
+                  _EarningsBarChartPainter(
+                data: _monthly,
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 10),
+
+          Row(
+            children: [
+              const Icon(
+                Icons.arrow_upward_rounded,
+                size: 13,
+
+                // SAME LIGHT GREEN FAMILY
+                color: Color(0xFF72B889),
+              ),
+
+              const SizedBox(width: 4),
+
+              Text(
+                'Highest: ${_money(highest)}',
+
+                style:
+                    const TextStyle(
+                  fontSize: 9,
+                  fontWeight:
+                      FontWeight.w700,
+                  color: textDark,
+                ),
+              ),
+
+              const Spacer(),
+
+              Text(
+                '${_monthly.length} months',
+
+                style:
+                    const TextStyle(
+                  fontSize: 9,
+                  color: textGrey,
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 7),
+
+          Text(
+            'Average: ${_money(average)} / month',
+
+            style:
+                const TextStyle(
+              fontSize: 8.5,
+              color: textGrey,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ============================================================
+  // EMPTY CHART
+  // ============================================================
+
+  Widget _buildEmptyChart() {
+    return Container(
+      height: 145,
+
+      alignment:
+          Alignment.center,
+
+      decoration:
+          BoxDecoration(
+        color: Colors.white,
+
+        borderRadius:
+            BorderRadius.circular(14),
+
+        border: Border.all(
+          color: border,
+        ),
+      ),
+
+      child: const Column(
+        mainAxisSize:
+            MainAxisSize.min,
+
+        children: [
+          Icon(
+            Icons.bar_chart_rounded,
+            size: 30,
+            color:
+                Color(0xFFB4BCB7),
+          ),
+
+          SizedBox(height: 7),
+
+          Text(
+            'Monthly earnings will appear here',
+            style: TextStyle(
+              fontSize: 10,
+              color: textGrey,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ============================================================
+  // OVERVIEW
+  // ============================================================
+
+  Widget _buildOverview() {
+    final weight = _summaryValue([
+      'total_weight',
+      'totalWeight',
+      'net_weight',
+      'netWeight',
+    ]);
+
+    final rate = _summaryValue([
+      'average_rate',
+      'averageRate',
+      'avg_rate',
+      'avgRate',
+      'rate',
+    ]);
+
+    return Column(
+      crossAxisAlignment:
+          CrossAxisAlignment.start,
+
+      children: [
+        const Text(
+          'Earnings Overview',
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight:
+                FontWeight.w800,
+            color: textDark,
+          ),
+        ),
+
+        const SizedBox(height: 9),
+
+        Row(
+          children: [
+            Expanded(
+              child: _OverviewCard(
+                icon:
+                    Icons.scale_outlined,
+
+                title:
+                    'Tea Leaves',
+
+                value:
+                    '${_number(weight).toStringAsFixed(1)} kg',
+              ),
+            ),
+
+            const SizedBox(width: 9),
+
+            Expanded(
+              child: _OverviewCard(
+                icon:
+                    Icons.sell_outlined,
+
+                title:
+                    'Average Rate',
+
+                value:
+                    '${_money(rate)} / kg',
               ),
             ),
           ],
         ),
+      ],
+    );
+  }
+
+  // ============================================================
+  // RECENT TITLE
+  // ============================================================
+
+  Widget _buildRecentTitle() {
+    return const Row(
+      children: [
+        Expanded(
+          child: Text(
+            'Recent Earnings',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight:
+                  FontWeight.w800,
+              color: textDark,
+            ),
+          ),
+        ),
+
+        Text(
+          'Latest collections',
+          style: TextStyle(
+            fontSize: 9,
+            color: textGrey,
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ============================================================
+  // RECENT COLLECTIONS
+  // ============================================================
+
+  Widget _buildRecentCollections() {
+    if (_collections.isEmpty) {
+      return Container(
+        padding:
+            const EdgeInsets.all(22),
+
+        decoration:
+            BoxDecoration(
+          color: Colors.white,
+
+          borderRadius:
+              BorderRadius.circular(12),
+
+          border: Border.all(
+            color: border,
+          ),
+        ),
+
+        child: const Center(
+          child: Text(
+            'No earnings records found.',
+            style: TextStyle(
+              fontSize: 10,
+              color: textGrey,
+            ),
+          ),
+        ),
       );
     }
 
-    return RefreshIndicator(
-      color: primaryGreen,
-      onRefresh: _loadEarnings,
-      child: ListView.separated(
-        physics:
-            const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(
-          14,
-          12,
-          14,
-          18,
-        ),
-        itemCount: _collections.length,
-        separatorBuilder: (_, __) =>
-            const SizedBox(height: 9),
-        itemBuilder: (context, index) {
-          final raw = _collections[index];
+    final count =
+        math.min(
+      3,
+      _collections.length,
+    );
+
+    return Column(
+      children:
+          List.generate(
+        count,
+        (index) {
+          final raw =
+              _collections[index];
 
           if (raw is! Map) {
             return const SizedBox.shrink();
           }
 
           final collection =
-              Map<String, dynamic>.from(raw);
+              Map<String, dynamic>.from(
+            raw,
+          );
 
-          return _HistoryCard(
-            collection: collection,
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) =>
-                      EarningsDetailsScreen(
-                    collection: collection,
+          return Padding(
+            padding:
+                const EdgeInsets.only(
+              bottom: 8,
+            ),
+
+            child:
+                _RecentEarningCard(
+              collection:
+                  collection,
+
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        EarningsDetailsScreen(
+                      collection:
+                          collection,
+                    ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           );
         },
       ),
     );
   }
 
-  // ==========================================================
-  // ERROR
-  // ==========================================================
+  // ============================================================
+  // HISTORY BUTTON
+  // ============================================================
 
-  Widget _buildErrorState() {
+  Widget _buildHistoryButton() {
+    return SizedBox(
+      width: double.infinity,
+      height: 45,
+
+      child: OutlinedButton(
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) =>
+                  EarningsHistoryScreen(
+                collections:
+                    _collections,
+              ),
+            ),
+          );
+        },
+
+        style:
+            OutlinedButton.styleFrom(
+          foregroundColor:
+              primaryGreen,
+
+          side:
+              const BorderSide(
+            color: primaryGreen,
+            width: 1,
+          ),
+
+          shape:
+              RoundedRectangleBorder(
+            borderRadius:
+                BorderRadius.circular(9),
+          ),
+        ),
+
+        child: const Text(
+          'View All Earnings History',
+
+          style: TextStyle(
+            fontSize: 10.5,
+            fontWeight:
+                FontWeight.w700,
+            color: primaryGreen,
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ============================================================
+  // ERROR
+  // ============================================================
+
+  Widget _buildError() {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding:
+            const EdgeInsets.all(25),
+
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisSize:
+              MainAxisSize.min,
+
           children: [
             const Icon(
               Icons.cloud_off_outlined,
               size: 42,
-              color: Color(0xFF89918C),
+              color:
+                  Color(0xFF8B948E),
             ),
+
             const SizedBox(height: 12),
+
             const Text(
               'Could not load earnings',
               style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF303834),
+                fontSize: 14,
+                fontWeight:
+                    FontWeight.w800,
+                color: textDark,
               ),
             ),
+
             const SizedBox(height: 5),
+
             Text(
-              _errorMessage ??
+              _error ??
                   'Something went wrong.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
+              textAlign:
+                  TextAlign.center,
+
+              style:
+                  const TextStyle(
                 fontSize: 10,
-                color: Color(0xFF707A74),
+                color: textGrey,
               ),
             ),
+
             const SizedBox(height: 14),
+
             OutlinedButton.icon(
-              onPressed: _loadEarnings,
+              onPressed: _load,
+
               icon: const Icon(
                 Icons.refresh_rounded,
                 size: 16,
               ),
-              label: const Text('Try Again'),
+
+              label:
+                  const Text('Try Again'),
+
               style:
                   OutlinedButton.styleFrom(
                 foregroundColor:
                     primaryGreen,
-                side: const BorderSide(
+
+                side:
+                    const BorderSide(
                   color: primaryGreen,
                 ),
               ),
@@ -1109,7 +1324,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
 }
 
 // ============================================================
-// MONTHLY EARNING MODEL
+// MONTHLY MODEL
 // ============================================================
 
 class _MonthlyEarning {
@@ -1148,87 +1363,497 @@ class _MonthlyEarning {
 }
 
 // ============================================================
-// CHART INFO
+// MAIN STAT
 // ============================================================
 
-class _ChartInfo extends StatelessWidget {
+class _MainStat extends StatelessWidget {
+  final IconData icon;
   final String label;
   final String value;
 
-  const _ChartInfo({
+  const _MainStat({
+    required this.icon,
     required this.label,
     required this.value,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment:
-          CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 8,
-            color: Color(0xFF8A928D),
+    return Padding(
+      padding:
+          const EdgeInsets.symmetric(
+        horizontal: 7,
+      ),
+
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            size: 16,
+            color:
+                const Color(0xff0B6B2D),
           ),
-        ),
-        const SizedBox(height: 3),
-        Text(
-          value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontSize: 9,
-            fontWeight: FontWeight.w800,
-            color: Color(0xFF303834),
+
+          const SizedBox(width: 7),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment:
+                  CrossAxisAlignment.start,
+
+              children: [
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow:
+                      TextOverflow.ellipsis,
+
+                  style:
+                      const TextStyle(
+                    fontSize: 8,
+                    color:
+                        Color(0xFF718077),
+                  ),
+                ),
+
+                const SizedBox(height: 2),
+
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow:
+                      TextOverflow.ellipsis,
+
+                  style:
+                      const TextStyle(
+                    fontSize: 10,
+                    fontWeight:
+                        FontWeight.w800,
+                    color:
+                        Color(0xFF26382D),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
 
 // ============================================================
-// MONTHLY LINE CHART
+// OVERVIEW CARD
 // ============================================================
 
-class _MonthlyLineChart extends StatelessWidget {
-  final List<_MonthlyEarning> data;
+class _OverviewCard
+    extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String value;
 
-  const _MonthlyLineChart({
-    required this.data,
+  const _OverviewCard({
+    required this.icon,
+    required this.title,
+    required this.value,
   });
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      painter: _MonthlyLineChartPainter(
-        data: data,
+    return Container(
+      padding:
+          const EdgeInsets.all(13),
+
+      decoration:
+          BoxDecoration(
+        color: Colors.white,
+
+        borderRadius:
+            BorderRadius.circular(12),
+
+        border: Border.all(
+          color:
+              const Color(0xFFE5EAE6),
+        ),
       ),
-      child: const SizedBox.expand(),
+
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+
+            decoration:
+                BoxDecoration(
+              color:
+                  const Color(0xFFEAF3EC),
+
+              borderRadius:
+                  BorderRadius.circular(9),
+            ),
+
+            child: Icon(
+              icon,
+              size: 17,
+              color:
+                  const Color(0xff0B6B2D),
+            ),
+          ),
+
+          const SizedBox(width: 9),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment:
+                  CrossAxisAlignment.start,
+
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow:
+                      TextOverflow.ellipsis,
+
+                  style:
+                      const TextStyle(
+                    fontSize: 8,
+                    color:
+                        Color(0xFF858D88),
+                  ),
+                ),
+
+                const SizedBox(height: 3),
+
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow:
+                      TextOverflow.ellipsis,
+
+                  style:
+                      const TextStyle(
+                    fontSize: 10,
+                    fontWeight:
+                        FontWeight.w800,
+                    color:
+                        Color(0xFF303834),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _MonthlyLineChartPainter
+// ============================================================
+// RECENT EARNING CARD
+// ============================================================
+
+class _RecentEarningCard
+    extends StatelessWidget {
+  final Map<String, dynamic> collection;
+  final VoidCallback onTap;
+
+  const _RecentEarningCard({
+    required this.collection,
+    required this.onTap,
+  });
+
+  double _number(dynamic value) {
+    if (value == null) return 0;
+
+    if (value is num) {
+      return value.toDouble();
+    }
+
+    return double.tryParse(
+          value
+              .toString()
+              .replaceAll(',', ''),
+        ) ??
+        0;
+  }
+
+  String _money(dynamic value) {
+    return 'LKR ${_number(value).toStringAsFixed(2)}';
+  }
+
+  String _date(dynamic value) {
+    if (value == null) {
+      return '-';
+    }
+
+    try {
+      final date =
+          DateTime.parse(value.toString());
+
+      const months = [
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec',
+      ];
+
+      return '${date.day} ${months[date.month - 1]} ${date.year}';
+    } catch (_) {
+      return value.toString();
+    }
+  }
+
+  Color _statusColor(String status) {
+    switch (status.toLowerCase()) {
+      case 'verified':
+        return const Color(0xff0B6B2D);
+
+      case 'rejected':
+        return const Color(0xFFB42318);
+
+      default:
+        return const Color(0xFF9A6A00);
+    }
+  }
+
+  Color _statusBg(String status) {
+    switch (status.toLowerCase()) {
+      case 'verified':
+        return const Color(0xFFEAF3EC);
+
+      case 'rejected':
+        return const Color(0xFFFDECEC);
+
+      default:
+        return const Color(0xFFFFF4D6);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final date =
+        collection['collection_date'] ??
+            collection['collectionDate'] ??
+            collection['date'];
+
+    final weight =
+        collection['net_weight'] ??
+            collection['netWeight'] ??
+            collection['weight'];
+
+    final amount =
+        collection['estimated_value'] ??
+            collection['estimatedValue'] ??
+            collection['total_earnings'] ??
+            collection['totalEarnings'] ??
+            collection['net_amount'] ??
+            collection['netAmount'] ??
+            collection['amount'];
+
+    final status =
+        collection['status']?.toString() ??
+            'pending';
+
+    return Material(
+      color: Colors.white,
+
+      borderRadius:
+          BorderRadius.circular(12),
+
+      child: InkWell(
+        onTap: onTap,
+
+        borderRadius:
+            BorderRadius.circular(12),
+
+        child: Container(
+          padding:
+              const EdgeInsets.all(12),
+
+          decoration:
+              BoxDecoration(
+            borderRadius:
+                BorderRadius.circular(12),
+
+            border: Border.all(
+              color:
+                  const Color(0xFFE5EAE6),
+            ),
+          ),
+
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+
+                decoration:
+                    BoxDecoration(
+                  color:
+                      const Color(0xFFEAF3EC),
+
+                  borderRadius:
+                      BorderRadius.circular(10),
+                ),
+
+                child: const Icon(
+                  Icons
+                      .local_shipping_outlined,
+                  color:
+                      Color(0xff0B6B2D),
+                  size: 19,
+                ),
+              ),
+
+              const SizedBox(width: 10),
+
+              Expanded(
+                child: Column(
+                  crossAxisAlignment:
+                      CrossAxisAlignment.start,
+
+                  children: [
+                    Text(
+                      _date(date),
+
+                      style:
+                          const TextStyle(
+                        fontSize: 10,
+                        fontWeight:
+                            FontWeight.w800,
+                        color:
+                            Color(0xFF303834),
+                      ),
+                    ),
+
+                    const SizedBox(height: 3),
+
+                    Text(
+                      '${_number(weight).toStringAsFixed(1)} kg Tea Leaves',
+
+                      style:
+                          const TextStyle(
+                        fontSize: 8.5,
+                        color:
+                            Color(0xFF7A837D),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              Column(
+                crossAxisAlignment:
+                    CrossAxisAlignment.end,
+
+                children: [
+                  Text(
+                    _money(amount),
+
+                    style:
+                        const TextStyle(
+                      fontSize: 10,
+                      fontWeight:
+                          FontWeight.w800,
+                      color:
+                          Color(0xff0B6B2D),
+                    ),
+                  ),
+
+                  const SizedBox(height: 5),
+
+                  Container(
+                    padding:
+                        const EdgeInsets
+                            .symmetric(
+                      horizontal: 6,
+                      vertical: 3,
+                    ),
+
+                    decoration:
+                        BoxDecoration(
+                      color:
+                          _statusBg(status),
+
+                      borderRadius:
+                          BorderRadius.circular(5),
+                    ),
+
+                    child: Text(
+                      _formatStatus(status),
+
+                      style:
+                          TextStyle(
+                        fontSize: 7.5,
+                        fontWeight:
+                            FontWeight.w700,
+                        color:
+                            _statusColor(status),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(width: 5),
+
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color:
+                    Color(0xFFA1AAA4),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _formatStatus(String status) {
+    if (status.trim().isEmpty) {
+      return 'Pending';
+    }
+
+    return status[0].toUpperCase() +
+        status.substring(1).toLowerCase();
+  }
+}
+
+// ============================================================
+// MONTHLY BAR CHART PAINTER
+// ============================================================
+
+class _EarningsBarChartPainter
     extends CustomPainter {
   final List<_MonthlyEarning> data;
 
-  _MonthlyLineChartPainter({
+  _EarningsBarChartPainter({
     required this.data,
   });
 
-  static const Color lineColor =
-      Color(0xFF1B6237);
+  // ==========================================================
+  // LIGHT GREEN BAR
+  // ==========================================================
 
-  static const Color dotColor =
-      Color(0xFF1B6237);
+  // Not too light.
+  // Not dark.
+  // Balanced light green.
+  static const Color barColor =
+      Color(0xFF72B889);
 
-  static const Color gridColor =
-      Color(0xFFEFF2EF);
+  static const Color grid =
+      Color(0xFFEDF1EE);
 
-  static const Color textColor =
+  static const Color grey =
       Color(0xFF8A928D);
 
   @override
@@ -1238,80 +1863,83 @@ class _MonthlyLineChartPainter
   ) {
     if (data.isEmpty) return;
 
-    const leftPadding = 44.0;
-    const rightPadding = 8.0;
-    const topPadding = 12.0;
-    const bottomPadding = 30.0;
+    const left = 43.0;
+    const right = 8.0;
+    const top = 10.0;
+    const bottom = 28.0;
 
-    final chartWidth =
+    final width =
         size.width -
-        leftPadding -
-        rightPadding;
+        left -
+        right;
 
-    final chartHeight =
+    final height =
         size.height -
-        topPadding -
-        bottomPadding;
+        top -
+        bottom;
 
-    final maxValue = data.fold<double>(
+    final maxValue =
+        data.fold<double>(
       0,
-      (previous, item) =>
-          math.max(previous, item.amount),
+      (value, item) =>
+          math.max(
+        value,
+        item.amount,
+      ),
     );
 
-    final safeMax =
-        maxValue <= 0 ? 100.0 : maxValue;
-
-    /*
-     * Round the top value slightly so the line
-     * doesn't touch the top edge.
-     */
-    final chartMax = _niceMax(safeMax);
-
-    final textPainter = TextPainter(
-      textDirection: TextDirection.ltr,
+    final maxY =
+        _niceMax(
+      maxValue <= 0
+          ? 100
+          : maxValue,
     );
 
-    // ----------------------------------------------------------
-    // GRID
-    // ----------------------------------------------------------
+    final textPainter =
+        TextPainter(
+      textDirection:
+          TextDirection.ltr,
+    );
 
     final gridPaint = Paint()
-      ..color = gridColor
+      ..color = grid
       ..strokeWidth = 1;
 
-    const gridLines = 4;
+    // ========================================================
+    // GRID
+    // ========================================================
 
-    for (int i = 0; i <= gridLines; i++) {
-      final ratio = i / gridLines;
+    for (int i = 0;
+        i <= 4;
+        i++) {
+      final ratio = i / 4;
 
       final y =
-          topPadding +
-          chartHeight * ratio;
+          top +
+          height * ratio;
 
       canvas.drawLine(
+        Offset(left, y),
         Offset(
-          leftPadding,
-          y,
-        ),
-        Offset(
-          size.width - rightPadding,
+          size.width - right,
           y,
         ),
         gridPaint,
       );
 
-      final gridValue =
-          chartMax -
-          chartMax * ratio;
+      final value =
+          maxY -
+          maxY * ratio;
 
-      textPainter.text = TextSpan(
-        text: _compactMoney(
-          gridValue,
-        ),
-        style: const TextStyle(
+      textPainter.text =
+          TextSpan(
+        text:
+            _compact(value),
+
+        style:
+            const TextStyle(
           fontSize: 7,
-          color: textColor,
+          color: grey,
         ),
       );
 
@@ -1320,204 +1948,193 @@ class _MonthlyLineChartPainter
       textPainter.paint(
         canvas,
         Offset(
-          leftPadding -
+          left -
               textPainter.width -
-              7,
+              6,
           y -
-              textPainter.height / 2,
+              textPainter.height /
+                  2,
         ),
       );
     }
 
-    // ----------------------------------------------------------
-    // X POSITIONS
-    // ----------------------------------------------------------
+    // ========================================================
+    // BARS
+    // ========================================================
 
-    final points = <Offset>[];
+    final count = data.length;
 
-    for (int i = 0; i < data.length; i++) {
-      final x = data.length == 1
-          ? leftPadding +
-              chartWidth / 2
-          : leftPadding +
-              chartWidth *
-                  (i / (data.length - 1));
+    final slotWidth =
+        width / count;
 
-      final normalized =
-          data[i].amount / chartMax;
+    final barWidth =
+        math.min(
+      34.0,
+      slotWidth * .52,
+    );
 
-      final y =
-          topPadding +
-          chartHeight -
-          (normalized * chartHeight);
+    for (int i = 0;
+        i < count;
+        i++) {
+      final item = data[i];
 
-      points.add(
-        Offset(x, y),
+      final centerX =
+          left +
+          slotWidth * i +
+          slotWidth / 2;
+
+      final ratio =
+          maxY <= 0
+              ? 0
+              : item.amount /
+                  maxY;
+
+      final barHeight =
+          ratio * height;
+
+      final barTop =
+          top +
+          height -
+          barHeight;
+
+      final barLeft =
+          centerX -
+          barWidth / 2;
+
+      final barRight =
+          centerX +
+          barWidth / 2;
+
+      // ======================================================
+      // BAR BACKGROUND
+      // ======================================================
+
+      final backgroundRect =
+          RRect.fromRectAndRadius(
+        Rect.fromLTRB(
+          barLeft,
+          top,
+          barRight,
+          top + height,
+        ),
+        const Radius.circular(7),
       );
-    }
 
-    // ----------------------------------------------------------
-    // AREA
-    // ----------------------------------------------------------
+      final backgroundPaint =
+          Paint()
+            ..color =
+                const Color(0xFFF0F5F1);
 
-    if (points.length >= 2) {
-      final areaPath = Path();
-
-      areaPath.moveTo(
-        points.first.dx,
-        topPadding + chartHeight,
+      canvas.drawRRect(
+        backgroundRect,
+        backgroundPaint,
       );
 
-      areaPath.lineTo(
-        points.first.dx,
-        points.first.dy,
-      );
+      // ======================================================
+      // ACTUAL BAR
+      // ======================================================
 
-      for (int i = 1; i < points.length; i++) {
-        areaPath.lineTo(
-          points[i].dx,
-          points[i].dy,
+      if (item.amount > 0) {
+        final barRect =
+            RRect.fromRectAndRadius(
+          Rect.fromLTRB(
+            barLeft,
+            barTop,
+            barRight,
+            top + height,
+          ),
+          const Radius.circular(7),
+        );
+
+        final barPaint =
+            Paint()
+              ..color = barColor;
+
+        canvas.drawRRect(
+          barRect,
+          barPaint,
         );
       }
 
-      areaPath.lineTo(
-        points.last.dx,
-        topPadding + chartHeight,
-      );
+      // ======================================================
+      // VALUE ABOVE BAR
+      // ======================================================
 
-      areaPath.close();
+      if (item.amount > 0) {
+        textPainter.text =
+            TextSpan(
+          text:
+              _compactShort(
+            item.amount,
+          ),
 
-      final areaPaint = Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Color(0x338BD3A6),
-            Color(0x008BD3A6),
-          ],
-        ).createShader(
-          Rect.fromLTWH(
-            leftPadding,
-            topPadding,
-            chartWidth,
-            chartHeight,
+          style:
+              const TextStyle(
+            fontSize: 7,
+            fontWeight:
+                FontWeight.w700,
+            color: barColor,
           ),
         );
 
-      canvas.drawPath(
-        areaPath,
-        areaPaint,
-      );
-    }
+        textPainter.layout();
 
-    // ----------------------------------------------------------
-    // LINE
-    // ----------------------------------------------------------
-
-    final linePaint = Paint()
-      ..color = lineColor
-      ..strokeWidth = 2.2
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    if (points.length == 1) {
-      canvas.drawCircle(
-        points.first,
-        3.5,
-        Paint()..color = dotColor,
-      );
-    } else {
-      final path = Path();
-
-      path.moveTo(
-        points.first.dx,
-        points.first.dy,
-      );
-
-      for (int i = 1; i < points.length; i++) {
-        final previous = points[i - 1];
-        final current = points[i];
-
-        final controlPoint1 = Offset(
-          previous.dx +
-              (current.dx - previous.dx) *
-                  0.45,
-          previous.dy,
+        final valueY =
+            math.max(
+          top,
+          barTop -
+              textPainter.height -
+              4,
         );
 
-        final controlPoint2 = Offset(
-          current.dx -
-              (current.dx - previous.dx) *
-                  0.45,
-          current.dy,
-        );
-
-        path.cubicTo(
-          controlPoint1.dx,
-          controlPoint1.dy,
-          controlPoint2.dx,
-          controlPoint2.dy,
-          current.dx,
-          current.dy,
+        textPainter.paint(
+          canvas,
+          Offset(
+            centerX -
+                textPainter.width /
+                    2,
+            valueY,
+          ),
         );
       }
 
-      canvas.drawPath(
-        path,
-        linePaint,
-      );
-    }
+      // ======================================================
+      // MONTH LABEL
+      // ======================================================
 
-    // ----------------------------------------------------------
-    // DOTS + MONTH LABELS
-    // ----------------------------------------------------------
+      textPainter.text =
+          TextSpan(
+        text:
+            item.shortMonth,
 
-    for (int i = 0; i < points.length; i++) {
-      final point = points[i];
-
-      canvas.drawCircle(
-        point,
-        4,
-        Paint()
-          ..color = Colors.white
-          ..style = PaintingStyle.fill,
-      );
-
-      canvas.drawCircle(
-        point,
-        3,
-        Paint()
-          ..color = dotColor
-          ..style = PaintingStyle.fill,
-      );
-
-      textPainter.text = TextSpan(
-        text: data[i].shortMonth,
-        style: const TextStyle(
+        style:
+            const TextStyle(
           fontSize: 8,
-          fontWeight: FontWeight.w500,
-          color: textColor,
+          color: grey,
+          fontWeight:
+              FontWeight.w500,
         ),
       );
 
       textPainter.layout();
 
-      final labelX =
-          point.dx -
-          textPainter.width / 2;
-
       textPainter.paint(
         canvas,
         Offset(
-          labelX,
-          topPadding +
-              chartHeight +
-              9,
+          centerX -
+              textPainter.width /
+                  2,
+          top +
+              height +
+              8,
         ),
       );
     }
   }
+
+  // ==========================================================
+  // NICE MAX
+  // ==========================================================
 
   double _niceMax(double value) {
     if (value <= 1000) {
@@ -1536,10 +2153,15 @@ class _MonthlyLineChartPainter
       return (value / 100000).ceil() * 100000;
     }
 
-    return (value / 1000000).ceil() * 1000000;
+    return (value / 1000000).ceil() *
+        1000000;
   }
 
-  String _compactMoney(double value) {
+  // ==========================================================
+  // COMPACT
+  // ==========================================================
+
+  String _compact(double value) {
     if (value >= 1000000) {
       return 'LKR ${(value / 1000000).toStringAsFixed(1)}M';
     }
@@ -1551,462 +2173,131 @@ class _MonthlyLineChartPainter
     return 'LKR ${value.toStringAsFixed(0)}';
   }
 
+  // ==========================================================
+  // COMPACT SHORT
+  // ==========================================================
+
+  String _compactShort(double value) {
+    if (value >= 1000000) {
+      return '${(value / 1000000).toStringAsFixed(1)}M';
+    }
+
+    if (value >= 1000) {
+      return '${(value / 1000).toStringAsFixed(1)}K';
+    }
+
+    return value.toStringAsFixed(0);
+  }
+
   @override
   bool shouldRepaint(
-    covariant _MonthlyLineChartPainter oldDelegate,
+    covariant
+        _EarningsBarChartPainter
+            oldDelegate,
   ) {
     return oldDelegate.data != data;
   }
 }
 
 // ============================================================
-// STAT ROW
+// EARNINGS HISTORY
 // ============================================================
 
-class _EarningStatRow
+class EarningsHistoryScreen
     extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
+  final List<dynamic> collections;
 
-  const _EarningStatRow({
-    required this.icon,
-    required this.label,
-    required this.value,
+  const EarningsHistoryScreen({
+    super.key,
+    required this.collections,
   });
 
   @override
-  Widget build(
-    BuildContext context,
-  ) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 10,
-      ),
-      decoration: const BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: Color(0xFFEDF0ED),
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor:
+          const Color(0xFFF7F9F7),
+
+      appBar: AppBar(
+        backgroundColor:
+            const Color(0xff0B6B2D),
+
+        elevation: 0,
+        centerTitle: true,
+
+        iconTheme:
+            const IconThemeData(
+          color: Colors.white,
+        ),
+
+        title: const Text(
+          'Earnings History',
+
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight:
+                FontWeight.w800,
+            color: Colors.white,
           ),
         ),
       ),
-      child: Row(
-        children: [
-          Icon(
-            icon,
-            size: 17,
-            color: const Color(0xFF1B6237),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(
-                fontSize: 10,
-                color: Color(0xFF414A44),
-              ),
-            ),
-          ),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF303834),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
-// ============================================================
-// HISTORY CARD
-// ============================================================
-
-class _HistoryCard
-    extends StatelessWidget {
-  final Map<String, dynamic> collection;
-
-  final VoidCallback onTap;
-
-  const _HistoryCard({
-    required this.collection,
-    required this.onTap,
-  });
-
-  double _number(dynamic value) {
-    if (value == null) return 0;
-
-    if (value is num) {
-      return value.toDouble();
-    }
-
-    return double.tryParse(
-          value.toString().replaceAll(',', ''),
-        ) ??
-        0;
-  }
-
-  String _money(dynamic value) {
-    return 'LKR ${_number(value).toStringAsFixed(2)}';
-  }
-
-  String _date(dynamic value) {
-    final raw = value?.toString() ?? '';
-
-    if (raw.isEmpty) {
-      return '-';
-    }
-
-    try {
-      final date = DateTime.parse(raw);
-
-      const months = [
-        'Jan',
-        'Feb',
-        'Mar',
-        'Apr',
-        'May',
-        'Jun',
-        'Jul',
-        'Aug',
-        'Sep',
-        'Oct',
-        'Nov',
-        'Dec',
-      ];
-
-      return '${date.day} '
-          '${months[date.month - 1]} '
-          '${date.year}';
-    } catch (_) {
-      return raw;
-    }
-  }
-
-  String _statusText(String status) {
-    if (status.isEmpty) {
-      return 'Pending';
-    }
-
-    return status[0].toUpperCase() +
-        status.substring(1).toLowerCase();
-  }
-
-  Color _statusColor(String status) {
-    switch (status.toLowerCase()) {
-      case 'verified':
-        return const Color(0xFF1B6237);
-
-      case 'pending':
-        return const Color(0xFF9A6A00);
-
-      case 'rejected':
-        return const Color(0xFFB42318);
-
-      default:
-        return const Color(0xFF707A74);
-    }
-  }
-
-  Color _statusBackground(String status) {
-    switch (status.toLowerCase()) {
-      case 'verified':
-        return const Color(0xFFEAF3EC);
-
-      case 'pending':
-        return const Color(0xFFFFF4D6);
-
-      case 'rejected':
-        return const Color(0xFFFDECEC);
-
-      default:
-        return const Color(0xFFF1F3F1);
-    }
-  }
-
-  @override
-  Widget build(
-    BuildContext context,
-  ) {
-    final collectionId =
-        collection['collection_id']
-                ?.toString() ??
-            collection['id']
-                ?.toString() ??
-            '-';
-
-    final collectionDate =
-        collection['collection_date'] ??
-        collection['date'];
-
-    final netWeight =
-        collection['net_weight'] ??
-        collection['netWeight'] ??
-        collection['weight'];
-
-    final estimatedValue =
-        collection['estimated_value'] ??
-        collection['estimatedValue'] ??
-        collection['net_amount'] ??
-        collection['netAmount'] ??
-        collection['amount'];
-
-    final status =
-        collection['status']?.toString() ??
-            'pending';
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(
-            10,
-            10,
-            7,
-            10,
-          ),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius:
-                BorderRadius.circular(10),
-            border: Border.all(
-              color: const Color(0xFFE7ECE8),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color:
-                    Colors.black.withOpacity(0.025),
-                blurRadius: 5,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 67,
-                child: Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _date(collectionDate),
-                      style: const TextStyle(
-                        fontSize: 9,
-                        fontWeight:
-                            FontWeight.w700,
-                        color:
-                            Color(0xFF252B28),
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      collectionId,
-                      maxLines: 1,
-                      overflow:
-                          TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 7.5,
-                        color:
-                            Color(0xFF89918C),
-                      ),
-                    ),
-                  ],
+      body: collections.isEmpty
+          ? const Center(
+              child: Text(
+                'No earnings records found.',
+                style: TextStyle(
+                  fontSize: 11,
+                  color:
+                      Color(0xFF7A837D),
                 ),
               ),
+            )
+          : ListView.separated(
+              padding:
+                  const EdgeInsets.all(14),
 
-              Container(
-                width: 1,
-                height: 52,
-                color:
-                    const Color(0xFFEDF0ED),
+              itemCount:
+                  collections.length,
+
+              separatorBuilder:
+                  (_, __) =>
+                      const SizedBox(
+                height: 9,
               ),
 
-              const SizedBox(width: 10),
+              itemBuilder: (_, index) {
+                final raw =
+                    collections[index];
 
-              Expanded(
-                child: Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Collection Earnings',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight:
-                            FontWeight.w700,
-                        color:
-                            Color(0xFF303834),
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '${_number(netWeight).toStringAsFixed(2)} kg collected',
-                      style: const TextStyle(
-                        fontSize: 9,
-                        color:
-                            Color(0xFF6F7872),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Estimated value',
-                      style: TextStyle(
-                        fontSize: 8,
-                        color:
-                            Color(0xFF8A928D),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+                if (raw is! Map) {
+                  return const SizedBox.shrink();
+                }
 
-              const SizedBox(width: 5),
+                final collection =
+                    Map<String, dynamic>.from(
+                  raw,
+                );
 
-              Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    _money(estimatedValue),
-                    style: const TextStyle(
-                      fontSize: 9.5,
-                      fontWeight:
-                          FontWeight.w800,
-                      color:
-                          Color(0xFF1B6237),
-                    ),
-                  ),
-                  const SizedBox(height: 7),
-                  Container(
-                    padding:
-                        const EdgeInsets
-                            .symmetric(
-                      horizontal: 7,
-                      vertical: 3,
-                    ),
-                    decoration:
-                        BoxDecoration(
-                      color:
-                          _statusBackground(
-                        status,
-                      ),
-                      borderRadius:
-                          BorderRadius.circular(
-                        4,
-                      ),
-                    ),
-                    child: Text(
-                      _statusText(status),
-                      style: TextStyle(
-                        fontSize: 8,
-                        fontWeight:
-                            FontWeight.w700,
-                        color:
-                            _statusColor(
-                          status,
+                return _RecentEarningCard(
+                  collection:
+                      collection,
+
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            EarningsDetailsScreen(
+                          collection:
+                              collection,
                         ),
                       ),
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(width: 3),
-
-              const Icon(
-                Icons.chevron_right_rounded,
-                size: 18,
-                color: Color(0xFFA1AAA4),
-              ),
-            ],
-          ),
-        ),
-      ),
+                    );
+                  },
+                );
+              },
+            ),
     );
-  }
-}
-
-// ============================================================
-// MINI CHART
-// ============================================================
-
-class _MiniLineChartPainter
-    extends CustomPainter {
-  @override
-  void paint(
-    Canvas canvas,
-    Size size,
-  ) {
-    final paint = Paint()
-      ..color = const Color(0xFF8BD3A6)
-      ..strokeWidth = 1.4
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-
-    final path = Path();
-
-    path.moveTo(
-      0,
-      size.height * 0.72,
-    );
-
-    path.lineTo(
-      size.width * 0.10,
-      size.height * 0.58,
-    );
-
-    path.lineTo(
-      size.width * 0.20,
-      size.height * 0.66,
-    );
-
-    path.lineTo(
-      size.width * 0.31,
-      size.height * 0.38,
-    );
-
-    path.lineTo(
-      size.width * 0.43,
-      size.height * 0.53,
-    );
-
-    path.lineTo(
-      size.width * 0.56,
-      size.height * 0.27,
-    );
-
-    path.lineTo(
-      size.width * 0.68,
-      size.height * 0.42,
-    );
-
-    path.lineTo(
-      size.width * 0.81,
-      size.height * 0.20,
-    );
-
-    path.lineTo(
-      size.width,
-      size.height * 0.08,
-    );
-
-    canvas.drawPath(
-      path,
-      paint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(
-    covariant CustomPainter oldDelegate,
-  ) {
-    return false;
   }
 }

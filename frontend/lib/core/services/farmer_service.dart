@@ -233,6 +233,19 @@ class FarmerService {
   // ==========================================================
   // GET FARMER EARNINGS
   // ==========================================================
+  //
+  // Backend response:
+  //
+  // {
+  //   success: true,
+  //   summary: {...},
+  //   collections: [...],
+  //   monthly_earnings: [...]
+  // }
+  //
+  // monthly_earnings is used by EarningsScreen
+  // for the month-by-month line chart.
+  // ==========================================================
 
   static Future<Map<String, dynamic>> getEarnings() async {
     final token = await _getToken();
@@ -250,15 +263,44 @@ class FarmerService {
         headers: _headers(token),
       );
 
-      final data = jsonDecode(response.body);
+      dynamic decoded;
+
+      try {
+        decoded = jsonDecode(response.body);
+      } catch (_) {
+        decoded = {};
+      }
+
+      final data =
+          decoded is Map<String, dynamic>
+              ? decoded
+              : <String, dynamic>{};
 
       if (response.statusCode == 200 &&
           data['success'] == true) {
         return {
           'success': true,
-          'summary': data['summary'] ?? {},
+
+          // --------------------------------------------------
+          // SUMMARY
+          // --------------------------------------------------
+
+          'summary':
+              data['summary'] ?? {},
+
+          // --------------------------------------------------
+          // COLLECTIONS
+          // --------------------------------------------------
+
           'collections':
               data['collections'] ?? [],
+
+          // --------------------------------------------------
+          // MONTHLY EARNINGS
+          // --------------------------------------------------
+
+          'monthly_earnings':
+              data['monthly_earnings'] ?? [],
         };
       }
 
@@ -415,10 +457,18 @@ class FarmerService {
     return {
       'success': true,
 
+      // ======================================================
+      // TODAY
+      // ======================================================
+
       'today': {
         'weight': todayWeight,
         'earnings': todayEarnings,
       },
+
+      // ======================================================
+      // CURRENT MONTH
+      // ======================================================
 
       'month': {
         'weight': monthWeight,
@@ -428,6 +478,10 @@ class FarmerService {
         'collection_days':
             monthCollectionDays,
       },
+
+      // ======================================================
+      // COLLECTIONS
+      // ======================================================
 
       'collections': collections,
     };
@@ -454,21 +508,25 @@ class FarmerService {
 
     try {
       final response = await http.post(
-        Uri.parse(advanceRequestBaseUrl),
+        Uri.parse(
+          advanceRequestBaseUrl,
+        ),
         headers: _headers(token),
         body: jsonEncode({
           'amount': amount,
           'reason': reason,
-          'note': note?.trim().isEmpty == true
-              ? null
-              : note?.trim(),
+          'note':
+              note?.trim().isEmpty == true
+                  ? null
+                  : note?.trim(),
         }),
       );
 
       dynamic decoded;
 
       try {
-        decoded = jsonDecode(response.body);
+        decoded =
+            jsonDecode(response.body);
       } catch (_) {
         decoded = {};
       }

@@ -347,17 +347,20 @@ exports.getFarmerCollections = async (
 // GET FARMER EARNINGS
 // ==========================================================
 //
-// IMPORTANT:
-// There is NO payment process here.
+// Earnings are calculated dynamically from collections.
 //
-// Earnings are calculated from the farmer's
-// collection records.
+// Included statuses:
+//   - pending
+//   - verified
 //
-// estimated_value = collection earning
-// total_deduction = deductions
-// net_amount = estimated_value - deductions
+// Rejected collections are excluded.
 //
-// Rejected collections are NOT included.
+// Flutter EarningsScreen receives:
+//   summary
+//   collections
+//   monthly_earnings
+//
+// No separate earnings table is required.
 // ==========================================================
 
 exports.getFarmerEarnings = async (
@@ -365,11 +368,11 @@ exports.getFarmerEarnings = async (
   res
 ) => {
   try {
-    const farmerDbId = req.user.id;
+    // ======================================================
+    // FARMER DATABASE ID
+    // ======================================================
 
-    // ======================================================
-    // CHECK FARMER
-    // ======================================================
+    const farmerDbId = req.user.id;
 
     if (!farmerDbId) {
       return res.status(401).json({
@@ -379,7 +382,7 @@ exports.getFarmerEarnings = async (
     }
 
     // ======================================================
-    // GET FARMER COLLECTIONS
+    // GET COLLECTIONS
     // ======================================================
 
     const [collections] = await pool.query(
@@ -430,20 +433,19 @@ exports.getFarmerEarnings = async (
     // ======================================================
 
     let totalWeight = 0;
-
     let totalEarnings = 0;
-
     let totalDeductions = 0;
 
-    // Use Set so multiple collections
-    // on the same date count as one
-    // collection day.
-
-    const collectionDays =
-      new Set();
+    const collectionDays = new Set();
 
     // ======================================================
-    // CALCULATE SUMMARY
+    // MONTHLY EARNINGS
+    // ======================================================
+
+    const monthlyMap = {};
+
+    // ======================================================
+    // PROCESS COLLECTIONS
     // ======================================================
 
     collections.forEach((item) => {
@@ -462,20 +464,82 @@ exports.getFarmerEarnings = async (
           item.total_deduction || 0
         );
 
+      // ----------------------------------------------------
+      // TOTAL WEIGHT
+      // ----------------------------------------------------
+
       totalWeight += netWeight;
 
-      totalEarnings +=
-        estimatedValue;
+      // ----------------------------------------------------
+      // TOTAL EARNINGS
+      // ----------------------------------------------------
 
-      totalDeductions +=
-        deductions;
+      totalEarnings += estimatedValue;
+
+      // ----------------------------------------------------
+      // TOTAL DEDUCTIONS
+      // ----------------------------------------------------
+
+      totalDeductions += deductions;
+
+      // ----------------------------------------------------
+      // COLLECTION DAYS
+      // ----------------------------------------------------
 
       if (item.collection_date) {
-        collectionDays.add(
-          String(
+        const dateString =
+          new Date(
             item.collection_date
           )
+            .toISOString()
+            .split('T')[0];
+
+        collectionDays.add(
+          dateString
         );
+      }
+
+      // ----------------------------------------------------
+      // MONTHLY DATA
+      // ----------------------------------------------------
+
+      if (item.collection_date) {
+        const date =
+          new Date(
+            item.collection_date
+          );
+
+        const year =
+          date.getFullYear();
+
+        const monthNumber =
+          date.getMonth() + 1;
+
+        const monthKey =
+          `${year}-${String(
+            monthNumber
+          ).padStart(2, '0')}`;
+
+        if (!monthlyMap[monthKey]) {
+          monthlyMap[monthKey] = {
+            month: monthKey,
+            year: year,
+            month_number:
+              monthNumber,
+            earnings: 0,
+            weight: 0,
+          };
+        }
+
+        monthlyMap[
+          monthKey
+        ].earnings +=
+          estimatedValue;
+
+        monthlyMap[
+          monthKey
+        ].weight +=
+          netWeight;
       }
     });
 
@@ -498,10 +562,10 @@ exports.getFarmerEarnings = async (
       totalDeductions;
 
     // ======================================================
-    // FORMAT EARNINGS RECORDS
+    // FORMAT COLLECTIONS
     // ======================================================
 
-    const earnings =
+    const formattedCollections =
       collections.map((item) => {
         const estimatedValue =
           Number(
@@ -513,12 +577,13 @@ exports.getFarmerEarnings = async (
             item.total_deduction || 0
           );
 
-        const netAmount =
+        const collectionNetAmount =
           estimatedValue -
           deductions;
 
         return {
-          id: item.id,
+          id:
+            item.id,
 
           collection_id:
             item.collection_id,
@@ -572,7 +637,7 @@ exports.getFarmerEarnings = async (
 
           net_amount:
             Number(
-              netAmount.toFixed(2)
+              collectionNetAmount.toFixed(2)
             ),
 
           status:
@@ -587,11 +652,48 @@ exports.getFarmerEarnings = async (
       });
 
     // ======================================================
-    // RESPONSE
+    // FORMAT MONTHLY EARNINGS
+    // ======================================================
+
+    const monthlyEarnings =
+      Object.values(monthlyMap)
+        .map((item) => ({
+          month:
+            item.month,
+
+          year:
+            item.year,
+
+          month_number:
+            item.month_number,
+
+          earnings:
+            Number(
+              item.earnings.toFixed(2)
+            ),
+
+          weight:
+            Number(
+              item.weight.toFixed(2)
+            ),
+        }))
+        .sort(
+          (a, b) =>
+            a.month.localeCompare(
+              b.month
+            )
+        );
+
+    // ======================================================
+    // FINAL RESPONSE
     // ======================================================
 
     return res.status(200).json({
       success: true,
+
+      // ====================================================
+      // SUMMARY
+      // ====================================================
 
       summary: {
         total_weight:
@@ -612,6 +714,9 @@ exports.getFarmerEarnings = async (
         collection_days:
           collectionDays.size,
 
+        // Kept for backend compatibility.
+        // Not displayed in EarningsScreen.
+
         total_deductions:
           Number(
             totalDeductions.toFixed(2)
@@ -623,7 +728,19 @@ exports.getFarmerEarnings = async (
           ),
       },
 
-      earnings,
+      // ====================================================
+      // COLLECTIONS
+      // ====================================================
+
+      collections:
+        formattedCollections,
+
+      // ====================================================
+      // MONTHLY EARNINGS
+      // ====================================================
+
+      monthly_earnings:
+        monthlyEarnings,
     });
   } catch (err) {
     console.error(
