@@ -11,13 +11,9 @@ class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
   static const Color primaryGreen = Color(0xFF1E7A3F);
-
   static const Color darkGreen = Color(0xFF0C5E33);
-
   static const Color iconBg = Color(0xFFEBF5EE);
-
   static const Color pageBg = Color(0xFFF7F9F7);
-
   static const Color textDark = Color(0xFF18211D);
 
   @override
@@ -62,11 +58,34 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
 
+    // Listen for Sinhala / English changes
+    languageService.addListener(_onLanguageChanged);
+
     _loadHomeData();
 
     if (!ProfileImageNotifier.instance.hasLoaded) {
       ProfileImageNotifier.instance.load();
     }
+  }
+
+  // ==========================================================
+  // LANGUAGE CHANGE
+  // ==========================================================
+
+  void _onLanguageChanged() {
+    if (!mounted) return;
+
+    setState(() {});
+  }
+
+  // ==========================================================
+  // DISPOSE
+  // ==========================================================
+
+  @override
+  void dispose() {
+    languageService.removeListener(_onLanguageChanged);
+    super.dispose();
   }
 
   // ==========================================================
@@ -117,7 +136,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
       String farmerName =
           farmer?['full_name']?.toString() ??
-              (isSinhala ? 'ගොවි මහතා/මහත්මිය' : 'Farmer');
+              (isSinhala
+                  ? 'ගොවි මහතා/මහත්මිය'
+                  : 'Farmer');
 
       String farmerId =
           farmer?['farmer_id']?.toString() ??
@@ -483,10 +504,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(
                   height: 28,
                 ),
-
-                // ==================================================
-                // MONTHLY COLLECTION CARD
-                // ==================================================
 
                 _buildMonthlyCollectionCard(),
 

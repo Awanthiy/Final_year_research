@@ -53,7 +53,31 @@ class _EarningsScreenState extends State<EarningsScreen> {
   @override
   void initState() {
     super.initState();
+
+    // Listen for Sinhala / English changes
+    languageService.addListener(_onLanguageChanged);
+
     _load();
+  }
+
+  // ============================================================
+  // LANGUAGE CHANGE
+  // ============================================================
+
+  void _onLanguageChanged() {
+    if (!mounted) return;
+
+    setState(() {});
+  }
+
+  // ============================================================
+  // DISPOSE
+  // ============================================================
+
+  @override
+  void dispose() {
+    languageService.removeListener(_onLanguageChanged);
+    super.dispose();
   }
 
   // ============================================================
@@ -148,8 +172,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
 
   dynamic _summaryValue(List<String> keys) {
     for (final key in keys) {
-      if (_summary.containsKey(key) &&
-          _summary[key] != null) {
+      if (_summary.containsKey(key) && _summary[key] != null) {
         return _summary[key];
       }
     }
@@ -165,8 +188,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
     final now = DateTime.now();
 
     for (final item in _monthly) {
-      if (item.year == now.year &&
-          item.month == now.month) {
+      if (item.year == now.year && item.month == now.month) {
         return item.amount;
       }
     }
@@ -250,8 +272,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
     for (final rawCollection in collections) {
       if (rawCollection is! Map) continue;
 
-      final collection =
-          Map<String, dynamic>.from(rawCollection);
+      final collection = Map<String, dynamic>.from(rawCollection);
 
       final date = _parseDate(
         collection['collection_date'] ??
@@ -278,12 +299,10 @@ class _EarningsScreenState extends State<EarningsScreen> {
       final key =
           '${date.year}-${date.month.toString().padLeft(2, '0')}';
 
-      grouped[key] =
-          (grouped[key] ?? 0) + amount;
+      grouped[key] = (grouped[key] ?? 0) + amount;
     }
 
-    final parsed =
-        grouped.entries.map((entry) {
+    final parsed = grouped.entries.map((entry) {
       final parts = entry.key.split('-');
 
       return _MonthlyEarning(
@@ -332,15 +351,12 @@ class _EarningsScreenState extends State<EarningsScreen> {
     } catch (_) {}
 
     final match =
-        RegExp(r'^(\d{4})[-/](\d{1,2})$')
-            .firstMatch(raw);
+        RegExp(r'^(\d{4})[-/](\d{1,2})').firstMatch(raw);
 
     if (match != null) {
-      final year =
-          int.parse(match.group(1)!);
+      final year = int.parse(match.group(1)!);
 
-      final month =
-          int.parse(match.group(2)!);
+      final month = int.parse(match.group(2)!);
 
       if (month >= 1 && month <= 12) {
         return DateTime(year, month);
@@ -373,8 +389,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
       'december': 12,
     };
 
-    final parts =
-        raw.toLowerCase().split(
+    final parts = raw.toLowerCase().split(
           RegExp(r'[\s,/-]+'),
         );
 
@@ -387,17 +402,14 @@ class _EarningsScreenState extends State<EarningsScreen> {
           month = months[part];
         }
 
-        final parsedYear =
-            int.tryParse(part);
+        final parsedYear = int.tryParse(part);
 
-        if (parsedYear != null &&
-            parsedYear >= 2000) {
+        if (parsedYear != null && parsedYear >= 2000) {
           year = parsedYear;
         }
       }
 
-      if (month != null &&
-          year != null) {
+      if (month != null && year != null) {
         return DateTime(year, month);
       }
     }
@@ -480,12 +492,10 @@ class _EarningsScreenState extends State<EarningsScreen> {
                   color: primaryGreen,
                   onRefresh: _load,
                   child: ListView(
-                    physics:
-                        const AlwaysScrollableScrollPhysics(
+                    physics: const AlwaysScrollableScrollPhysics(
                       parent: BouncingScrollPhysics(),
                     ),
-                    padding:
-                        const EdgeInsets.fromLTRB(
+                    padding: const EdgeInsets.fromLTRB(
                       12,
                       10,
                       12,
@@ -561,8 +571,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
         ),
       ),
       child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
@@ -571,8 +580,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
                 height: 38,
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius:
-                      BorderRadius.circular(9),
+                  borderRadius: BorderRadius.circular(9),
                 ),
                 child: const Icon(
                   Icons.account_balance_wallet_outlined,
@@ -585,8 +593,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
 
               Expanded(
                 child: Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       isSinhala
@@ -616,8 +623,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
                 width: 30,
                 height: 30,
                 decoration: BoxDecoration(
-                  color:
-                      Colors.white.withOpacity(.72),
+                  color: Colors.white.withOpacity(.72),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -680,8 +686,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
 
               Expanded(
                 child: _MainStat(
-                  icon:
-                      Icons.calendar_today_outlined,
+                  icon: Icons.calendar_today_outlined,
                   label: isSinhala
                       ? 'එකතු කළ දින'
                       : 'Collection Days',
@@ -750,22 +755,17 @@ class _EarningsScreenState extends State<EarningsScreen> {
       return _buildEmptyChart();
     }
 
-    final highest =
-        _monthly.fold<double>(
+    final highest = _monthly.fold<double>(
       0,
-      (value, item) =>
-          math.max(value, item.amount),
+      (value, item) => math.max(value, item.amount),
     );
 
-    final total =
-        _monthly.fold<double>(
+    final total = _monthly.fold<double>(
       0,
-      (value, item) =>
-          value + item.amount,
+      (value, item) => value + item.amount,
     );
 
-    final average =
-        total / _monthly.length;
+    final average = total / _monthly.length;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(
@@ -789,15 +789,13 @@ class _EarningsScreenState extends State<EarningsScreen> {
         ],
       ),
       child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Expanded(
                 child: Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       isSinhala
@@ -824,15 +822,13 @@ class _EarningsScreenState extends State<EarningsScreen> {
               ),
 
               Container(
-                padding:
-                    const EdgeInsets.symmetric(
+                padding: const EdgeInsets.symmetric(
                   horizontal: 7,
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
                   color: lightGreen,
-                  borderRadius:
-                      BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(6),
                 ),
                 child: Row(
                   children: [
@@ -862,8 +858,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
             height: 180,
             width: double.infinity,
             child: CustomPaint(
-              painter:
-                  _EarningsBarChartPainter(
+              painter: _EarningsBarChartPainter(
                 data: _monthly,
                 isSinhala: isSinhala,
               ),
@@ -982,8 +977,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
     ]);
 
     return Column(
-      crossAxisAlignment:
-          CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           isSinhala
@@ -1019,8 +1013,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
                 title: isSinhala
                     ? 'සාමාන්‍ය මිල'
                     : 'Average Rate',
-                value:
-                    '${_money(rate)} / kg',
+                value: '${_money(rate)} / kg',
               ),
             ),
           ],
@@ -1072,8 +1065,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius:
-              BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: border,
           ),
@@ -1092,41 +1084,33 @@ class _EarningsScreenState extends State<EarningsScreen> {
       );
     }
 
-    final count =
-        math.min(3, _collections.length);
+    final count = math.min(3, _collections.length);
 
     return Column(
-      children:
-          List.generate(
+      children: List.generate(
         count,
         (index) {
-          final raw =
-              _collections[index];
+          final raw = _collections[index];
 
           if (raw is! Map) {
             return const SizedBox.shrink();
           }
 
-          final collection =
-              Map<String, dynamic>.from(raw);
+          final collection = Map<String, dynamic>.from(raw);
 
           return Padding(
-            padding:
-                const EdgeInsets.only(
+            padding: const EdgeInsets.only(
               bottom: 8,
             ),
-            child:
-                _RecentEarningCard(
+            child: _RecentEarningCard(
               collection: collection,
               isSinhala: isSinhala,
               onTap: () {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) =>
-                        EarningsDetailsScreen(
-                      collection:
-                          collection,
+                    builder: (_) => EarningsDetailsScreen(
+                      collection: collection,
                     ),
                   ),
                 );
@@ -1151,8 +1135,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) =>
-                  EarningsHistoryScreen(
+              builder: (_) => EarningsHistoryScreen(
                 collections: _collections,
               ),
             ),
@@ -1164,10 +1147,8 @@ class _EarningsScreenState extends State<EarningsScreen> {
             color: primaryGreen,
             width: 1,
           ),
-          shape:
-              RoundedRectangleBorder(
-            borderRadius:
-                BorderRadius.circular(8),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
           ),
         ),
         child: Text(
@@ -1254,18 +1235,13 @@ class _EarningsScreenState extends State<EarningsScreen> {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              style:
-                  OutlinedButton.styleFrom(
-                foregroundColor:
-                    primaryGreen,
-                side:
-                    const BorderSide(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: primaryGreen,
+                side: const BorderSide(
                   color: primaryGreen,
                 ),
-                shape:
-                    RoundedRectangleBorder(
-                  borderRadius:
-                      BorderRadius.circular(8),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
                 ),
               ),
             ),
@@ -1356,8 +1332,7 @@ class _MainStat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding:
-          const EdgeInsets.symmetric(
+      padding: const EdgeInsets.symmetric(
         horizontal: 6,
       ),
       child: Row(
@@ -1372,14 +1347,12 @@ class _MainStat extends StatelessWidget {
 
           Expanded(
             child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   label,
                   maxLines: 1,
-                  overflow:
-                      TextOverflow.ellipsis,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 7.5,
                     color: Color(0xFF718077),
@@ -1391,12 +1364,10 @@ class _MainStat extends StatelessWidget {
                 Text(
                   value,
                   maxLines: 1,
-                  overflow:
-                      TextOverflow.ellipsis,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 9.5,
-                    fontWeight:
-                        FontWeight.w800,
+                    fontWeight: FontWeight.w800,
                     color: Color(0xFF26382D),
                   ),
                 ),
@@ -1413,8 +1384,7 @@ class _MainStat extends StatelessWidget {
 // OVERVIEW CARD
 // ============================================================
 
-class _OverviewCard
-    extends StatelessWidget {
+class _OverviewCard extends StatelessWidget {
   final IconData icon;
   final String title;
   final String value;
@@ -1428,12 +1398,10 @@ class _OverviewCard
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding:
-          const EdgeInsets.all(11),
+      padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius:
-            BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: const Color(0xFFE5EAE6),
         ),
@@ -1444,16 +1412,13 @@ class _OverviewCard
             width: 32,
             height: 32,
             decoration: BoxDecoration(
-              color:
-                  const Color(0xFFEAF3EC),
-              borderRadius:
-                  BorderRadius.circular(8),
+              color: const Color(0xFFEAF3EC),
+              borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(
               icon,
               size: 16,
-              color:
-                  const Color(0xff0B6B2D),
+              color: const Color(0xff0B6B2D),
             ),
           ),
 
@@ -1461,19 +1426,15 @@ class _OverviewCard
 
           Expanded(
             child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
                   maxLines: 1,
-                  overflow:
-                      TextOverflow.ellipsis,
-                  style:
-                      const TextStyle(
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
                     fontSize: 7.5,
-                    color:
-                        Color(0xFF858D88),
+                    color: Color(0xFF858D88),
                   ),
                 ),
 
@@ -1482,15 +1443,11 @@ class _OverviewCard
                 Text(
                   value,
                   maxLines: 1,
-                  overflow:
-                      TextOverflow.ellipsis,
-                  style:
-                      const TextStyle(
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
                     fontSize: 9.5,
-                    fontWeight:
-                        FontWeight.w800,
-                    color:
-                        Color(0xFF303834),
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF303834),
                   ),
                 ),
               ],
@@ -1506,8 +1463,7 @@ class _OverviewCard
 // RECENT EARNING CARD
 // ============================================================
 
-class _RecentEarningCard
-    extends StatelessWidget {
+class _RecentEarningCard extends StatelessWidget {
   final Map<String, dynamic> collection;
   final VoidCallback onTap;
   final bool isSinhala;
@@ -1526,9 +1482,7 @@ class _RecentEarningCard
     }
 
     return double.tryParse(
-          value
-              .toString()
-              .replaceAll(',', ''),
+          value.toString().replaceAll(',', ''),
         ) ??
         0;
   }
@@ -1543,8 +1497,7 @@ class _RecentEarningCard
     }
 
     try {
-      final date =
-          DateTime.parse(value.toString());
+      final date = DateTime.parse(value.toString());
 
       const englishMonths = [
         'Jan',
@@ -1576,10 +1529,9 @@ class _RecentEarningCard
         'දෙසැ',
       ];
 
-      final months =
-          isSinhala
-              ? sinhalaMonths
-              : englishMonths;
+      final months = isSinhala
+          ? sinhalaMonths
+          : englishMonths;
 
       return '${date.day} ${months[date.month - 1]} ${date.year}';
     } catch (_) {
@@ -1669,31 +1621,22 @@ class _RecentEarningCard
 
     return Material(
       color: Colors.white,
-      borderRadius:
-          BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(10),
       child: InkWell(
         onTap: onTap,
-        borderRadius:
-            BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(10),
         child: Container(
-          padding:
-              const EdgeInsets.all(11),
+          padding: const EdgeInsets.all(11),
           decoration: BoxDecoration(
-            borderRadius:
-                BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color:
-                  const Color(0xFFE5EAE6),
+              color: const Color(0xFFE5EAE6),
             ),
             boxShadow: [
               BoxShadow(
-                color:
-                    Colors.black.withOpacity(
-                  0.018,
-                ),
+                color: Colors.black.withOpacity(0.018),
                 blurRadius: 4,
-                offset:
-                    const Offset(0, 2),
+                offset: const Offset(0, 2),
               ),
             ],
           ),
@@ -1703,15 +1646,12 @@ class _RecentEarningCard
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color:
-                      const Color(0xFFEAF3EC),
-                  borderRadius:
-                      BorderRadius.circular(9),
+                  color: const Color(0xFFEAF3EC),
+                  borderRadius: BorderRadius.circular(9),
                 ),
                 child: const Icon(
                   Icons.local_shipping_outlined,
-                  color:
-                      Color(0xff0B6B2D),
+                  color: Color(0xff0B6B2D),
                   size: 18,
                 ),
               ),
@@ -1720,18 +1660,14 @@ class _RecentEarningCard
 
               Expanded(
                 child: Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       _date(date),
-                      style:
-                          const TextStyle(
+                      style: const TextStyle(
                         fontSize: 9.5,
-                        fontWeight:
-                            FontWeight.w800,
-                        color:
-                            Color(0xFF303834),
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF303834),
                       ),
                     ),
 
@@ -1739,11 +1675,9 @@ class _RecentEarningCard
 
                     Text(
                       '${_number(weight).toStringAsFixed(1)} kg ${isSinhala ? 'තේ කොළ' : 'Tea Leaves'}',
-                      style:
-                          const TextStyle(
+                      style: const TextStyle(
                         fontSize: 8,
-                        color:
-                            Color(0xFF7A837D),
+                        color: Color(0xFF7A837D),
                       ),
                     ),
                   ],
@@ -1751,47 +1685,34 @@ class _RecentEarningCard
               ),
 
               Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
                     _money(amount),
-                    style:
-                        const TextStyle(
+                    style: const TextStyle(
                       fontSize: 9.5,
-                      fontWeight:
-                          FontWeight.w800,
-                      color:
-                          Color(0xff0B6B2D),
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xff0B6B2D),
                     ),
                   ),
 
                   const SizedBox(height: 4),
 
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(
+                    padding: const EdgeInsets.symmetric(
                       horizontal: 6,
                       vertical: 3,
                     ),
-                    decoration:
-                        BoxDecoration(
-                      color:
-                          _statusBg(status),
-                      borderRadius:
-                          BorderRadius.circular(
-                        4,
-                      ),
+                    decoration: BoxDecoration(
+                      color: _statusBg(status),
+                      borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
                       _formatStatus(status),
-                      style:
-                          TextStyle(
+                      style: TextStyle(
                         fontSize: 7,
-                        fontWeight:
-                            FontWeight.w700,
-                        color:
-                            _statusColor(status),
+                        fontWeight: FontWeight.w700,
+                        color: _statusColor(status),
                       ),
                     ),
                   ),
@@ -1803,8 +1724,7 @@ class _RecentEarningCard
               const Icon(
                 Icons.chevron_right_rounded,
                 size: 17,
-                color:
-                    Color(0xFFA1AAA4),
+                color: Color(0xFFA1AAA4),
               ),
             ],
           ),
@@ -1818,8 +1738,7 @@ class _RecentEarningCard
 // MONTHLY BAR CHART PAINTER
 // ============================================================
 
-class _EarningsBarChartPainter
-    extends CustomPainter {
+class _EarningsBarChartPainter extends CustomPainter {
   final List<_MonthlyEarning> data;
   final bool isSinhala;
 
@@ -1998,10 +1917,9 @@ class _EarningsBarChartPainter
         const Radius.circular(6),
       );
 
-      final backgroundPaint =
-          Paint()
-            ..color =
-                const Color(0xFFF0F5F1);
+      final backgroundPaint = Paint()
+        ..color =
+            const Color(0xFFF0F5F1);
 
       canvas.drawRRect(
         backgroundRect,
@@ -2024,9 +1942,8 @@ class _EarningsBarChartPainter
           const Radius.circular(6),
         );
 
-        final barPaint =
-            Paint()
-              ..color = barColor;
+        final barPaint = Paint()
+          ..color = barColor;
 
         canvas.drawRRect(
           barRect,
@@ -2181,8 +2098,7 @@ class _EarningsBarChartPainter
 // EARNINGS HISTORY
 // ============================================================
 
-class EarningsHistoryScreen
-    extends StatelessWidget {
+class EarningsHistoryScreen extends StatefulWidget {
   final List<dynamic> collections;
 
   const EarningsHistoryScreen({
@@ -2191,9 +2107,40 @@ class EarningsHistoryScreen
   });
 
   @override
+  State<EarningsHistoryScreen> createState() =>
+      _EarningsHistoryScreenState();
+}
+
+class _EarningsHistoryScreenState
+    extends State<EarningsHistoryScreen> {
+  LanguageService get languageService =>
+      LanguageService.instance;
+
+  bool get isSinhala =>
+      languageService.isSinhala;
+
+  @override
+  void initState() {
+    super.initState();
+
+    languageService.addListener(_onLanguageChanged);
+  }
+
+  void _onLanguageChanged() {
+    if (!mounted) return;
+
+    setState(() {});
+  }
+
+  @override
+  void dispose() {
+    languageService.removeListener(_onLanguageChanged);
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final bool isSinhala =
-        LanguageService.instance.isSinhala;
+    final bool sinhala = isSinhala;
 
     return Scaffold(
       backgroundColor:
@@ -2212,7 +2159,7 @@ class EarningsHistoryScreen
         ),
 
         title: Text(
-          isSinhala
+          sinhala
               ? 'ආදායම් ඉතිහාසය'
               : 'Earnings History',
           style: const TextStyle(
@@ -2223,10 +2170,10 @@ class EarningsHistoryScreen
         ),
       ),
 
-      body: collections.isEmpty
+      body: widget.collections.isEmpty
           ? Center(
               child: Text(
-                isSinhala
+                sinhala
                     ? 'ආදායම් වාර්තා හමු නොවීය.'
                     : 'No earnings records found.',
                 style: const TextStyle(
@@ -2249,7 +2196,7 @@ class EarningsHistoryScreen
               ),
 
               itemCount:
-                  collections.length,
+                  widget.collections.length,
 
               separatorBuilder:
                   (_, __) =>
@@ -2259,7 +2206,7 @@ class EarningsHistoryScreen
 
               itemBuilder: (_, index) {
                 final raw =
-                    collections[index];
+                    widget.collections[index];
 
                 if (raw is! Map) {
                   return const SizedBox.shrink();
@@ -2273,7 +2220,8 @@ class EarningsHistoryScreen
                 return _RecentEarningCard(
                   collection:
                       collection,
-                  isSinhala: isSinhala,
+                  isSinhala:
+                      sinhala,
                   onTap: () {
                     Navigator.push(
                       context,

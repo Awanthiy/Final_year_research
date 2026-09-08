@@ -76,7 +76,31 @@ class _FarmerNotificationsScreenState
   void initState() {
     super.initState();
 
+    // Listen for language changes made from Profile screen.
+    languageService.addListener(_onLanguageChanged);
+
     _loadNotifications();
+  }
+
+  // =========================================================
+  // LANGUAGE CHANGE LISTENER
+  // =========================================================
+
+  void _onLanguageChanged() {
+    if (!mounted) return;
+
+    setState(() {});
+  }
+
+  // =========================================================
+  // DISPOSE
+  // =========================================================
+
+  @override
+  void dispose() {
+    languageService.removeListener(_onLanguageChanged);
+
+    super.dispose();
   }
 
   // =========================================================
