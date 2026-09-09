@@ -1,4 +1,5 @@
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 import 'register_screen.dart';
@@ -13,10 +14,12 @@ class FarmerLoginScreen extends StatefulWidget {
   const FarmerLoginScreen({super.key});
 
   @override
-  State<FarmerLoginScreen> createState() => _FarmerLoginScreenState();
+  State<FarmerLoginScreen> createState() =>
+      _FarmerLoginScreenState();
 }
 
-class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
+class _FarmerLoginScreenState
+    extends State<FarmerLoginScreen> {
   bool rememberMe = true;
   bool obscurePassword = true;
   bool isLoading = false;
@@ -100,8 +103,8 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
 
   String get otpDescription {
     return languageService.isSinhala
-        ? 'අපි ඔබගේ දුරකථන අංකයට ඉලක්කම් 6ක OTP එකක් එවන්නෙමු.'
-        : 'We will send a 6-digit OTP to your phone number.';
+        ? 'ඔබගේ ලියාපදිංචි දුරකථන අංකයට ඉලක්කම් 6ක OTP එකක් එවන්නෙමු.'
+        : 'We will send a 6-digit OTP to your registered phone number.';
   }
 
   String get sendOtpText {
@@ -141,24 +144,54 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
   }
 
   // ==========================================================
+  // SNACKBAR
+  // ==========================================================
+
+  void _showMessage(
+    String message, {
+    bool isError = false,
+  }) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context)
+        .hideCurrentSnackBar();
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError
+            ? Colors.red
+            : const Color(0xff0B6B2D),
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.all(16),
+        shape: RoundedRectangleBorder(
+          borderRadius:
+              BorderRadius.circular(12),
+        ),
+      ),
+    );
+  }
+
+  // ==========================================================
   // PASSWORD LOGIN
   // ==========================================================
 
   Future<void> _handleLogin() async {
-    final phone = phoneController.text.trim();
-    final password = passwordController.text.trim();
+    final phone =
+        phoneController.text.trim();
 
-    if (phone.isEmpty || password.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            languageService.isSinhala
-                ? 'කරුණාකර දුරකථන අංකය සහ මුරපදය ඇතුළත් කරන්න'
-                : 'Please enter your phone number and password',
-          ),
-          backgroundColor: Colors.red,
-        ),
+    final password =
+        passwordController.text.trim();
+
+    if (phone.isEmpty ||
+        password.isEmpty) {
+      _showMessage(
+        languageService.isSinhala
+            ? 'කරුණාකර දුරකථන අංකය සහ මුරපදය ඇතුළත් කරන්න'
+            : 'Please enter your phone number and password',
+        isError: true,
       );
+
       return;
     }
 
@@ -167,7 +200,8 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
     });
 
     try {
-      final result = await AuthService.loginWithPassword(
+      final result =
+          await AuthService.loginWithPassword(
         phoneNumber: phone,
         password: password,
       );
@@ -185,34 +219,27 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (context) => const MainNavScreen(),
+            builder: (context) =>
+                const MainNavScreen(),
           ),
         );
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              result['message']?.toString() ??
-                  (languageService.isSinhala
-                      ? 'පිවිසීම අසාර්ථකයි'
-                      : 'Login failed'),
-            ),
-            backgroundColor: Colors.red,
-          ),
+        _showMessage(
+          result['message']?.toString() ??
+              (languageService.isSinhala
+                  ? 'පිවිසීම අසාර්ථකයි'
+                  : 'Login failed'),
+          isError: true,
         );
       }
     } catch (error) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            languageService.isSinhala
-                ? 'පිවිසීමට නොහැක. කරුණාකර නැවත උත්සාහ කරන්න.'
-                : 'Unable to login. Please try again.',
-          ),
-          backgroundColor: Colors.red,
-        ),
+      _showMessage(
+        languageService.isSinhala
+            ? 'පිවිසීමට නොහැක. කරුණාකර නැවත උත්සාහ කරන්න.'
+            : 'Unable to login. Please try again.',
+        isError: true,
       );
     } finally {
       if (mounted) {
@@ -224,25 +251,22 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
   }
 
   // ==========================================================
+  // OTP LOGIN
   // SEND OTP
-  //
-  // BACKEND WILL BE CONNECTED AFTERWARDS
   // ==========================================================
 
   Future<void> _sendOtp() async {
-    final phone = phoneController.text.trim();
+    final phone =
+        phoneController.text.trim();
 
     if (phone.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            languageService.isSinhala
-                ? 'කරුණාකර ඔබගේ දුරකථන අංකය ඇතුළත් කරන්න'
-                : 'Please enter your phone number',
-          ),
-          backgroundColor: Colors.red,
-        ),
+      _showMessage(
+        languageService.isSinhala
+            ? 'කරුණාකර ඔබගේ දුරකථන අංකය ඇතුළත් කරන්න'
+            : 'Please enter your phone number',
+        isError: true,
       );
+
       return;
     }
 
@@ -250,92 +274,102 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
       isLoading = true;
     });
 
-    /*
-      BACKEND TODO
-
-      Later replace this temporary section with:
-
-      final result = await AuthService.sendLoginOtp(
+    try {
+      final result =
+          await AuthService.sendLoginOtp(
         phoneNumber: phone,
       );
 
-      if (result['success'] != true) {
-        ...
-      }
-    */
+      if (!mounted) return;
 
-    await Future.delayed(
-      const Duration(milliseconds: 700),
-    );
+      if (result['success'] == true) {
+        setState(() {
+          otpSent = true;
+          otpController.clear();
+        });
 
-    if (!mounted) return;
-
-    setState(() {
-      isLoading = false;
-      otpSent = true;
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
+        _showMessage(
           languageService.isSinhala
-              ? 'OTP එක සාර්ථකව යවන ලදී'
-              : 'OTP sent successfully',
-        ),
-        backgroundColor: const Color(0xff0B6B2D),
-      ),
-    );
+              ? 'OTP එක ඔබගේ දුරකථනයට සාර්ථකව යවන ලදී'
+              : 'OTP sent successfully to your phone',
+        );
+      } else {
+        _showMessage(
+          result['message']?.toString() ??
+              (languageService.isSinhala
+                  ? 'OTP යැවීමට නොහැකි විය'
+                  : 'Failed to send OTP'),
+          isError: true,
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+
+      _showMessage(
+        languageService.isSinhala
+            ? 'OTP යැවීමට නොහැකි විය. නැවත උත්සාහ කරන්න.'
+            : 'Unable to send OTP. Please try again.',
+        isError: true,
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
+    }
   }
 
   // ==========================================================
+  // OTP LOGIN
   // VERIFY OTP
-  //
-  // BACKEND WILL BE CONNECTED AFTERWARDS
   // ==========================================================
 
   Future<void> _handleOtpLogin() async {
-    final phone = phoneController.text.trim();
-    final otp = otpController.text.trim();
+    final phone =
+        phoneController.text.trim();
+
+    final otp =
+        otpController.text.trim();
+
+    // --------------------------------------------------------
+    // PHONE VALIDATION
+    // --------------------------------------------------------
 
     if (phone.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            languageService.isSinhala
-                ? 'කරුණාකර ඔබගේ දුරකථන අංකය ඇතුළත් කරන්න'
-                : 'Please enter your phone number',
-          ),
-          backgroundColor: Colors.red,
-        ),
+      _showMessage(
+        languageService.isSinhala
+            ? 'කරුණාකර ඔබගේ දුරකථන අංකය ඇතුළත් කරන්න'
+            : 'Please enter your phone number',
+        isError: true,
       );
+
       return;
     }
+
+    // --------------------------------------------------------
+    // OTP VALIDATION
+    // --------------------------------------------------------
 
     if (otp.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            languageService.isSinhala
-                ? 'කරුණාකර OTP එක ඇතුළත් කරන්න'
-                : 'Please enter the OTP',
-          ),
-          backgroundColor: Colors.red,
-        ),
+      _showMessage(
+        languageService.isSinhala
+            ? 'කරුණාකර OTP එක ඇතුළත් කරන්න'
+            : 'Please enter the OTP',
+        isError: true,
       );
+
       return;
     }
 
-    if (otp.length != 6) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            languageService.isSinhala
-                ? 'OTP එකේ ඉලක්කම් 6ක් තිබිය යුතුය'
-                : 'OTP must contain 6 digits',
-          ),
-          backgroundColor: Colors.red,
-        ),
+    if (!RegExp(r'^\d{6}$').hasMatch(otp)) {
+      _showMessage(
+        languageService.isSinhala
+            ? 'OTP එකේ ඉලක්කම් 6ක් තිබිය යුතුය'
+            : 'OTP must contain exactly 6 digits',
+        isError: true,
       );
+
       return;
     }
 
@@ -343,64 +377,101 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
       isLoading = true;
     });
 
-    /*
-      BACKEND TODO
-
-      Later replace this temporary section with:
-
-      final result = await AuthService.verifyLoginOtp(
+    try {
+      final result =
+          await AuthService.verifyLoginOtp(
         phoneNumber: phone,
         otp: otp,
       );
 
+      if (!mounted) return;
+
+      // ------------------------------------------------------
+      // LOGIN SUCCESS
+      // ------------------------------------------------------
+
       if (result['success'] == true) {
+        final token =
+            result['token'];
+
+        final farmer =
+            result['farmer'];
+
+        if (token == null ||
+            token.toString().trim().isEmpty ||
+            farmer == null) {
+          _showMessage(
+            languageService.isSinhala
+                ? 'Login session එක සකස් කළ නොහැකි විය. නැවත උත්සාහ කරන්න.'
+                : 'Login session could not be created. Please try again.',
+            isError: true,
+          );
+
+          return;
+        }
+
+        // ----------------------------------------------------
+        // SAVE SESSION
+        // ----------------------------------------------------
 
         await StorageService.saveSession(
-          token: result['token'],
-          farmer: result['farmer'],
+          token: token,
+          farmer: farmer,
         );
 
         if (!mounted) return;
 
+        // ----------------------------------------------------
+        // GO TO MAIN APP
+        // ----------------------------------------------------
+
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (context) => const MainNavScreen(),
+            builder: (context) =>
+                const MainNavScreen(),
           ),
         );
+      } else {
+        _showMessage(
+          result['message']?.toString() ??
+              (languageService.isSinhala
+                  ? 'OTP තහවුරු කිරීම අසාර්ථකයි'
+                  : 'OTP verification failed'),
+          isError: true,
+        );
       }
-    */
+    } catch (error) {
+      if (!mounted) return;
 
-    await Future.delayed(
-      const Duration(milliseconds: 700),
-    );
-
-    if (!mounted) return;
-
-    setState(() {
-      isLoading = false;
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          languageService.isSinhala
-              ? 'OTP තහවුරු කිරීම backend එකට සම්බන්ධ කරනු ඇත.'
-              : 'OTP verification will be connected to the backend.',
-        ),
-        backgroundColor: const Color(0xff0B6B2D),
-      ),
-    );
+      _showMessage(
+        languageService.isSinhala
+            ? 'OTP තහවුරු කිරීමට නොහැකි විය. නැවත උත්සාහ කරන්න.'
+            : 'Unable to verify OTP. Please try again.',
+        isError: true,
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
+    }
   }
 
   // ==========================================================
   // SWITCH PASSWORD / OTP
   // ==========================================================
 
-  void _switchLoginType(bool passwordLogin) {
+  void _switchLoginType(
+    bool passwordLogin,
+  ) {
     setState(() {
-      isPasswordLogin = passwordLogin;
+      isPasswordLogin =
+          passwordLogin;
+
       otpSent = false;
+
       otpController.clear();
     });
   }
@@ -413,8 +484,10 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => ForgotPasswordScreen(
-          initialPhone: phoneController.text.trim(),
+        builder: (context) =>
+            ForgotPasswordScreen(
+          initialPhone:
+              phoneController.text.trim(),
         ),
       ),
     );
@@ -429,6 +502,7 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
     phoneController.dispose();
     passwordController.dispose();
     otpController.dispose();
+
     super.dispose();
   }
 
@@ -438,14 +512,15 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
+    final size =
+        MediaQuery.of(context).size;
 
     return Scaffold(
       body: Stack(
         children: [
-          // ==========================================================
+          // ========================================================
           // BACKGROUND
-          // ==========================================================
+          // ========================================================
 
           SizedBox(
             height: size.height,
@@ -456,53 +531,71 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
             ),
           ),
 
-          // ==========================================================
+          // ========================================================
           // DARK OVERLAY
-          // ==========================================================
+          // ========================================================
 
           Container(
-            color: Colors.black.withOpacity(.35),
+            color:
+                Colors.black.withOpacity(.35),
           ),
 
-          // ==========================================================
+          // ========================================================
           // SAFE AREA
-          // ==========================================================
+          // ========================================================
 
           SafeArea(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
+            child:
+                SingleChildScrollView(
+              physics:
+                  const BouncingScrollPhysics(),
+
               child: Padding(
-                padding: const EdgeInsets.symmetric(
+                padding:
+                    const EdgeInsets.symmetric(
                   horizontal: 20,
                   vertical: 18,
                 ),
+
                 child: Column(
                   crossAxisAlignment:
                       CrossAxisAlignment.start,
+
                   children: [
-                    // ==========================================================
-                    // TOP BAR
-                    // ==========================================================
+                    // ====================================================
+                    // BACK BUTTON
+                    // ====================================================
 
                     Row(
                       children: [
                         InkWell(
                           borderRadius:
-                              BorderRadius.circular(50),
+                              BorderRadius.circular(
+                            50,
+                          ),
                           onTap: () {
-                            Navigator.pop(context);
+                            Navigator.pop(
+                              context,
+                            );
                           },
                           child: Container(
                             padding:
-                                const EdgeInsets.all(8),
+                                const EdgeInsets.all(
+                              8,
+                            ),
                             decoration:
                                 const BoxDecoration(
-                              color: Colors.white24,
-                              shape: BoxShape.circle,
+                              color:
+                                  Colors.white24,
+                              shape:
+                                  BoxShape.circle,
                             ),
-                            child: const Icon(
-                              Icons.arrow_back_ios_new,
-                              color: Colors.white,
+                            child:
+                                const Icon(
+                              Icons
+                                  .arrow_back_ios_new,
+                              color:
+                                  Colors.white,
                               size: 20,
                             ),
                           ),
@@ -510,125 +603,185 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                       ],
                     ),
 
-                    // ==========================================================
+                    // ====================================================
                     // WELCOME
-                    // ==========================================================
+                    // ====================================================
 
-                    const SizedBox(height: 45),
+                    const SizedBox(
+                      height: 45,
+                    ),
 
                     Text(
                       welcomeTitle,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style:
+                          const TextStyle(
+                        color:
+                            Colors.white,
                         fontSize: 34,
-                        fontWeight: FontWeight.bold,
+                        fontWeight:
+                            FontWeight.bold,
                       ),
                     ),
 
-                    const SizedBox(height: 8),
+                    const SizedBox(
+                      height: 8,
+                    ),
 
                     Text(
                       welcomeSubtitle,
-                      style: const TextStyle(
-                        color: Colors.white70,
+                      style:
+                          const TextStyle(
+                        color:
+                            Colors.white70,
                         fontSize: 16,
                       ),
                     ),
 
-                    const SizedBox(height: 32),
+                    const SizedBox(
+                      height: 32,
+                    ),
 
-                    // ==========================================================
+                    // ====================================================
                     // PASSWORD / OTP TOGGLE
-                    // ==========================================================
+                    // ====================================================
 
                     Container(
                       height: 60,
-                      width: double.infinity,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
+                      width:
+                          double.infinity,
+
+                      decoration:
+                          BoxDecoration(
+                        color:
+                            Colors.white,
                         borderRadius:
-                            BorderRadius.circular(16),
+                            BorderRadius.circular(
+                          16,
+                        ),
                       ),
+
                       child: Row(
                         children: [
-                          // ======================================================
-                          // PASSWORD
-                          // ======================================================
+                          // ==================================================
+                          // PASSWORD TAB
+                          // ==================================================
 
                           Expanded(
-                            child: GestureDetector(
+                            child:
+                                GestureDetector(
                               onTap: () {
-                                _switchLoginType(true);
+                                _switchLoginType(
+                                  true,
+                                );
                               },
-                              child: AnimatedContainer(
+
+                              child:
+                                  AnimatedContainer(
                                 duration:
                                     const Duration(
-                                  milliseconds: 180,
+                                  milliseconds:
+                                      180,
                                 ),
-                                decoration: BoxDecoration(
-                                  color: isPasswordLogin
-                                      ? const Color(
-                                          0xff0B6B2D,
-                                        )
-                                      : Colors.transparent,
+
+                                decoration:
+                                    BoxDecoration(
+                                  color:
+                                      isPasswordLogin
+                                          ? const Color(
+                                              0xff0B6B2D,
+                                            )
+                                          : Colors
+                                              .transparent,
+
                                   borderRadius:
-                                      BorderRadius.circular(
+                                      BorderRadius
+                                          .circular(
                                     16,
                                   ),
                                 ),
+
                                 alignment:
-                                    Alignment.center,
+                                    Alignment
+                                        .center,
+
                                 child: Text(
                                   passwordTab,
-                                  style: TextStyle(
-                                    color: isPasswordLogin
-                                        ? Colors.white
-                                        : Colors.black87,
-                                    fontSize: 15,
+                                  style:
+                                      TextStyle(
+                                    color:
+                                        isPasswordLogin
+                                            ? Colors
+                                                .white
+                                            : Colors
+                                                .black87,
+                                    fontSize:
+                                        15,
                                     fontWeight:
-                                        FontWeight.bold,
+                                        FontWeight
+                                            .bold,
                                   ),
                                 ),
                               ),
                             ),
                           ),
 
-                          // ======================================================
-                          // OTP LOGIN
-                          // ======================================================
+                          // ==================================================
+                          // OTP TAB
+                          // ==================================================
 
                           Expanded(
-                            child: GestureDetector(
+                            child:
+                                GestureDetector(
                               onTap: () {
-                                _switchLoginType(false);
+                                _switchLoginType(
+                                  false,
+                                );
                               },
-                              child: AnimatedContainer(
+
+                              child:
+                                  AnimatedContainer(
                                 duration:
                                     const Duration(
-                                  milliseconds: 180,
+                                  milliseconds:
+                                      180,
                                 ),
-                                decoration: BoxDecoration(
-                                  color: !isPasswordLogin
-                                      ? const Color(
-                                          0xff0B6B2D,
-                                        )
-                                      : Colors.transparent,
+
+                                decoration:
+                                    BoxDecoration(
+                                  color:
+                                      !isPasswordLogin
+                                          ? const Color(
+                                              0xff0B6B2D,
+                                            )
+                                          : Colors
+                                              .transparent,
+
                                   borderRadius:
-                                      BorderRadius.circular(
+                                      BorderRadius
+                                          .circular(
                                     16,
                                   ),
                                 ),
+
                                 alignment:
-                                    Alignment.center,
+                                    Alignment
+                                        .center,
+
                                 child: Text(
                                   otpTab,
-                                  style: TextStyle(
-                                    color: !isPasswordLogin
-                                        ? Colors.white
-                                        : Colors.black87,
-                                    fontSize: 15,
+                                  style:
+                                      TextStyle(
+                                    color:
+                                        !isPasswordLogin
+                                            ? Colors
+                                                .white
+                                            : Colors
+                                                .black87,
+                                    fontSize:
+                                        15,
                                     fontWeight:
-                                        FontWeight.bold,
+                                        FontWeight
+                                            .bold,
                                   ),
                                 ),
                               ),
@@ -638,70 +791,114 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                       ),
                     ),
 
-                    const SizedBox(height: 28),
+                    const SizedBox(
+                      height: 28,
+                    ),
 
-                    // ==========================================================
+                    // ====================================================
                     // LOGIN CARD
-                    // ==========================================================
+                    // ====================================================
 
                     ClipRRect(
                       borderRadius:
-                          BorderRadius.circular(26),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(
+                          BorderRadius.circular(
+                        26,
+                      ),
+
+                      child:
+                          BackdropFilter(
+                        filter:
+                            ImageFilter.blur(
                           sigmaX: 18,
                           sigmaY: 18,
                         ),
-                        child: Container(
+
+                        child:
+                            Container(
                           padding:
-                              const EdgeInsets.fromLTRB(
+                              const EdgeInsets
+                                  .fromLTRB(
                             24,
                             22,
                             24,
                             22,
                           ),
-                          decoration: BoxDecoration(
-                            color: Colors.white
-                                .withOpacity(.82),
+
+                          decoration:
+                              BoxDecoration(
+                            color: Colors
+                                .white
+                                .withOpacity(
+                              .82,
+                            ),
+
                             borderRadius:
-                                BorderRadius.circular(26),
-                            border: Border.all(
-                              color: Colors.white54,
+                                BorderRadius
+                                    .circular(
+                              26,
+                            ),
+
+                            border:
+                                Border.all(
+                              color:
+                                  Colors.white54,
                             ),
                           ),
-                          child: Column(
+
+                          child:
+                              Column(
                             children: [
-                              // ==================================================
-                              // PHONE
-                              // ==================================================
+                              // ==========================================
+                              // PHONE NUMBER
+                              // ==========================================
 
                               TextFormField(
                                 controller:
                                     phoneController,
+
                                 keyboardType:
-                                    TextInputType.phone,
+                                    TextInputType
+                                        .phone,
+
                                 decoration:
                                     InputDecoration(
-                                  filled: true,
-                                  fillColor: Colors.white,
-                                  hintText: phoneHint,
+                                  filled:
+                                      true,
+
+                                  fillColor:
+                                      Colors
+                                          .white,
+
+                                  hintText:
+                                      phoneHint,
+
                                   hintStyle:
                                       const TextStyle(
-                                    color: Colors.grey,
-                                    fontSize: 14,
+                                    color:
+                                        Colors
+                                            .grey,
+                                    fontSize:
+                                        14,
                                   ),
+
                                   prefixIcon:
                                       const Icon(
-                                    Icons.person_outline,
+                                    Icons
+                                        .person_outline,
                                     color:
-                                        Colors.black54,
+                                        Colors
+                                            .black54,
                                   ),
+
                                   suffixIcon:
                                       const Icon(
-                                    Icons.call,
+                                    Icons
+                                        .call,
                                     color:
-                                        Colors.black54,
+                                        Colors
+                                            .black54,
                                   ),
+
                                   border:
                                       OutlineInputBorder(
                                     borderRadius:
@@ -709,60 +906,102 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                             .circular(
                                       15,
                                     ),
+
                                     borderSide:
-                                        BorderSide.none,
+                                        BorderSide
+                                            .none,
                                   ),
                                 ),
+
+                                onChanged:
+                                    (_) {
+                                  // If user changes
+                                  // phone number after
+                                  // OTP was sent,
+                                  // force a new OTP.
+                                  if (otpSent) {
+                                    setState(() {
+                                      otpSent =
+                                          false;
+                                      otpController
+                                          .clear();
+                                    });
+                                  }
+                                },
                               ),
 
-                              const SizedBox(height: 18),
+                              const SizedBox(
+                                height: 18,
+                              ),
 
-                              // ==================================================
+                              // =================================================
                               // PASSWORD LOGIN
-                              // ==================================================
+                              // =================================================
 
                               if (isPasswordLogin) ...[
                                 TextFormField(
                                   controller:
                                       passwordController,
+
                                   obscureText:
                                       obscurePassword,
+
                                   decoration:
                                       InputDecoration(
-                                    filled: true,
+                                    filled:
+                                        true,
+
                                     fillColor:
-                                        Colors.white,
+                                        Colors
+                                            .white,
+
                                     hintText:
                                         passwordHint,
+
                                     hintStyle:
                                         const TextStyle(
-                                      color: Colors.grey,
-                                      fontSize: 14,
+                                      color:
+                                          Colors
+                                              .grey,
+                                      fontSize:
+                                          14,
                                     ),
+
                                     prefixIcon:
                                         const Icon(
-                                      Icons.lock_outline,
+                                      Icons
+                                          .lock_outline,
                                       color:
-                                          Colors.black54,
+                                          Colors
+                                              .black54,
                                     ),
+
                                     suffixIcon:
                                         IconButton(
-                                      icon: Icon(
+                                      icon:
+                                          Icon(
                                         obscurePassword
                                             ? Icons
                                                 .visibility_off_outlined
                                             : Icons
                                                 .visibility_outlined,
+
                                         color:
-                                            Colors.black54,
+                                            Colors
+                                                .black54,
                                       ),
-                                      onPressed: () {
-                                        setState(() {
-                                          obscurePassword =
-                                              !obscurePassword;
-                                        });
+
+                                      onPressed:
+                                          () {
+                                        setState(
+                                          () {
+                                            obscurePassword =
+                                                !obscurePassword;
+                                          },
+                                        );
                                       },
                                     ),
+
                                     border:
                                         OutlineInputBorder(
                                       borderRadius:
@@ -770,36 +1009,47 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                               .circular(
                                         15,
                                       ),
+
                                       borderSide:
-                                          BorderSide.none,
+                                          BorderSide
+                                              .none,
                                     ),
                                   ),
                                 ),
 
-                                const SizedBox(height: 14),
+                                const SizedBox(
+                                  height: 14,
+                                ),
 
-                                // ==================================================
+                                // ===============================================
                                 // REMEMBER / FORGOT
-                                // ==================================================
+                                // ===============================================
 
                                 Row(
                                   children: [
-                                    Transform.scale(
+                                    Transform
+                                        .scale(
                                       scale: .9,
-                                      child: Checkbox(
+
+                                      child:
+                                          Checkbox(
                                         value:
                                             rememberMe,
+
                                         activeColor:
                                             const Color(
                                           0xff0B6B2D,
                                         ),
+
                                         onChanged:
                                             (value) {
-                                          setState(() {
-                                            rememberMe =
-                                                value ??
-                                                    false;
-                                          });
+                                          setState(
+                                            () {
+                                              rememberMe =
+                                                  value ??
+                                                      false;
+                                            },
+                                          );
                                         },
                                       ),
                                     ),
@@ -808,30 +1058,32 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                       rememberText,
                                       style:
                                           const TextStyle(
-                                        fontSize: 13,
+                                        fontSize:
+                                            13,
                                         fontWeight:
-                                            FontWeight.w500,
+                                            FontWeight
+                                                .w500,
                                       ),
                                     ),
 
                                     const Spacer(),
 
-                                    // ==================================================
-                                    // FORGOT PASSWORD
-                                    // ==================================================
-
                                     TextButton(
                                       onPressed:
                                           _openForgotPassword,
-                                      child: Text(
+
+                                      child:
+                                          Text(
                                         forgotPasswordText,
+
                                         style:
                                             const TextStyle(
                                           color:
                                               Color(
                                             0xff0B6B2D,
                                           ),
-                                          fontSize: 13,
+                                          fontSize:
+                                              13,
                                           fontWeight:
                                               FontWeight
                                                   .bold,
@@ -841,22 +1093,27 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                   ],
                                 ),
 
-                                const SizedBox(height: 12),
+                                const SizedBox(
+                                  height: 12,
+                                ),
 
-                                // ==================================================
+                                // ===============================================
                                 // LOGIN BUTTON
-                                // ==================================================
+                                // ===============================================
 
                                 SizedBox(
                                   width:
                                       double.infinity,
-                                  height: 55,
+                                  height:
+                                      55,
+
                                   child:
                                       ElevatedButton(
                                     onPressed:
                                         isLoading
                                             ? null
                                             : _handleLogin,
+
                                     style:
                                         ElevatedButton
                                             .styleFrom(
@@ -864,11 +1121,17 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                           const Color(
                                         0xff0B6B2D,
                                       ),
+
                                       disabledBackgroundColor:
                                           const Color(
                                         0xff0B6B2D,
-                                      ).withOpacity(.6),
-                                      elevation: 0,
+                                      ).withOpacity(
+                                        .6,
+                                      ),
+
+                                      elevation:
+                                          0,
+
                                       shape:
                                           RoundedRectangleBorder(
                                         borderRadius:
@@ -878,58 +1141,69 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                         ),
                                       ),
                                     ),
-                                    child: isLoading
-                                        ? const SizedBox(
-                                            height: 22,
-                                            width: 22,
-                                            child:
-                                                CircularProgressIndicator(
-                                              color:
-                                                  Colors.white,
-                                              strokeWidth:
-                                                  2.5,
-                                            ),
-                                          )
-                                        : Text(
-                                            loginText,
-                                            style:
-                                                const TextStyle(
-                                              fontSize:
-                                                  18,
-                                              fontWeight:
-                                                  FontWeight
-                                                      .bold,
-                                              color: Colors
-                                                  .white,
-                                            ),
-                                          ),
+
+                                    child:
+                                        isLoading
+                                            ? const SizedBox(
+                                                height:
+                                                    22,
+                                                width:
+                                                    22,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                  color:
+                                                      Colors.white,
+                                                  strokeWidth:
+                                                      2.5,
+                                                ),
+                                              )
+                                            : Text(
+                                                loginText,
+                                                style:
+                                                    const TextStyle(
+                                                  fontSize:
+                                                      18,
+                                                  fontWeight:
+                                                      FontWeight
+                                                          .bold,
+                                                  color:
+                                                      Colors.white,
+                                                ),
+                                              ),
                                   ),
                                 ),
                               ]
 
-                              // ==================================================
+                              // =================================================
                               // OTP LOGIN
-                              // ==================================================
+                              // =================================================
 
                               else ...[
-                                // ==================================================
+                                // ===============================================
                                 // OTP NOT SENT
-                                // ==================================================
+                                // ===============================================
 
                                 if (!otpSent) ...[
-                                  const SizedBox(height: 2),
+                                  const SizedBox(
+                                    height: 2,
+                                  ),
 
                                   Align(
                                     alignment:
                                         Alignment
                                             .centerLeft,
-                                    child: Text(
+
+                                    child:
+                                        Text(
                                       otpDescription,
+
                                       style:
                                           const TextStyle(
                                         color:
-                                            Colors.black54,
-                                        fontSize: 13,
+                                            Colors
+                                                .black54,
+                                        fontSize:
+                                            13,
                                       ),
                                     ),
                                   ),
@@ -941,13 +1215,16 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                   SizedBox(
                                     width:
                                         double.infinity,
-                                    height: 55,
+                                    height:
+                                        55,
+
                                     child:
                                         ElevatedButton(
                                       onPressed:
                                           isLoading
                                               ? null
                                               : _sendOtp,
+
                                       style:
                                           ElevatedButton
                                               .styleFrom(
@@ -955,11 +1232,17 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                             const Color(
                                           0xff0B6B2D,
                                         ),
+
                                         disabledBackgroundColor:
                                             const Color(
                                           0xff0B6B2D,
-                                        ).withOpacity(.6),
-                                        elevation: 0,
+                                        ).withOpacity(
+                                          .6,
+                                        ),
+
+                                        elevation:
+                                            0,
+
                                         shape:
                                             RoundedRectangleBorder(
                                           borderRadius:
@@ -969,79 +1252,105 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                           ),
                                         ),
                                       ),
-                                      child: isLoading
-                                          ? const SizedBox(
-                                              height: 22,
-                                              width: 22,
-                                              child:
-                                                  CircularProgressIndicator(
-                                                color:
-                                                    Colors.white,
-                                                strokeWidth:
-                                                    2.5,
-                                              ),
-                                            )
-                                          : Text(
-                                              sendOtpText,
-                                              style:
-                                                  const TextStyle(
-                                                fontSize:
-                                                    18,
-                                                fontWeight:
-                                                    FontWeight
-                                                        .bold,
-                                                color: Colors
-                                                    .white,
-                                              ),
-                                            ),
+
+                                      child:
+                                          isLoading
+                                              ? const SizedBox(
+                                                  height:
+                                                      22,
+                                                  width:
+                                                      22,
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                    color:
+                                                        Colors.white,
+                                                    strokeWidth:
+                                                        2.5,
+                                                  ),
+                                                )
+                                              : Text(
+                                                  sendOtpText,
+                                                  style:
+                                                      const TextStyle(
+                                                    fontSize:
+                                                        18,
+                                                    fontWeight:
+                                                        FontWeight
+                                                            .bold,
+                                                    color:
+                                                        Colors.white,
+                                                  ),
+                                                ),
                                     ),
                                   ),
                                 ]
 
-                                // ==================================================
+                                // ===============================================
                                 // OTP SENT
-                                // ==================================================
+                                // ===============================================
 
                                 else ...[
                                   TextFormField(
                                     controller:
                                         otpController,
+
                                     keyboardType:
                                         TextInputType
                                             .number,
-                                    maxLength: 6,
+
+                                    maxLength:
+                                        6,
+
                                     textAlign:
-                                        TextAlign.center,
+                                        TextAlign
+                                            .center,
+
                                     style:
                                         const TextStyle(
-                                      fontSize: 20,
+                                      fontSize:
+                                          20,
                                       fontWeight:
-                                          FontWeight.bold,
-                                      letterSpacing: 7,
+                                          FontWeight
+                                              .bold,
+                                      letterSpacing:
+                                          7,
                                     ),
+
                                     decoration:
                                         InputDecoration(
-                                      counterText: '',
-                                      filled: true,
+                                      counterText:
+                                          '',
+
+                                      filled:
+                                          true,
+
                                       fillColor:
-                                          Colors.white,
+                                          Colors
+                                              .white,
+
                                       hintText:
                                           otpHint,
+
                                       hintStyle:
                                           const TextStyle(
                                         color:
-                                            Colors.grey,
-                                        fontSize: 14,
+                                            Colors
+                                                .grey,
+                                        fontSize:
+                                            14,
                                         letterSpacing:
                                             0,
                                       ),
+
                                       prefixIcon:
                                           const Icon(
                                         Icons
                                             .lock_outline,
                                         color:
-                                            Colors.black54,
+                                            Colors
+                                                .black54,
                                       ),
+
                                       border:
                                           OutlineInputBorder(
                                         borderRadius:
@@ -1049,8 +1358,10 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                                 .circular(
                                           15,
                                         ),
+
                                         borderSide:
-                                            BorderSide.none,
+                                            BorderSide
+                                                .none,
                                       ),
                                     ),
                                   ),
@@ -1059,19 +1370,22 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                     height: 8,
                                   ),
 
-                                  // ==================================================
+                                  // =============================================
                                   // RESEND OTP
-                                  // ==================================================
+                                  // =============================================
 
                                   Align(
                                     alignment:
                                         Alignment
                                             .centerRight,
-                                    child: TextButton(
+
+                                    child:
+                                        TextButton(
                                       onPressed:
                                           isLoading
                                               ? null
                                               : _sendOtp,
+
                                       style:
                                           TextButton
                                               .styleFrom(
@@ -1079,15 +1393,19 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                             EdgeInsets
                                                 .zero,
                                       ),
-                                      child: Text(
+
+                                      child:
+                                          Text(
                                         resendOtpText,
+
                                         style:
                                             const TextStyle(
                                           color:
                                               Color(
                                             0xff0B6B2D,
                                           ),
-                                          fontSize: 13,
+                                          fontSize:
+                                              13,
                                           fontWeight:
                                               FontWeight
                                                   .bold,
@@ -1100,20 +1418,23 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                     height: 8,
                                   ),
 
-                                  // ==================================================
+                                  // =============================================
                                   // VERIFY & LOGIN
-                                  // ==================================================
+                                  // =============================================
 
                                   SizedBox(
                                     width:
                                         double.infinity,
-                                    height: 55,
+                                    height:
+                                        55,
+
                                     child:
                                         ElevatedButton(
                                       onPressed:
                                           isLoading
                                               ? null
                                               : _handleOtpLogin,
+
                                       style:
                                           ElevatedButton
                                               .styleFrom(
@@ -1121,11 +1442,17 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                             const Color(
                                           0xff0B6B2D,
                                         ),
+
                                         disabledBackgroundColor:
                                             const Color(
                                           0xff0B6B2D,
-                                        ).withOpacity(.6),
-                                        elevation: 0,
+                                        ).withOpacity(
+                                          .6,
+                                        ),
+
+                                        elevation:
+                                            0,
+
                                         shape:
                                             RoundedRectangleBorder(
                                           borderRadius:
@@ -1135,31 +1462,35 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                           ),
                                         ),
                                       ),
-                                      child: isLoading
-                                          ? const SizedBox(
-                                              height: 22,
-                                              width: 22,
-                                              child:
-                                                  CircularProgressIndicator(
-                                                color:
-                                                    Colors.white,
-                                                strokeWidth:
-                                                    2.5,
-                                              ),
-                                            )
-                                          : Text(
-                                              verifyLoginText,
-                                              style:
-                                                  const TextStyle(
-                                                fontSize:
-                                                    18,
-                                                fontWeight:
-                                                    FontWeight
-                                                        .bold,
-                                                color: Colors
-                                                    .white,
-                                              ),
-                                            ),
+
+                                      child:
+                                          isLoading
+                                              ? const SizedBox(
+                                                  height:
+                                                      22,
+                                                  width:
+                                                      22,
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                    color:
+                                                        Colors.white,
+                                                    strokeWidth:
+                                                        2.5,
+                                                  ),
+                                                )
+                                              : Text(
+                                                  verifyLoginText,
+                                                  style:
+                                                      const TextStyle(
+                                                    fontSize:
+                                                        18,
+                                                    fontWeight:
+                                                        FontWeight
+                                                            .bold,
+                                                    color:
+                                                        Colors.white,
+                                                  ),
+                                                ),
                                     ),
                                   ),
                                 ],
@@ -1174,23 +1505,35 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                     // REGISTER
                     // ==========================================================
 
-                    const SizedBox(height: 20),
+                    const SizedBox(
+                      height: 20,
+                    ),
 
                     Center(
-                      child: RichText(
-                        textAlign: TextAlign.center,
-                        text: TextSpan(
-                          style: const TextStyle(
+                      child:
+                          RichText(
+                        textAlign:
+                            TextAlign.center,
+
+                        text:
+                            TextSpan(
+                          style:
+                              const TextStyle(
                             fontSize: 15,
                           ),
+
                           children: [
                             TextSpan(
                               text:
                                   '$noAccountText ',
-                              style: const TextStyle(
-                                color: Colors.white,
+
+                              style:
+                                  const TextStyle(
+                                color:
+                                    Colors.white,
                                 fontWeight:
-                                    FontWeight.w500,
+                                    FontWeight
+                                        .w500,
                               ),
                             ),
 
@@ -1198,9 +1541,13 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                               alignment:
                                   PlaceholderAlignment
                                       .middle,
-                              child: InkWell(
-                                onTap: () {
-                                  Navigator.push(
+
+                              child:
+                                  InkWell(
+                                onTap:
+                                    () {
+                                  Navigator
+                                      .push(
                                     context,
                                     MaterialPageRoute(
                                       builder:
@@ -1209,21 +1556,30 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                                     ),
                                   );
                                 },
-                                child: Padding(
+
+                                child:
+                                    Padding(
                                   padding:
                                       const EdgeInsets
                                           .only(
                                     left: 2,
                                   ),
-                                  child: Text(
+
+                                  child:
+                                      Text(
                                     registerText,
+
                                     style:
                                         const TextStyle(
                                       color:
-                                          Color(0xFF4CAF50),
-                                      fontSize: 15,
+                                          Color(
+                                        0xFF4CAF50,
+                                      ),
+                                      fontSize:
+                                          15,
                                       fontWeight:
-                                          FontWeight.bold,
+                                          FontWeight
+                                              .bold,
                                     ),
                                   ),
                                 ),
@@ -1234,7 +1590,9 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                       ),
                     ),
 
-                    const SizedBox(height: 22),
+                    const SizedBox(
+                      height: 22,
+                    ),
                   ],
                 ),
               ),

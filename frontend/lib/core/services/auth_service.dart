@@ -10,7 +10,8 @@ class AuthService {
   // LOGIN WITH PASSWORD
   // ==========================================================
 
-  static Future<Map<String, dynamic>> loginWithPassword({
+  static Future<Map<String, dynamic>>
+      loginWithPassword({
     required String phoneNumber,
     required String password,
   }) async {
@@ -24,15 +25,20 @@ class AuthService {
           'Content-Type': 'application/json',
         },
         body: jsonEncode({
-          'phone_number': phoneNumber.trim(),
-          'password': password,
+          'phone_number':
+              phoneNumber.trim(),
+          'password':
+              password,
         }),
       );
 
-      final data = jsonDecode(response.body);
+      final data =
+          jsonDecode(response.body);
 
-      if (response.statusCode == 200 &&
-          data['success'] == true) {
+      if (
+        response.statusCode == 200 &&
+        data['success'] == true
+      ) {
         return {
           'success': true,
           'token': data['token'],
@@ -43,7 +49,133 @@ class AuthService {
       return {
         'success': false,
         'message':
-            data['message'] ?? 'Login failed',
+            data['message'] ??
+                'Login failed',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message':
+            'Could not connect to server. Check your connection.',
+      };
+    }
+  }
+
+  // ==========================================================
+  // LOGIN WITH OTP
+  // SEND OTP
+  // ==========================================================
+
+  static Future<Map<String, dynamic>>
+      sendLoginOtp({
+    required String phoneNumber,
+  }) async {
+    final url =
+        Uri.parse(
+      '$baseUrl/login/otp/send',
+    );
+
+    try {
+      final response =
+          await http.post(
+        url,
+        headers: {
+          'Content-Type':
+              'application/json',
+        },
+        body: jsonEncode({
+          'phone_number':
+              phoneNumber.trim(),
+        }),
+      );
+
+      final data =
+          jsonDecode(response.body);
+
+      if (
+        response.statusCode == 200 &&
+        data['success'] == true
+      ) {
+        return {
+          'success': true,
+          'message':
+              data['message'] ??
+                  'OTP sent successfully',
+          'expires_in':
+              data['expires_in'],
+        };
+      }
+
+      return {
+        'success': false,
+        'message':
+            data['message'] ??
+                'Failed to send OTP',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message':
+            'Could not connect to server. Check your connection.',
+      };
+    }
+  }
+
+  // ==========================================================
+  // LOGIN WITH OTP
+  // VERIFY OTP
+  // ==========================================================
+
+  static Future<Map<String, dynamic>>
+      verifyLoginOtp({
+    required String phoneNumber,
+    required String otp,
+  }) async {
+    final url =
+        Uri.parse(
+      '$baseUrl/login/otp/verify',
+    );
+
+    try {
+      final response =
+          await http.post(
+        url,
+        headers: {
+          'Content-Type':
+              'application/json',
+        },
+        body: jsonEncode({
+          'phone_number':
+              phoneNumber.trim(),
+          'otp':
+              otp.trim(),
+        }),
+      );
+
+      final data =
+          jsonDecode(response.body);
+
+      if (
+        response.statusCode == 200 &&
+        data['success'] == true
+      ) {
+        return {
+          'success': true,
+          'message':
+              data['message'] ??
+                  'OTP login successful',
+          'token':
+              data['token'],
+          'farmer':
+              data['farmer'],
+        };
+      }
+
+      return {
+        'success': false,
+        'message':
+            data['message'] ??
+                'Invalid OTP',
       };
     } catch (e) {
       return {
@@ -58,7 +190,8 @@ class AuthService {
   // REGISTER
   // ==========================================================
 
-  static Future<Map<String, dynamic>> register({
+  static Future<Map<String, dynamic>>
+      register({
     required String fullName,
     required String nicNumber,
     required String phoneNumber,
@@ -66,30 +199,43 @@ class AuthService {
     String? district,
   }) async {
     final url =
-        Uri.parse('$baseUrl/register');
+        Uri.parse(
+      '$baseUrl/register',
+    );
 
     try {
-      final response = await http.post(
+      final response =
+          await http.post(
         url,
         headers: {
-          'Content-Type': 'application/json',
+          'Content-Type':
+              'application/json',
         },
         body: jsonEncode({
-          'full_name': fullName,
-          'nic_number': nicNumber,
-          'phone_number': phoneNumber,
-          'password': password,
-          'district': district,
+          'full_name':
+              fullName,
+          'nic_number':
+              nicNumber,
+          'phone_number':
+              phoneNumber,
+          'password':
+              password,
+          'district':
+              district,
         }),
       );
 
-      final data = jsonDecode(response.body);
+      final data =
+          jsonDecode(response.body);
 
-      if (response.statusCode == 201 &&
-          data['success'] == true) {
+      if (
+        response.statusCode == 201 &&
+        data['success'] == true
+      ) {
         return {
           'success': true,
-          'farmer': data['farmer'],
+          'farmer':
+              data['farmer'],
         };
       }
 
@@ -123,7 +269,8 @@ class AuthService {
     );
 
     try {
-      final response = await http.post(
+      final response =
+          await http.post(
         url,
         headers: {
           'Content-Type':
@@ -138,8 +285,10 @@ class AuthService {
       final data =
           jsonDecode(response.body);
 
-      if (response.statusCode == 200 &&
-          data['success'] == true) {
+      if (
+        response.statusCode == 200 &&
+        data['success'] == true
+      ) {
         return {
           'success': true,
           'message':
@@ -181,7 +330,8 @@ class AuthService {
     );
 
     try {
-      final response = await http.post(
+      final response =
+          await http.post(
         url,
         headers: {
           'Content-Type':
@@ -198,23 +348,20 @@ class AuthService {
       final data =
           jsonDecode(response.body);
 
-      // ======================================================
-      // SUCCESS
-      // ======================================================
-
-      if (response.statusCode == 200 &&
-          data['success'] == true) {
-        // Backend sends:
-        //
-        // reset_token
-        //
-        // We MUST read the same key here.
-
+      if (
+        response.statusCode == 200 &&
+        data['success'] == true
+      ) {
         final dynamic token =
             data['reset_token'];
 
-        if (token == null ||
-            token.toString().trim().isEmpty) {
+        if (
+          token == null ||
+          token
+              .toString()
+              .trim()
+              .isEmpty
+        ) {
           return {
             'success': false,
             'message':
@@ -224,16 +371,9 @@ class AuthService {
 
         return {
           'success': true,
-
           'message':
               data['message'] ??
                   'OTP verified successfully',
-
-          // ==================================================
-          // IMPORTANT
-          // Keep snake_case everywhere.
-          // ==================================================
-
           'reset_token':
               token.toString(),
         };
@@ -271,26 +411,18 @@ class AuthService {
     );
 
     try {
-      final response = await http.post(
+      final response =
+          await http.post(
         url,
         headers: {
           'Content-Type':
               'application/json',
         },
         body: jsonEncode({
-
-          // ==================================================
-          // IMPORTANT
-          //
-          // Backend expects snake_case.
-          // ==================================================
-
           'reset_token':
               resetToken.trim(),
-
           'new_password':
               newPassword,
-
           'confirm_password':
               confirmPassword,
         }),
@@ -299,8 +431,10 @@ class AuthService {
       final data =
           jsonDecode(response.body);
 
-      if (response.statusCode == 200 &&
-          data['success'] == true) {
+      if (
+        response.statusCode == 200 &&
+        data['success'] == true
+      ) {
         return {
           'success': true,
           'message':

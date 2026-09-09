@@ -27,8 +27,11 @@ async function sendTextLkSms({
       };
     }
 
+    // ------------------------------------------------------
     // Convert Sri Lankan phone number
     // 0786674274 -> 94786674274
+    // ------------------------------------------------------
+
     let recipient = String(phoneNumber).trim();
 
     if (recipient.startsWith('0')) {
@@ -217,6 +220,18 @@ const loginWithPassword = async (req, res) => {
     // CREATE JWT
     // ------------------------------------------------------
 
+    if (!process.env.JWT_SECRET) {
+      console.error(
+        'JWT_SECRET is missing in .env'
+      );
+
+      return res.status(500).json({
+        success: false,
+        message:
+          'Server authentication configuration error.',
+      });
+    }
+
     const token = jwt.sign(
       {
         farmer_id: farmer.id,
@@ -248,6 +263,540 @@ const loginWithPassword = async (req, res) => {
   } catch (error) {
     console.error(
       'loginWithPassword error:',
+      error
+    );
+
+    return res.status(500).json({
+      success: false,
+      message:
+        'Server error. Please try again later.',
+    });
+  }
+};
+
+// ==========================================================
+// LOGIN WITH OTP — SEND OTP
+// ==========================================================
+
+const sendLoginOtp = async (req, res) => {
+  try {
+    const {
+      phone_number,
+    } = req.body;
+
+    // ------------------------------------------------------
+    // VALIDATION
+    // ------------------------------------------------------
+
+    if (!phone_number) {
+      return res.status(400).json({
+        success: false,
+        message:
+          'Phone number is required.',
+      });
+    }
+
+    const phone = phone_number.trim();
+
+    // ------------------------------------------------------
+    // FIND ACTIVE FARMER
+    // ------------------------------------------------------
+
+    const [farmers] = await pool.query(
+      `
+      SELECT
+        id,
+        farmer_id,
+        full_name,
+        phone_number,
+        status
+
+      FROM farmers
+
+      WHERE phone_number = ?
+      AND status = 'active'
+
+      LIMIT 1
+      `,
+      [phone]
+    );
+
+    if (farmers.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message:
+          'No active farmer account found with this phone number.',
+      });
+    }
+
+    const farmer = farmers[0];
+
+    // ------------------------------------------------------
+    // DELETE PREVIOUS LOGIN OTPs
+    // ------------------------------------------------------
+
+    await pool.query(
+      `
+      DELETE FROM login_otps
+
+      WHERE farmer_id = ?
+      `,
+      [farmer.id]
+    );
+
+    // ------------------------------------------------------
+    // GENERATE 6 DIGIT OTP
+    // ------------------------------------------------------
+
+    const otp =
+      crypto.randomInt(
+        100000,
+        1000000
+      ).toString();
+
+    // ------------------------------------------------------
+    // HASH OTP
+    // ------------------------------------------------------
+
+    const otpHash =
+      await bcrypt.hash(
+        otp,
+        10
+      );
+
+    // ------------------------------------------------------
+    // OTP EXPIRY
+    // 5 MINUTES
+    // ------------------------------------------------------
+
+    const expiresAt =
+      new Date(
+        Date.now() +
+          5 * 60 * 1000
+      );
+
+    // ------------------------------------------------------
+    // SAVE OTP
+    // ------------------------------------------------------
+
+    await pool.query(
+      `
+      INSERT INTO login_otps (
+        farmer_id,
+        phone_number,
+        otp_hash,
+        expires_at
+      )
+
+      VALUES (?, ?, ?, ?)
+      `,
+      [
+        farmer.id,
+        phone,
+        otpHash,
+        expiresAt,
+      ]
+    );
+
+    // ------------------------------------------------------
+    // SMS MESSAGE
+    // ------------------------------------------------------
+
+    const smsMessage =
+      `Your Tea Collection login OTP is ${otp}. ` +
+      `This OTP is valid for 5 minutes.`;
+
+    // ------------------------------------------------------
+    // SEND SMS
+    // ------------------------------------------------------
+
+    const smsResult =
+      await sendTextLkSms({
+        phoneNumber: phone,
+        message: smsMessage,
+      });
+
+    // ------------------------------------------------------
+    // IF SMS FAILED
+    // ------------------------------------------------------
+
+    if (!smsResult.success) {
+      await pool.query(
+        `
+        DELETE FROM login_otps
+
+        WHERE farmer_id = ?
+        `,
+        [farmer.id]
+      );
+
+      return res.status(500).json({
+        success: false,
+        message:
+          'Failed to send OTP SMS. Please try again.',
+      });
+    }
+
+    console.log(
+      `Login OTP SMS sent to ${phone}`
+    );
+
+    // ------------------------------------------------------
+    // RESPONSE
+    // ------------------------------------------------------
+
+    return res.status(200).json({
+      success: true,
+      message:
+        'Login OTP sent successfully to your registered phone number.',
+      expires_in: 300,
+    });
+  } catch (error) {
+    console.error(
+      'sendLoginOtp error:',
+      error
+    );
+
+    return res.status(500).json({
+      success: false,
+      message:
+        'Server error. Please try again later.',
+    });
+  }
+};
+
+// ==========================================================
+// LOGIN WITH OTP — VERIFY OTP
+// ==========================================================
+
+const verifyLoginOtp = async (req, res) => {
+  try {
+    const {
+      phone_number,
+      otp,
+    } = req.body;
+
+    // ------------------------------------------------------
+    // VALIDATION
+    // ------------------------------------------------------
+
+    if (!phone_number || !otp) {
+      return res.status(400).json({
+        success: false,
+        message:
+          'Phone number and OTP are required.',
+      });
+    }
+
+    const phone =
+      phone_number.trim();
+
+    const enteredOtp =
+      otp.trim();
+
+    // ------------------------------------------------------
+    // OTP FORMAT
+    // ------------------------------------------------------
+
+    if (!/^\d{6}$/.test(enteredOtp)) {
+      return res.status(400).json({
+        success: false,
+        message:
+          'OTP must contain exactly 6 digits.',
+      });
+    }
+
+    // ------------------------------------------------------
+    // GET LATEST LOGIN OTP
+    // ------------------------------------------------------
+
+    const [rows] = await pool.query(
+      `
+      SELECT
+        id,
+        farmer_id,
+        phone_number,
+        otp_hash,
+        expires_at,
+        verified_at,
+        attempts
+
+      FROM login_otps
+
+      WHERE phone_number = ?
+
+      ORDER BY id DESC
+
+      LIMIT 1
+      `,
+      [phone]
+    );
+
+    // ------------------------------------------------------
+    // NO OTP
+    // ------------------------------------------------------
+
+    if (rows.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message:
+          'No OTP request found. Please request a new OTP.',
+      });
+    }
+
+    const loginOtp = rows[0];
+
+    // ------------------------------------------------------
+    // CHECK ALREADY VERIFIED
+    // ------------------------------------------------------
+
+    if (loginOtp.verified_at) {
+      return res.status(400).json({
+        success: false,
+        message:
+          'This OTP has already been used. Please request a new OTP.',
+      });
+    }
+
+    // ------------------------------------------------------
+    // MAX ATTEMPTS
+    // ------------------------------------------------------
+
+    if (loginOtp.attempts >= 5) {
+      return res.status(429).json({
+        success: false,
+        message:
+          'Too many incorrect attempts. Please request a new OTP.',
+      });
+    }
+
+    // ------------------------------------------------------
+    // CHECK EXPIRY
+    // ------------------------------------------------------
+
+    const expiresAt =
+      new Date(
+        loginOtp.expires_at
+      );
+
+    if (
+      Number.isNaN(
+        expiresAt.getTime()
+      ) ||
+      expiresAt.getTime() <
+        Date.now()
+    ) {
+      return res.status(400).json({
+        success: false,
+        message:
+          'OTP has expired. Please request a new OTP.',
+      });
+    }
+
+    // ------------------------------------------------------
+    // COMPARE OTP
+    // ------------------------------------------------------
+
+    const otpMatch =
+      await bcrypt.compare(
+        enteredOtp,
+        loginOtp.otp_hash
+      );
+
+    if (!otpMatch) {
+      await pool.query(
+        `
+        UPDATE login_otps
+
+        SET attempts = attempts + 1
+
+        WHERE id = ?
+        `,
+        [loginOtp.id]
+      );
+
+      const remainingAttempts =
+        Math.max(
+          0,
+          4 - loginOtp.attempts
+        );
+
+      return res.status(400).json({
+        success: false,
+        message:
+          remainingAttempts > 0
+            ? `Invalid OTP. ${remainingAttempts} attempts remaining.`
+            : 'Too many incorrect attempts. Please request a new OTP.',
+      });
+    }
+
+    // ------------------------------------------------------
+    // FIND FARMER
+    // ------------------------------------------------------
+
+    const [farmerRows] =
+      await pool.query(
+        `
+        SELECT
+          f.id,
+          f.farmer_id,
+          f.full_name,
+          f.nic_number,
+          f.phone_number,
+          f.district,
+          f.status,
+          f.route_id,
+
+          r.route_name,
+          r.collection_center,
+
+          c.id AS collector_db_id,
+          c.collector_id,
+          c.full_name AS collector_name,
+          c.phone_number AS collector_phone
+
+        FROM farmers f
+
+        LEFT JOIN routes r
+          ON f.route_id = r.id
+
+        LEFT JOIN collectors c
+          ON c.route_id = r.id
+          AND c.status = 'active'
+
+        WHERE f.id = ?
+
+        LIMIT 1
+        `,
+        [loginOtp.farmer_id]
+      );
+
+    if (farmerRows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message:
+          'Farmer account not found.',
+      });
+    }
+
+    const farmer =
+      farmerRows[0];
+
+    // ------------------------------------------------------
+    // CHECK FARMER STATUS AGAIN
+    // ------------------------------------------------------
+
+    if (
+      farmer.status !==
+      'active'
+    ) {
+      let message =
+        'Your account is not active.';
+
+      if (
+        farmer.status ===
+        'pending'
+      ) {
+        message =
+          'Your account is still pending approval.';
+      }
+
+      if (
+        farmer.status ===
+        'rejected'
+      ) {
+        message =
+          'Your account has been rejected.';
+      }
+
+      return res.status(403).json({
+        success: false,
+        message,
+      });
+    }
+
+    // ------------------------------------------------------
+    // MARK OTP AS VERIFIED
+    // ------------------------------------------------------
+
+    await pool.query(
+      `
+      UPDATE login_otps
+
+      SET verified_at = NOW()
+
+      WHERE id = ?
+      `,
+      [loginOtp.id]
+    );
+
+    // ------------------------------------------------------
+    // JWT SECRET CHECK
+    // ------------------------------------------------------
+
+    if (!process.env.JWT_SECRET) {
+      console.error(
+        'JWT_SECRET is missing in .env'
+      );
+
+      return res.status(500).json({
+        success: false,
+        message:
+          'Server authentication configuration error.',
+      });
+    }
+
+    // ------------------------------------------------------
+    // CREATE JWT
+    // ------------------------------------------------------
+
+    const token =
+      jwt.sign(
+        {
+          farmer_id:
+            farmer.id,
+
+          farmer_code:
+            farmer.farmer_id,
+
+          role:
+            'farmer',
+        },
+
+        process.env.JWT_SECRET,
+
+        {
+          expiresIn: '7d',
+        }
+      );
+
+    // ------------------------------------------------------
+    // DELETE USED LOGIN OTP
+    // ------------------------------------------------------
+
+    await pool.query(
+      `
+      DELETE FROM login_otps
+
+      WHERE farmer_id = ?
+      `,
+      [farmer.id]
+    );
+
+    // ------------------------------------------------------
+    // RESPONSE
+    // ------------------------------------------------------
+
+    return res.status(200).json({
+      success: true,
+      message:
+        'OTP login successful.',
+      token,
+      farmer,
+    });
+  } catch (error) {
+    console.error(
+      'verifyLoginOtp error:',
       error
     );
 
@@ -339,7 +888,10 @@ const register = async (req, res) => {
     // ------------------------------------------------------
 
     const passwordHash =
-      await bcrypt.hash(password, 10);
+      await bcrypt.hash(
+        password,
+        10
+      );
 
     // ------------------------------------------------------
     // GENERATE FARMER ID
@@ -364,6 +916,7 @@ const register = async (req, res) => {
         district,
         status
       )
+
       VALUES (?, ?, ?, ?, ?, ?, 'pending')
       `,
       [
@@ -421,10 +974,6 @@ const sendForgotPasswordOtp = async (
       phone_number,
     } = req.body;
 
-    // ------------------------------------------------------
-    // VALIDATION
-    // ------------------------------------------------------
-
     if (!phone_number) {
       return res.status(400).json({
         success: false,
@@ -433,11 +982,8 @@ const sendForgotPasswordOtp = async (
       });
     }
 
-    const phone = phone_number.trim();
-
-    // ------------------------------------------------------
-    // FIND ACTIVE FARMER
-    // ------------------------------------------------------
+    const phone =
+      phone_number.trim();
 
     const [farmers] = await pool.query(
       `
@@ -468,21 +1014,14 @@ const sendForgotPasswordOtp = async (
 
     const farmer = farmers[0];
 
-    // ------------------------------------------------------
-    // DELETE OLD OTPs
-    // ------------------------------------------------------
-
     await pool.query(
       `
       DELETE FROM password_reset_otps
+
       WHERE farmer_id = ?
       `,
       [farmer.id]
     );
-
-    // ------------------------------------------------------
-    // GENERATE 6 DIGIT OTP
-    // ------------------------------------------------------
 
     const otp =
       crypto.randomInt(
@@ -490,25 +1029,17 @@ const sendForgotPasswordOtp = async (
         1000000
       ).toString();
 
-    // ------------------------------------------------------
-    // HASH OTP
-    // ------------------------------------------------------
-
     const otpHash =
-      await bcrypt.hash(otp, 10);
-
-    // ------------------------------------------------------
-    // EXPIRY = 5 MINUTES
-    // ------------------------------------------------------
+      await bcrypt.hash(
+        otp,
+        10
+      );
 
     const expiresAt =
       new Date(
-        Date.now() + 5 * 60 * 1000
+        Date.now() +
+          5 * 60 * 1000
       );
-
-    // ------------------------------------------------------
-    // SAVE OTP
-    // ------------------------------------------------------
 
     await pool.query(
       `
@@ -518,6 +1049,7 @@ const sendForgotPasswordOtp = async (
         otp_hash,
         expires_at
       )
+
       VALUES (?, ?, ?, ?)
       `,
       [
@@ -528,17 +1060,9 @@ const sendForgotPasswordOtp = async (
       ]
     );
 
-    // ------------------------------------------------------
-    // SMS MESSAGE
-    // ------------------------------------------------------
-
     const smsMessage =
       `Your Tea Collection password reset OTP is ${otp}. ` +
       `This OTP is valid for 5 minutes.`;
-
-    // ------------------------------------------------------
-    // SEND SMS
-    // ------------------------------------------------------
 
     const smsResult =
       await sendTextLkSms({
@@ -547,10 +1071,10 @@ const sendForgotPasswordOtp = async (
       });
 
     if (!smsResult.success) {
-      // Delete OTP if SMS failed
       await pool.query(
         `
         DELETE FROM password_reset_otps
+
         WHERE farmer_id = ?
         `,
         [farmer.id]
@@ -566,10 +1090,6 @@ const sendForgotPasswordOtp = async (
     console.log(
       `Password reset OTP SMS sent to ${phone}`
     );
-
-    // ------------------------------------------------------
-    // RESPONSE
-    // ------------------------------------------------------
 
     return res.status(200).json({
       success: true,
@@ -605,10 +1125,6 @@ const verifyForgotPasswordOtp = async (
       otp,
     } = req.body;
 
-    // ------------------------------------------------------
-    // VALIDATION
-    // ------------------------------------------------------
-
     if (!phone_number || !otp) {
       return res.status(400).json({
         success: false,
@@ -622,10 +1138,6 @@ const verifyForgotPasswordOtp = async (
 
     const enteredOtp =
       otp.trim();
-
-    // ------------------------------------------------------
-    // GET LATEST OTP
-    // ------------------------------------------------------
 
     const [rows] = await pool.query(
       `
@@ -657,11 +1169,8 @@ const verifyForgotPasswordOtp = async (
       });
     }
 
-    const resetOtp = rows[0];
-
-    // ------------------------------------------------------
-    // CHECK ALREADY VERIFIED
-    // ------------------------------------------------------
+    const resetOtp =
+      rows[0];
 
     if (resetOtp.verified_at) {
       return res.status(400).json({
@@ -671,10 +1180,6 @@ const verifyForgotPasswordOtp = async (
       });
     }
 
-    // ------------------------------------------------------
-    // CHECK MAX ATTEMPTS
-    // ------------------------------------------------------
-
     if (resetOtp.attempts >= 5) {
       return res.status(429).json({
         success: false,
@@ -683,12 +1188,10 @@ const verifyForgotPasswordOtp = async (
       });
     }
 
-    // ------------------------------------------------------
-    // CHECK EXPIRY
-    // ------------------------------------------------------
-
     const expiresAt =
-      new Date(resetOtp.expires_at);
+      new Date(
+        resetOtp.expires_at
+      );
 
     if (
       Number.isNaN(
@@ -703,10 +1206,6 @@ const verifyForgotPasswordOtp = async (
           'OTP has expired. Please request a new OTP.',
       });
     }
-
-    // ------------------------------------------------------
-    // COMPARE OTP
-    // ------------------------------------------------------
 
     const otpMatch =
       await bcrypt.compare(
@@ -741,10 +1240,6 @@ const verifyForgotPasswordOtp = async (
       });
     }
 
-    // ------------------------------------------------------
-    // MARK OTP AS VERIFIED
-    // ------------------------------------------------------
-
     await pool.query(
       `
       UPDATE password_reset_otps
@@ -755,17 +1250,6 @@ const verifyForgotPasswordOtp = async (
       `,
       [resetOtp.id]
     );
-
-    // ------------------------------------------------------
-    // CREATE SECURE RESET TOKEN
-    // ------------------------------------------------------
-    //
-    // IMPORTANT:
-    // The token contains the exact OTP row ID.
-    // Therefore resetPassword() can verify the
-    // exact OTP session instead of using the latest
-    // verified OTP globally.
-    //
 
     if (!process.env.JWT_SECRET) {
       console.error(
@@ -797,22 +1281,12 @@ const verifyForgotPasswordOtp = async (
         }
       );
 
-    // ------------------------------------------------------
-    // RESPONSE
-    // ------------------------------------------------------
-    //
-    // IMPORTANT:
-    // Flutter AuthService expects:
-    // data['reset_token']
-    //
-    // So we intentionally return snake_case.
-    //
-
     return res.status(200).json({
       success: true,
       message:
         'OTP verified successfully.',
-      reset_token: resetToken,
+      reset_token:
+        resetToken,
     });
   } catch (error) {
     console.error(
@@ -843,10 +1317,6 @@ const resetPassword = async (
       confirm_password,
     } = req.body;
 
-    // ------------------------------------------------------
-    // VALIDATION
-    // ------------------------------------------------------
-
     if (!reset_token) {
       return res.status(400).json({
         success: false,
@@ -855,17 +1325,16 @@ const resetPassword = async (
       });
     }
 
-    if (!new_password || !confirm_password) {
+    if (
+      !new_password ||
+      !confirm_password
+    ) {
       return res.status(400).json({
         success: false,
         message:
           'New password and confirmation password are required.',
       });
     }
-
-    // ------------------------------------------------------
-    // PASSWORD MATCH
-    // ------------------------------------------------------
 
     if (
       new_password !==
@@ -878,10 +1347,6 @@ const resetPassword = async (
       });
     }
 
-    // ------------------------------------------------------
-    // PASSWORD LENGTH
-    // ------------------------------------------------------
-
     if (new_password.length < 6) {
       return res.status(400).json({
         success: false,
@@ -889,10 +1354,6 @@ const resetPassword = async (
           'Password must be at least 6 characters long.',
       });
     }
-
-    // ------------------------------------------------------
-    // JWT SECRET CHECK
-    // ------------------------------------------------------
 
     if (!process.env.JWT_SECRET) {
       console.error(
@@ -905,10 +1366,6 @@ const resetPassword = async (
           'Server authentication configuration error.',
       });
     }
-
-    // ------------------------------------------------------
-    // VERIFY RESET TOKEN
-    // ------------------------------------------------------
 
     let decoded;
 
@@ -937,10 +1394,6 @@ const resetPassword = async (
       });
     }
 
-    // ------------------------------------------------------
-    // CHECK TOKEN PURPOSE
-    // ------------------------------------------------------
-
     if (
       decoded.purpose !==
       'password_reset'
@@ -952,10 +1405,6 @@ const resetPassword = async (
       });
     }
 
-    // ------------------------------------------------------
-    // CHECK TOKEN DATA
-    // ------------------------------------------------------
-
     if (
       !decoded.farmer_id ||
       !decoded.reset_otp_id
@@ -966,10 +1415,6 @@ const resetPassword = async (
           'Invalid password reset session.',
       });
     }
-
-    // ------------------------------------------------------
-    // GET EXACT VERIFIED OTP SESSION
-    // ------------------------------------------------------
 
     const [otpRows] =
       await pool.query(
@@ -1005,10 +1450,6 @@ const resetPassword = async (
     const resetOtp =
       otpRows[0];
 
-    // ------------------------------------------------------
-    // CHECK OTP VERIFIED
-    // ------------------------------------------------------
-
     if (!resetOtp.verified_at) {
       return res.status(400).json({
         success: false,
@@ -1016,10 +1457,6 @@ const resetPassword = async (
           'OTP verification is required before resetting the password.',
       });
     }
-
-    // ------------------------------------------------------
-    // CHECK VERIFICATION AGE
-    // ------------------------------------------------------
 
     const verifiedAt =
       new Date(
@@ -1049,6 +1486,7 @@ const resetPassword = async (
       await pool.query(
         `
         DELETE FROM password_reset_otps
+
         WHERE id = ?
         `,
         [resetOtp.id]
@@ -1060,10 +1498,6 @@ const resetPassword = async (
           'Reset session expired. Please request a new OTP.',
       });
     }
-
-    // ------------------------------------------------------
-    // FIND FARMER
-    // ------------------------------------------------------
 
     const [farmerRows] =
       await pool.query(
@@ -1094,10 +1528,6 @@ const resetPassword = async (
     const farmer =
       farmerRows[0];
 
-    // ------------------------------------------------------
-    // CHECK FARMER STATUS
-    // ------------------------------------------------------
-
     if (
       farmer.status !==
       'active'
@@ -1109,19 +1539,11 @@ const resetPassword = async (
       });
     }
 
-    // ------------------------------------------------------
-    // HASH NEW PASSWORD
-    // ------------------------------------------------------
-
     const newPasswordHash =
       await bcrypt.hash(
         new_password,
         10
       );
-
-    // ------------------------------------------------------
-    // UPDATE PASSWORD
-    // ------------------------------------------------------
 
     await pool.query(
       `
@@ -1139,10 +1561,6 @@ const resetPassword = async (
       ]
     );
 
-    // ------------------------------------------------------
-    // DELETE USED RESET OTP
-    // ------------------------------------------------------
-
     await pool.query(
       `
       DELETE FROM password_reset_otps
@@ -1151,10 +1569,6 @@ const resetPassword = async (
       `,
       [farmer.id]
     );
-
-    // ------------------------------------------------------
-    // RESPONSE
-    // ------------------------------------------------------
 
     return res.status(200).json({
       success: true,
@@ -1181,7 +1595,14 @@ const resetPassword = async (
 
 module.exports = {
   loginWithPassword,
+
+  // OTP LOGIN
+  sendLoginOtp,
+  verifyLoginOtp,
+
   register,
+
+  // FORGOT PASSWORD
   sendForgotPasswordOtp,
   verifyForgotPasswordOtp,
   resetPassword,
