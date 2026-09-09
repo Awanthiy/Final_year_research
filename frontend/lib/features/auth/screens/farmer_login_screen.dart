@@ -2,6 +2,8 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import 'register_screen.dart';
+import '../../dashboard/screens/forgot_password_screen.dart';
+
 import '../../../core/widgets/main_nav_screen.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/services/storage_service.dart';
@@ -404,6 +406,21 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
   }
 
   // ==========================================================
+  // FORGOT PASSWORD
+  // ==========================================================
+
+  void _openForgotPassword() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ForgotPasswordScreen(
+          initialPhone: phoneController.text.trim(),
+        ),
+      ),
+    );
+  }
+
+  // ==========================================================
   // DISPOSE
   // ==========================================================
 
@@ -799,11 +816,13 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
 
                                     const Spacer(),
 
+                                    // ==================================================
+                                    // FORGOT PASSWORD
+                                    // ==================================================
+
                                     TextButton(
-                                      onPressed: () {
-                                        // TODO:
-                                        // Forgot Password
-                                      },
+                                      onPressed:
+                                          _openForgotPassword,
                                       child: Text(
                                         forgotPasswordText,
                                         style:
