@@ -3,12 +3,10 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../collector/screens/collector_main_nav_screen.dart';
+import '../../collector/screens/collector_forgot_password_screen.dart';
 import '../../../core/services/collector_auth_service.dart';
 import '../../../core/services/collector_storage_service.dart';
 import '../../../core/services/language_service.dart';
-import '../../collector/screens/collector_forgot_password_screen.dart';
-
-import 'welcome_screen.dart';
 
 class CollectorLoginScreen extends StatefulWidget {
   const CollectorLoginScreen({super.key});
@@ -18,8 +16,7 @@ class CollectorLoginScreen extends StatefulWidget {
       _CollectorLoginScreenState();
 }
 
-class _CollectorLoginScreenState
-    extends State<CollectorLoginScreen> {
+class _CollectorLoginScreenState extends State<CollectorLoginScreen> {
   // ==========================================================
   // COLORS
   // ==========================================================
@@ -556,23 +553,29 @@ class _CollectorLoginScreenState
 
   // ==========================================================
   // BACK TO WELCOME
+  //
+  // IMPORTANT:
+  // We intentionally DO NOT import welcome_screen.dart here.
+  // The previous file created a circular dependency:
+  //
+  // welcome_screen.dart
+  //       ↓
+  // collector_login_screen.dart
+  //       ↓
+  // welcome_screen.dart
+  //
+  // Since this screen is opened from WelcomeScreen,
+  // Navigator.pop() correctly returns to it.
   // ==========================================================
 
   void _goBackToWelcome() {
     if (isLoading) return;
 
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const WelcomeScreen(),
-      ),
-      (route) => false,
-    );
+    Navigator.of(context).pop();
   }
 
   // ==========================================================
   // INPUT DECORATION
-  // SAME AS FARMER LOGIN
   // ==========================================================
 
   InputDecoration _inputDecoration({
@@ -613,7 +616,6 @@ class _CollectorLoginScreenState
 
   // ==========================================================
   // PRIMARY BUTTON
-  // SAME AS FARMER LOGIN
   // ==========================================================
 
   Widget _buildPrimaryButton({
@@ -671,7 +673,6 @@ class _CollectorLoginScreenState
 
   // ==========================================================
   // BUILD
-  // EXACT FARMER LOGIN UI STRUCTURE
   // ==========================================================
 
   @override
@@ -723,7 +724,6 @@ class _CollectorLoginScreenState
                   children: [
                     // ====================================================
                     // BACK BUTTON
-                    // EXACT FARMER STYLE
                     // ====================================================
 
                     Row(
@@ -752,7 +752,6 @@ class _CollectorLoginScreenState
 
                     // ====================================================
                     // WELCOME
-                    // EXACT FARMER POSITION
                     // ====================================================
 
                     const SizedBox(
@@ -783,19 +782,12 @@ class _CollectorLoginScreenState
                       ),
                     ),
 
-                    // ====================================================
-                    // IMPORTANT:
-                    // NO COLLECTOR PORTAL BADGE
-                    // SAME AS FARMER
-                    // ====================================================
-
                     const SizedBox(
                       height: 32,
                     ),
 
                     // ====================================================
                     // PASSWORD / OTP TOGGLE
-                    // EXACT SAME AS FARMER
                     // ====================================================
 
                     Container(
@@ -920,17 +912,12 @@ class _CollectorLoginScreenState
                       ),
                     ),
 
-                    // ====================================================
-                    // EXACT FARMER SPACING
-                    // ====================================================
-
                     const SizedBox(
                       height: 28,
                     ),
 
                     // ====================================================
                     // LOGIN CARD
-                    // EXACT FARMER STYLE
                     // ====================================================
 
                     ClipRRect(
@@ -985,6 +972,8 @@ class _CollectorLoginScreenState
                                 keyboardType:
                                     TextInputType
                                         .phone,
+                                enabled:
+                                    !isLoading,
                                 decoration:
                                     _inputDecoration(
                                   hintText:
@@ -1079,7 +1068,6 @@ class _CollectorLoginScreenState
 
                                 // ==========================================
                                 // REMEMBER / FORGOT
-                                // EXACT FARMER STYLE
                                 // ==========================================
 
                                 Row(
@@ -1322,8 +1310,7 @@ class _CollectorLoginScreenState
                     ),
 
                     // ====================================================
-                    // COLLECTOR ADMIN MESSAGE
-                    // REGISTER SECTION එක වෙනුවට
+                    // ADMIN MESSAGE
                     // ====================================================
 
                     const SizedBox(

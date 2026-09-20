@@ -20,6 +20,13 @@ class ForgotPasswordScreen extends StatefulWidget {
 class _ForgotPasswordScreenState
     extends State<ForgotPasswordScreen> {
   // ==========================================================
+  // COLORS
+  // ==========================================================
+
+  static const Color primaryGreen = Color(0xFF1E7A3A);
+  static const Color darkGreen = Color(0xFF163D22);
+
+  // ==========================================================
   // CONTROLLERS
   // ==========================================================
 
@@ -38,27 +45,14 @@ class _ForgotPasswordScreenState
   // STATE
   // ==========================================================
 
-  int currentStep = 0;
-
   bool isLoading = false;
 
   bool obscurePassword = true;
   bool obscureConfirmPassword = true;
 
+  int currentStep = 1;
+
   String? resetToken;
-
-  // ==========================================================
-  // COLORS
-  // ==========================================================
-
-  static const Color primaryGreen =
-      Color(0xFF1E7A3A);
-
-  static const Color lightGreen =
-      Color(0xFF63A66F);
-
-  static const Color darkText =
-      Color(0xFF183522);
 
   // ==========================================================
   // INIT
@@ -68,10 +62,819 @@ class _ForgotPasswordScreenState
   void initState() {
     super.initState();
 
-    phoneController =
-        TextEditingController(
+    phoneController = TextEditingController(
       text: widget.initialPhone,
     );
+  }
+
+  // ==========================================================
+  // TEXT
+  // ==========================================================
+
+  String get title => 'Forgot Password?';
+
+  String get subtitle =>
+      'Reset your farmer account password';
+
+  String get phoneTitle => 'Phone Number';
+
+  String get phoneDescription =>
+      'Enter your registered phone number. We will send you a verification OTP.';
+
+  String get phoneHint => 'Phone Number';
+
+  String get sendOtpText => 'Send OTP';
+
+  String get otpTitle => 'Verify OTP';
+
+  String get otpDescription =>
+      'Enter the 6-digit OTP sent to your registered phone number.';
+
+  String get otpHint => 'Enter OTP';
+
+  String get verifyOtpText => 'Verify OTP';
+
+  String get resendOtpText => 'Resend OTP';
+
+  String get passwordTitle => 'Create New Password';
+
+  String get passwordDescription =>
+      'Create a strong new password for your farmer account.';
+
+  String get passwordHint => 'New Password';
+
+  String get confirmPasswordHint => 'Confirm Password';
+
+  String get resetPasswordText => 'Reset Password';
+
+  String get backToLoginText => 'Back to Login';
+
+  String get successTitle => 'Password Reset Successful!';
+
+  String get successDescription =>
+      'Your farmer account password has been successfully updated. You can now login with your new password.';
+
+  // ==========================================================
+  // SNACKBAR
+  // ==========================================================
+
+  void _showMessage(
+    String message, {
+    bool isError = false,
+  }) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          style: const TextStyle(
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        backgroundColor:
+            isError ? Colors.red : primaryGreen,
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.all(16),
+        duration: const Duration(seconds: 3),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+      ),
+    );
+  }
+
+  // ==========================================================
+  // PHONE VALIDATION
+  // ==========================================================
+
+  bool _isValidPhone(String phone) {
+    final cleaned = phone.replaceAll(RegExp(r'[\s-]'), '');
+
+    return RegExp(
+      r'^(?:0?7\d{8}|947\d{8}|\+947\d{8})$',
+    ).hasMatch(cleaned);
+  }
+
+  // ==========================================================
+  // SEND FORGOT PASSWORD OTP
+  // ==========================================================
+
+  Future<void> _sendOtp() async {
+    final phone = phoneController.text.trim();
+
+    if (phone.isEmpty) {
+      _showMessage(
+        'Please enter your phone number',
+        isError: true,
+      );
+      return;
+    }
+
+    if (!_isValidPhone(phone)) {
+      _showMessage(
+        'Please enter a valid phone number',
+        isError: true,
+      );
+      return;
+    }
+
+    setState(() {
+      isLoading = true;
+    });
+
+    try {
+      final result = await AuthService.sendForgotPasswordOtp(
+        phoneNumber: phone,
+      );
+
+      if (!mounted) return;
+
+      if (result['success'] == true) {
+        setState(() {
+          currentStep = 2;
+          resetToken = null;
+          otpController.clear();
+        });
+
+        _showMessage(
+          result['message']?.toString() ??
+              'OTP sent successfully',
+        );
+      } else {
+        _showMessage(
+          result['message']?.toString() ??
+              'Failed to send OTP',
+          isError: true,
+        );
+      }
+    } catch (error) {
+      debugPrint('FORGOT PASSWORD SEND OTP ERROR: $error');
+
+      if (!mounted) return;
+
+      _showMessage(
+        'Unable to send OTP. Please try again.',
+        isError: true,
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
+    }
+  }
+
+  // ==========================================================
+  // VERIFY FORGOT PASSWORD OTP
+  // ==========================================================
+
+  Future<void> _verifyOtp() async {
+    final phone = phoneController.text.trim();
+    final otp = otpController.text.trim();
+
+    if (otp.isEmpty) {
+      _showMessage(
+        'Please enter the OTP',
+        isError: true,
+      );
+      return;
+    }
+
+    if (!RegExp(r'^\d{6}$').hasMatch(otp)) {
+      _showMessage(
+        'OTP must contain exactly 6 digits',
+        isError: true,
+      );
+      return;
+    }
+
+    setState(() {
+      isLoading = true;
+    });
+
+    try {
+      final result = await AuthService.verifyForgotPasswordOtp(
+        phoneNumber: phone,
+        otp: otp,
+      );
+
+      if (!mounted) return;
+
+      if (result['success'] == true) {
+        final token = result['reset_token']?.toString();
+
+        if (token == null || token.trim().isEmpty) {
+          _showMessage(
+            'Reset session could not be created. Please request a new OTP.',
+            isError: true,
+          );
+          return;
+        }
+
+        setState(() {
+          resetToken = token.trim();
+          currentStep = 3;
+        });
+
+        _showMessage(
+          result['message']?.toString() ??
+              'OTP verified successfully',
+        );
+      } else {
+        _showMessage(
+          result['message']?.toString() ?? 'Invalid OTP',
+          isError: true,
+        );
+      }
+    } catch (error) {
+      debugPrint('FORGOT PASSWORD VERIFY OTP ERROR: $error');
+
+      if (!mounted) return;
+
+      _showMessage(
+        'Unable to verify OTP. Please try again.',
+        isError: true,
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
+    }
+  }
+
+  // ==========================================================
+  // RESET PASSWORD
+  // ==========================================================
+
+  Future<void> _resetPassword() async {
+    final password = passwordController.text;
+    final confirmPassword = confirmPasswordController.text;
+
+    final token = resetToken?.trim();
+
+    if (token == null || token.isEmpty) {
+      _showMessage(
+        'Reset session is invalid. Please start again.',
+        isError: true,
+      );
+      return;
+    }
+
+    if (password.isEmpty || confirmPassword.isEmpty) {
+      _showMessage(
+        'Please enter both passwords',
+        isError: true,
+      );
+      return;
+    }
+
+    if (password.length < 6) {
+      _showMessage(
+        'Password must be at least 6 characters',
+        isError: true,
+      );
+      return;
+    }
+
+    if (password != confirmPassword) {
+      _showMessage(
+        'Passwords do not match',
+        isError: true,
+      );
+      return;
+    }
+
+    setState(() {
+      isLoading = true;
+    });
+
+    try {
+      final result = await AuthService.resetPassword(
+        resetToken: token,
+        newPassword: password,
+        confirmPassword: confirmPassword,
+      );
+
+      if (!mounted) return;
+
+      if (result['success'] == true) {
+        setState(() {
+          resetToken = null;
+          currentStep = 4;
+        });
+
+        _showMessage(
+          result['message']?.toString() ??
+              'Password reset successfully',
+        );
+      } else {
+        _showMessage(
+          result['message']?.toString() ??
+              'Failed to reset password',
+          isError: true,
+        );
+      }
+    } catch (error) {
+      debugPrint('FORGOT PASSWORD RESET SCREEN ERROR: $error');
+
+      if (!mounted) return;
+
+      _showMessage(
+        'Unable to reset password. Please try again.',
+        isError: true,
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
+    }
+  }
+
+  // ==========================================================
+  // BACK
+  // ==========================================================
+
+  void _goBack() {
+    if (isLoading) return;
+
+    if (currentStep > 1 && currentStep < 4) {
+      setState(() {
+        currentStep--;
+      });
+      return;
+    }
+
+    Navigator.pop(context);
+  }
+
+  // ==========================================================
+  // BACK TO LOGIN
+  // ==========================================================
+
+  void _backToLogin() {
+    if (isLoading) return;
+
+    Navigator.pop(context);
+  }
+
+  // ==========================================================
+  // INPUT DECORATION
+  // ==========================================================
+
+  InputDecoration _inputDecoration({
+    required String hintText,
+    required IconData prefixIcon,
+    Widget? suffixIcon,
+  }) {
+    return InputDecoration(
+      filled: true,
+      fillColor: Colors.white,
+      hintText: hintText,
+      hintStyle: const TextStyle(
+        color: Colors.grey,
+        fontSize: 14,
+      ),
+      prefixIcon: Icon(
+        prefixIcon,
+        color: Colors.black54,
+      ),
+      suffixIcon: suffixIcon,
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 16,
+      ),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(15),
+        borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(15),
+        borderSide: BorderSide.none,
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(15),
+        borderSide: const BorderSide(
+          color: primaryGreen,
+          width: 1.2,
+        ),
+      ),
+    );
+  }
+
+  // ==========================================================
+  // PRIMARY BUTTON
+  // ==========================================================
+
+  Widget _buildPrimaryButton({
+    required String text,
+    required bool loading,
+    required VoidCallback onPressed,
+  }) {
+    return SizedBox(
+      width: double.infinity,
+      height: 55,
+      child: ElevatedButton(
+        onPressed: loading ? null : onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: primaryGreen,
+          disabledBackgroundColor:
+              primaryGreen.withOpacity(.60),
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
+        ),
+        child: loading
+            ? const SizedBox(
+                height: 22,
+                width: 22,
+                child: CircularProgressIndicator(
+                  color: Colors.white,
+                  strokeWidth: 2.5,
+                ),
+              )
+            : Text(
+                text,
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+              ),
+      ),
+    );
+  }
+
+  // ==========================================================
+  // STEP INDICATOR
+  // ==========================================================
+
+  Widget _buildStepIndicator() {
+    return Row(
+      children: [
+        _buildStepCircle(number: 1, label: 'Phone'),
+        _buildStepLine(active: currentStep >= 2),
+        _buildStepCircle(number: 2, label: 'OTP'),
+        _buildStepLine(active: currentStep >= 3),
+        _buildStepCircle(number: 3, label: 'Password'),
+      ],
+    );
+  }
+
+  Widget _buildStepCircle({
+    required int number,
+    required String label,
+  }) {
+    final bool completed = currentStep > number;
+    final bool active = currentStep == number;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          height: 36,
+          width: 36,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: completed || active
+                ? primaryGreen
+                : Colors.grey.shade300,
+          ),
+          alignment: Alignment.center,
+          child: completed
+              ? const Icon(
+                  Icons.check,
+                  color: Colors.white,
+                  size: 19,
+                )
+              : Text(
+                  number.toString(),
+                  style: TextStyle(
+                    color: active
+                        ? Colors.white
+                        : Colors.black54,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 10,
+            fontWeight: active || completed
+                ? FontWeight.bold
+                : FontWeight.w500,
+            color: active || completed
+                ? primaryGreen
+                : Colors.black54,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStepLine({required bool active}) {
+    return Expanded(
+      child: Container(
+        height: 2,
+        margin: const EdgeInsets.only(
+          bottom: 22,
+          left: 5,
+          right: 5,
+        ),
+        color: active ? primaryGreen : Colors.grey.shade300,
+      ),
+    );
+  }
+
+  // ==========================================================
+  // STEP 1 — PHONE
+  // ==========================================================
+
+  Widget _buildPhoneStep() {
+    return Column(
+      key: const ValueKey('phone'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          phoneTitle,
+          style: const TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+            color: Color(0xff18211D),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          phoneDescription,
+          style: const TextStyle(
+            fontSize: 13,
+            height: 1.5,
+            color: Colors.black54,
+          ),
+        ),
+        const SizedBox(height: 24),
+        TextFormField(
+          controller: phoneController,
+          keyboardType: TextInputType.phone,
+          enabled: !isLoading,
+          decoration: _inputDecoration(
+            hintText: phoneHint,
+            prefixIcon: Icons.phone_outlined,
+          ),
+        ),
+        const SizedBox(height: 22),
+        _buildPrimaryButton(
+          text: sendOtpText,
+          loading: isLoading,
+          onPressed: _sendOtp,
+        ),
+      ],
+    );
+  }
+
+  // ==========================================================
+  // STEP 2 — OTP
+  // ==========================================================
+
+  Widget _buildOtpStep() {
+    return Column(
+      key: const ValueKey('otp'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          otpTitle,
+          style: const TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+            color: Color(0xff18211D),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          otpDescription,
+          style: const TextStyle(
+            fontSize: 13,
+            height: 1.5,
+            color: Colors.black54,
+          ),
+        ),
+        const SizedBox(height: 24),
+        TextFormField(
+          controller: otpController,
+          keyboardType: TextInputType.number,
+          maxLength: 6,
+          enabled: !isLoading,
+          textAlign: TextAlign.center,
+          decoration: _inputDecoration(
+            hintText: otpHint,
+            prefixIcon: Icons.lock_outline,
+          ).copyWith(
+            counterText: '',
+            hintStyle: const TextStyle(
+              color: Colors.grey,
+              fontSize: 14,
+            ),
+          ),
+          style: const TextStyle(
+            fontSize: 21,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 7,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            onPressed: isLoading ? null : _sendOtp,
+            child: Text(
+              resendOtpText,
+              style: const TextStyle(
+                color: primaryGreen,
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        _buildPrimaryButton(
+          text: verifyOtpText,
+          loading: isLoading,
+          onPressed: _verifyOtp,
+        ),
+      ],
+    );
+  }
+
+  // ==========================================================
+  // STEP 3 — PASSWORD
+  // ==========================================================
+
+  Widget _buildPasswordStep() {
+    return Column(
+      key: const ValueKey('password'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          passwordTitle,
+          style: const TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+            color: Color(0xff18211D),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          passwordDescription,
+          style: const TextStyle(
+            fontSize: 13,
+            height: 1.5,
+            color: Colors.black54,
+          ),
+        ),
+        const SizedBox(height: 24),
+        TextFormField(
+          controller: passwordController,
+          obscureText: obscurePassword,
+          enabled: !isLoading,
+          decoration: _inputDecoration(
+            hintText: passwordHint,
+            prefixIcon: Icons.lock_outline,
+            suffixIcon: IconButton(
+              onPressed: isLoading
+                  ? null
+                  : () {
+                      setState(() {
+                        obscurePassword = !obscurePassword;
+                      });
+                    },
+              icon: Icon(
+                obscurePassword
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+                color: Colors.black54,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        TextFormField(
+          controller: confirmPasswordController,
+          obscureText: obscureConfirmPassword,
+          enabled: !isLoading,
+          decoration: _inputDecoration(
+            hintText: confirmPasswordHint,
+            prefixIcon: Icons.lock_reset_outlined,
+            suffixIcon: IconButton(
+              onPressed: isLoading
+                  ? null
+                  : () {
+                      setState(() {
+                        obscureConfirmPassword =
+                            !obscureConfirmPassword;
+                      });
+                    },
+              icon: Icon(
+                obscureConfirmPassword
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+                color: Colors.black54,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 22),
+        _buildPrimaryButton(
+          text: resetPasswordText,
+          loading: isLoading,
+          onPressed: _resetPassword,
+        ),
+      ],
+    );
+  }
+
+  // ==========================================================
+  // SUCCESS
+  // ==========================================================
+
+  Widget _buildSuccessStep() {
+    return Column(
+      key: const ValueKey('success'),
+      children: [
+        Container(
+          height: 82,
+          width: 82,
+          decoration: BoxDecoration(
+            color: const Color(0xffEAF6EE),
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: const Color(0xffCDE8D5),
+            ),
+          ),
+          child: const Icon(
+            Icons.check_rounded,
+            color: primaryGreen,
+            size: 48,
+          ),
+        ),
+        const SizedBox(height: 22),
+        Text(
+          successTitle,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+            color: Color(0xff18211D),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          successDescription,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 13,
+            height: 1.6,
+            color: Colors.black54,
+          ),
+        ),
+        const SizedBox(height: 28),
+        _buildPrimaryButton(
+          text: backToLoginText,
+          loading: false,
+          onPressed: _backToLogin,
+        ),
+      ],
+    );
+  }
+
+  // ==========================================================
+  // CURRENT CONTENT
+  // ==========================================================
+
+  Widget _buildCurrentStep() {
+    switch (currentStep) {
+      case 1:
+        return _buildPhoneStep();
+      case 2:
+        return _buildOtpStep();
+      case 3:
+        return _buildPasswordStep();
+      case 4:
+        return _buildSuccessStep();
+      default:
+        return _buildPhoneStep();
+    }
   }
 
   // ==========================================================
@@ -89,1015 +892,181 @@ class _ForgotPasswordScreenState
   }
 
   // ==========================================================
-  // SEND OTP
-  // ==========================================================
-
-  Future<void> _sendOtp() async {
-    final phone =
-        phoneController.text.trim();
-
-    if (phone.isEmpty) {
-      _showMessage(
-        'Please enter your phone number.',
-        isError: true,
-      );
-      return;
-    }
-
-    if (phone.length < 9) {
-      _showMessage(
-        'Please enter a valid phone number.',
-        isError: true,
-      );
-      return;
-    }
-
-    setState(() {
-      isLoading = true;
-    });
-
-    final result =
-        await AuthService.sendForgotPasswordOtp(
-      phoneNumber: phone,
-    );
-
-    if (!mounted) return;
-
-    setState(() {
-      isLoading = false;
-    });
-
-    if (result['success'] == true) {
-      setState(() {
-        currentStep = 1;
-        resetToken = null;
-        otpController.clear();
-      });
-
-      _showMessage(
-        'OTP sent successfully.',
-      );
-    } else {
-      _showMessage(
-        result['message'] ??
-            'Failed to send OTP.',
-        isError: true,
-      );
-    }
-  }
-
-  // ==========================================================
-  // VERIFY OTP
-  // ==========================================================
-
-  Future<void> _verifyOtp() async {
-    final phone =
-        phoneController.text.trim();
-
-    final otp =
-        otpController.text.trim();
-
-    if (otp.isEmpty) {
-      _showMessage(
-        'Please enter the OTP.',
-        isError: true,
-      );
-      return;
-    }
-
-    if (otp.length != 6) {
-      _showMessage(
-        'OTP must contain 6 digits.',
-        isError: true,
-      );
-      return;
-    }
-
-    setState(() {
-      isLoading = true;
-    });
-
-    final result =
-        await AuthService.verifyForgotPasswordOtp(
-      phoneNumber: phone,
-      otp: otp,
-    );
-
-    if (!mounted) return;
-
-    setState(() {
-      isLoading = false;
-    });
-
-    // ========================================================
-    // OTP VERIFIED
-    // ========================================================
-
-    if (result['success'] == true) {
-      final dynamic token =
-          result['reset_token'];
-
-      // ======================================================
-      // TOKEN MUST EXIST
-      // ======================================================
-
-      if (token == null ||
-          token.toString().trim().isEmpty) {
-        _showMessage(
-          'Reset session could not be created. Please request a new OTP.',
-          isError: true,
-        );
-        return;
-      }
-
-      // ======================================================
-      // SAVE RESET TOKEN
-      // ======================================================
-
-      setState(() {
-        resetToken =
-            token.toString().trim();
-
-        currentStep = 2;
-      });
-
-      _showMessage(
-        'OTP verified successfully.',
-      );
-    } else {
-      _showMessage(
-        result['message'] ??
-            'Invalid OTP.',
-        isError: true,
-      );
-    }
-  }
-
-  // ==========================================================
-  // RESET PASSWORD
-  // ==========================================================
-
-  Future<void> _resetPassword() async {
-    final password =
-        passwordController.text;
-
-    final confirmPassword =
-        confirmPasswordController.text;
-
-    if (password.isEmpty ||
-        confirmPassword.isEmpty) {
-      _showMessage(
-        'Please fill both password fields.',
-        isError: true,
-      );
-      return;
-    }
-
-    if (password.length < 6) {
-      _showMessage(
-        'Password must be at least 6 characters.',
-        isError: true,
-      );
-      return;
-    }
-
-    if (password != confirmPassword) {
-      _showMessage(
-        'Passwords do not match.',
-        isError: true,
-      );
-      return;
-    }
-
-    // ========================================================
-    // CHECK RESET TOKEN
-    // ========================================================
-
-    final token =
-        resetToken?.trim();
-
-    if (token == null ||
-        token.isEmpty) {
-      _showMessage(
-        'Reset session expired. Please start again.',
-        isError: true,
-      );
-      return;
-    }
-
-    setState(() {
-      isLoading = true;
-    });
-
-    final result =
-        await AuthService.resetPassword(
-      resetToken: token,
-      newPassword: password,
-      confirmPassword: confirmPassword,
-    );
-
-    if (!mounted) return;
-
-    setState(() {
-      isLoading = false;
-    });
-
-    // ========================================================
-    // PASSWORD RESET SUCCESS
-    // ========================================================
-
-    if (result['success'] == true) {
-      // Clear token immediately
-      setState(() {
-        resetToken = null;
-      });
-
-      _showMessage(
-        'Password reset successfully.',
-      );
-
-      await Future.delayed(
-        const Duration(
-          milliseconds: 700,
-        ),
-      );
-
-      if (!mounted) return;
-
-      Navigator.pop(context);
-    } else {
-      _showMessage(
-        result['message'] ??
-            'Failed to reset password.',
-        isError: true,
-      );
-    }
-  }
-
-  // ==========================================================
-  // MESSAGE
-  // ==========================================================
-
-  void _showMessage(
-    String message, {
-    bool isError = false,
-  }) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(
-      SnackBar(
-        content: Text(message),
-        behavior:
-            SnackBarBehavior.floating,
-        backgroundColor:
-            isError
-                ? Colors.red.shade700
-                : primaryGreen,
-        shape:
-            RoundedRectangleBorder(
-          borderRadius:
-              BorderRadius.circular(12),
-        ),
-      ),
-    );
-  }
-
-  // ==========================================================
-  // BACK
-  // ==========================================================
-
-  void _goBackStep() {
-    if (currentStep == 0) {
-      Navigator.pop(context);
-      return;
-    }
-
-    setState(() {
-      currentStep--;
-    });
-  }
-
-  // ==========================================================
   // BUILD
   // ==========================================================
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+
     return Scaffold(
+      resizeToAvoidBottomInset: true,
       body: Stack(
-        fit: StackFit.expand,
         children: [
-          Image.asset(
-            'assets/images/login.png',
-            fit: BoxFit.cover,
+          // ======================================================
+          // BACKGROUND
+          // ======================================================
+
+          SizedBox(
+            height: size.height,
+            width: size.width,
+            child: Image.asset(
+              'assets/images/login.png',
+              fit: BoxFit.cover,
+            ),
           ),
+
+          // ======================================================
+          // DARK OVERLAY
+          // ======================================================
 
           Container(
-            color:
-                Colors.black.withOpacity(0.48),
+            color: Colors.black.withOpacity(.35),
           ),
 
+          // ======================================================
+          // CONTENT
+          // ======================================================
+
           SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding:
-                    const EdgeInsets.symmetric(
-                  horizontal: 22,
-                  vertical: 30,
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 18,
                 ),
-                child: ConstrainedBox(
-                  constraints:
-                      const BoxConstraints(
-                    maxWidth: 460,
-                  ),
-                  child: ClipRRect(
-                    borderRadius:
-                        BorderRadius.circular(30),
-                    child: BackdropFilter(
-                      filter:
-                          ImageFilter.blur(
-                        sigmaX: 18,
-                        sigmaY: 18,
-                      ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // ==================================================
+                    // BACK BUTTON
+                    // ==================================================
+
+                    InkWell(
+                      borderRadius: BorderRadius.circular(50),
+                      onTap: _goBack,
                       child: Container(
-                        padding:
-                            const EdgeInsets.all(26),
-                        decoration:
-                            BoxDecoration(
-                          color: Colors.white
-                              .withOpacity(0.93),
-                          borderRadius:
-                              BorderRadius.circular(30),
-                          border: Border.all(
-                            color: Colors.white
-                                .withOpacity(0.5),
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black
-                                  .withOpacity(0.20),
-                              blurRadius: 30,
-                              offset:
-                                  const Offset(
-                                0,
-                                15,
-                              ),
-                            ),
-                          ],
+                        padding: const EdgeInsets.all(8),
+                        decoration: const BoxDecoration(
+                          color: Colors.white24,
+                          shape: BoxShape.circle,
                         ),
-                        child: Column(
-                          crossAxisAlignment:
-                              CrossAxisAlignment.start,
-                          children: [
-                            IconButton(
-                              onPressed:
-                                  _goBackStep,
-                              icon:
-                                  const Icon(
-                                Icons
-                                    .arrow_back_ios_new_rounded,
-                                size: 20,
-                              ),
-                              padding:
-                                  EdgeInsets.zero,
-                              constraints:
-                                  const BoxConstraints(),
-                              color: darkText,
-                            ),
-
-                            const SizedBox(
-                              height: 22,
-                            ),
-
-                            Center(
-                              child: Container(
-                                width: 72,
-                                height: 72,
-                                decoration:
-                                    BoxDecoration(
-                                  color:
-                                      primaryGreen
-                                          .withOpacity(
-                                    0.12,
-                                  ),
-                                  shape:
-                                      BoxShape.circle,
-                                ),
-                                child:
-                                    const Icon(
-                                  Icons
-                                      .lock_reset_rounded,
-                                  size: 38,
-                                  color:
-                                      primaryGreen,
-                                ),
-                              ),
-                            ),
-
-                            const SizedBox(
-                              height: 22,
-                            ),
-
-                            Center(
-                              child: Text(
-                                _getTitle(),
-                                textAlign:
-                                    TextAlign.center,
-                                style:
-                                    const TextStyle(
-                                  fontSize: 27,
-                                  fontWeight:
-                                      FontWeight.w800,
-                                  color: darkText,
-                                ),
-                              ),
-                            ),
-
-                            const SizedBox(
-                              height: 8,
-                            ),
-
-                            Center(
-                              child: Text(
-                                _getSubtitle(),
-                                textAlign:
-                                    TextAlign.center,
-                                style:
-                                    TextStyle(
-                                  fontSize: 14,
-                                  height: 1.5,
-                                  color: Colors
-                                      .grey.shade600,
-                                ),
-                              ),
-                            ),
-
-                            const SizedBox(
-                              height: 30,
-                            ),
-
-                            _buildStepIndicator(),
-
-                            const SizedBox(
-                              height: 30,
-                            ),
-
-                            AnimatedSwitcher(
-                              duration:
-                                  const Duration(
-                                milliseconds: 250,
-                              ),
-                              child:
-                                  _buildCurrentStep(),
-                            ),
-                          ],
+                        child: const Icon(
+                          Icons.arrow_back_ios_new,
+                          color: Colors.white,
+                          size: 20,
                         ),
                       ),
                     ),
-                  ),
+
+                    const SizedBox(height: 35),
+
+                    // ==================================================
+                    // TITLE
+                    // ==================================================
+
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 31,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+
+                    const SizedBox(height: 8),
+
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 15,
+                      ),
+                    ),
+
+                    const SizedBox(height: 30),
+
+                    // ==================================================
+                    // CARD
+                    // ==================================================
+
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(26),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(
+                          sigmaX: 18,
+                          sigmaY: 18,
+                        ),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.fromLTRB(
+                            24,
+                            24,
+                            24,
+                            24,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(.84),
+                            borderRadius: BorderRadius.circular(26),
+                            border: Border.all(
+                              color: Colors.white54,
+                            ),
+                          ),
+                          child: Column(
+                            children: [
+                              // ========================================
+                              // STEP INDICATOR
+                              // ========================================
+
+                              if (currentStep < 4)
+                                _buildStepIndicator(),
+
+                              if (currentStep < 4)
+                                const SizedBox(height: 30),
+
+                              // ========================================
+                              // STEP CONTENT
+                              // ========================================
+
+                              AnimatedSwitcher(
+                                duration: const Duration(
+                                  milliseconds: 250,
+                                ),
+                                child: _buildCurrentStep(),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 22),
+
+                    // ==================================================
+                    // FOOTER
+                    // ==================================================
+
+                    if (currentStep < 4)
+                      Center(
+                        child: TextButton(
+                          onPressed: isLoading ? null : _backToLogin,
+                          child: Text(
+                            backToLoginText,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  // ==========================================================
-  // TITLE
-  // ==========================================================
-
-  String _getTitle() {
-    switch (currentStep) {
-      case 1:
-        return 'Verify OTP';
-
-      case 2:
-        return 'Create New Password';
-
-      default:
-        return 'Forgot Password?';
-    }
-  }
-
-  // ==========================================================
-  // SUBTITLE
-  // ==========================================================
-
-  String _getSubtitle() {
-    switch (currentStep) {
-      case 1:
-        return 'Enter the 6-digit OTP sent to your registered phone number.';
-
-      case 2:
-        return 'Create a strong new password for your farmer account.';
-
-      default:
-        return 'Enter your registered phone number and we’ll send you a verification code.';
-    }
-  }
-
-  // ==========================================================
-  // STEP INDICATOR
-  // ==========================================================
-
-  Widget _buildStepIndicator() {
-    return Row(
-      children: [
-        _stepCircle(
-          number: '1',
-          active: currentStep >= 0,
-        ),
-        _stepLine(
-          active: currentStep >= 1,
-        ),
-        _stepCircle(
-          number: '2',
-          active: currentStep >= 1,
-        ),
-        _stepLine(
-          active: currentStep >= 2,
-        ),
-        _stepCircle(
-          number: '3',
-          active: currentStep >= 2,
-        ),
-      ],
-    );
-  }
-
-  Widget _stepCircle({
-    required String number,
-    required bool active,
-  }) {
-    return Container(
-      width: 32,
-      height: 32,
-      decoration:
-          BoxDecoration(
-        color: active
-            ? primaryGreen
-            : Colors.grey.shade200,
-        shape: BoxShape.circle,
-      ),
-      child: Center(
-        child: Text(
-          number,
-          style: TextStyle(
-            color: active
-                ? Colors.white
-                : Colors.grey.shade500,
-            fontWeight:
-                FontWeight.w700,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _stepLine({
-    required bool active,
-  }) {
-    return Expanded(
-      child: Container(
-        height: 2,
-        margin:
-            const EdgeInsets.symmetric(
-          horizontal: 7,
-        ),
-        color: active
-            ? primaryGreen
-            : Colors.grey.shade200,
-      ),
-    );
-  }
-
-  // ==========================================================
-  // CURRENT STEP
-  // ==========================================================
-
-  Widget _buildCurrentStep() {
-    switch (currentStep) {
-      case 1:
-        return _buildOtpStep();
-
-      case 2:
-        return _buildPasswordStep();
-
-      default:
-        return _buildPhoneStep();
-    }
-  }
-
-  // ==========================================================
-  // PHONE STEP
-  // ==========================================================
-
-  Widget _buildPhoneStep() {
-    return Column(
-      key:
-          const ValueKey('phone'),
-      crossAxisAlignment:
-          CrossAxisAlignment.start,
-      children: [
-        _buildLabel(
-          'Registered Phone Number',
-        ),
-
-        const SizedBox(
-          height: 9,
-        ),
-
-        _buildTextField(
-          controller:
-              phoneController,
-          hint:
-              'Enter your phone number',
-          icon:
-              Icons.phone_outlined,
-          keyboardType:
-              TextInputType.phone,
-        ),
-
-        const SizedBox(
-          height: 24,
-        ),
-
-        _buildButton(
-          text: 'Send OTP',
-          icon:
-              Icons.sms_outlined,
-          onPressed:
-              isLoading
-                  ? null
-                  : _sendOtp,
-        ),
-      ],
-    );
-  }
-
-  // ==========================================================
-  // OTP STEP
-  // ==========================================================
-
-  Widget _buildOtpStep() {
-    return Column(
-      key:
-          const ValueKey('otp'),
-      crossAxisAlignment:
-          CrossAxisAlignment.start,
-      children: [
-        _buildLabel(
-          'Verification Code',
-        ),
-
-        const SizedBox(
-          height: 9,
-        ),
-
-        _buildTextField(
-          controller:
-              otpController,
-          hint:
-              'Enter 6-digit OTP',
-          icon:
-              Icons.password_rounded,
-          keyboardType:
-              TextInputType.number,
-          maxLength: 6,
-        ),
-
-        const SizedBox(
-          height: 24,
-        ),
-
-        _buildButton(
-          text: 'Verify OTP',
-          icon:
-              Icons.verified_outlined,
-          onPressed:
-              isLoading
-                  ? null
-                  : _verifyOtp,
-        ),
-
-        const SizedBox(
-          height: 14,
-        ),
-
-        Center(
-          child: TextButton(
-            onPressed:
-                isLoading
-                    ? null
-                    : _sendOtp,
-            child: const Text(
-              'Resend OTP',
-              style:
-                  TextStyle(
-                color:
-                    primaryGreen,
-                fontWeight:
-                    FontWeight.w700,
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ==========================================================
-  // PASSWORD STEP
-  // ==========================================================
-
-  Widget _buildPasswordStep() {
-    return Column(
-      key:
-          const ValueKey('password'),
-      crossAxisAlignment:
-          CrossAxisAlignment.start,
-      children: [
-        _buildLabel(
-          'New Password',
-        ),
-
-        const SizedBox(
-          height: 9,
-        ),
-
-        _buildTextField(
-          controller:
-              passwordController,
-          hint:
-              'Enter new password',
-          icon:
-              Icons.lock_outline_rounded,
-          obscureText:
-              obscurePassword,
-          suffixIcon:
-              IconButton(
-            onPressed: () {
-              setState(() {
-                obscurePassword =
-                    !obscurePassword;
-              });
-            },
-            icon: Icon(
-              obscurePassword
-                  ? Icons
-                      .visibility_off_outlined
-                  : Icons
-                      .visibility_outlined,
-            ),
-          ),
-        ),
-
-        const SizedBox(
-          height: 18,
-        ),
-
-        _buildLabel(
-          'Confirm Password',
-        ),
-
-        const SizedBox(
-          height: 9,
-        ),
-
-        _buildTextField(
-          controller:
-              confirmPasswordController,
-          hint:
-              'Re-enter new password',
-          icon:
-              Icons.lock_outline_rounded,
-          obscureText:
-              obscureConfirmPassword,
-          suffixIcon:
-              IconButton(
-            onPressed: () {
-              setState(() {
-                obscureConfirmPassword =
-                    !obscureConfirmPassword;
-              });
-            },
-            icon: Icon(
-              obscureConfirmPassword
-                  ? Icons
-                      .visibility_off_outlined
-                  : Icons
-                      .visibility_outlined,
-            ),
-          ),
-        ),
-
-        const SizedBox(
-          height: 24,
-        ),
-
-        _buildButton(
-          text: 'Reset Password',
-          icon:
-              Icons
-                  .check_circle_outline_rounded,
-          onPressed:
-              isLoading
-                  ? null
-                  : _resetPassword,
-        ),
-      ],
-    );
-  }
-
-  // ==========================================================
-  // LABEL
-  // ==========================================================
-
-  Widget _buildLabel(
-    String text,
-  ) {
-    return Text(
-      text,
-      style:
-          const TextStyle(
-        fontSize: 13,
-        fontWeight:
-            FontWeight.w700,
-        color: darkText,
-      ),
-    );
-  }
-
-  // ==========================================================
-  // TEXT FIELD
-  // ==========================================================
-
-  Widget _buildTextField({
-    required TextEditingController controller,
-    required String hint,
-    required IconData icon,
-    TextInputType? keyboardType,
-    bool obscureText = false,
-    Widget? suffixIcon,
-    int? maxLength,
-  }) {
-    return TextField(
-      controller:
-          controller,
-      keyboardType:
-          keyboardType,
-      obscureText:
-          obscureText,
-      maxLength:
-          maxLength,
-      style:
-          const TextStyle(
-        fontWeight:
-            FontWeight.w600,
-        color: darkText,
-      ),
-      decoration:
-          InputDecoration(
-        counterText: '',
-        hintText:
-            hint,
-        hintStyle:
-            TextStyle(
-          color:
-              Colors.grey.shade500,
-          fontWeight:
-              FontWeight.w400,
-        ),
-        prefixIcon:
-            Icon(
-          icon,
-          color:
-              primaryGreen,
-        ),
-        suffixIcon:
-            suffixIcon,
-        filled: true,
-        fillColor:
-            Colors.grey.shade100,
-        contentPadding:
-            const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 16,
-        ),
-        border:
-            OutlineInputBorder(
-          borderRadius:
-              BorderRadius.circular(
-            15,
-          ),
-          borderSide:
-              BorderSide.none,
-        ),
-        enabledBorder:
-            OutlineInputBorder(
-          borderRadius:
-              BorderRadius.circular(
-            15,
-          ),
-          borderSide:
-              BorderSide.none,
-        ),
-        focusedBorder:
-            OutlineInputBorder(
-          borderRadius:
-              BorderRadius.circular(
-            15,
-          ),
-          borderSide:
-              const BorderSide(
-            color:
-                primaryGreen,
-            width: 1.4,
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ==========================================================
-  // BUTTON
-  // ==========================================================
-
-  Widget _buildButton({
-    required String text,
-    required IconData icon,
-    required VoidCallback? onPressed,
-  }) {
-    return SizedBox(
-      width:
-          double.infinity,
-      height: 54,
-      child:
-          ElevatedButton(
-        onPressed:
-            onPressed,
-        style:
-            ElevatedButton.styleFrom(
-          backgroundColor:
-              primaryGreen,
-          disabledBackgroundColor:
-              primaryGreen
-                  .withOpacity(
-            0.55,
-          ),
-          elevation: 0,
-          shape:
-              RoundedRectangleBorder(
-            borderRadius:
-                BorderRadius.circular(
-              15,
-            ),
-          ),
-        ),
-        child: isLoading
-            ? const SizedBox(
-                width: 22,
-                height: 22,
-                child:
-                    CircularProgressIndicator(
-                  strokeWidth:
-                      2.5,
-                  valueColor:
-                      AlwaysStoppedAnimation<
-                          Color>(
-                    Colors.white,
-                  ),
-                ),
-              )
-            : Row(
-                mainAxisAlignment:
-                    MainAxisAlignment
-                        .center,
-                children: [
-                  Icon(
-                    icon,
-                    size: 21,
-                    color:
-                        Colors.white,
-                  ),
-                  const SizedBox(
-                    width: 9,
-                  ),
-                  Text(
-                    text,
-                    style:
-                        const TextStyle(
-                      color:
-                          Colors.white,
-                      fontSize:
-                          15,
-                      fontWeight:
-                          FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
       ),
     );
   }
