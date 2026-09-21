@@ -14,7 +14,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 const API_URL =
-  "http://localhost:5000/api/admin/collectors";
+  "https://final-year-research-rust.vercel.app/api/admin/collectors";
 
 const AddCollector = () => {
   const navigate = useNavigate();

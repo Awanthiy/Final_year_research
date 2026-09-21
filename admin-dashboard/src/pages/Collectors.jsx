@@ -25,7 +25,7 @@ import {
 } from "react";
 
 const API_URL =
-  "http://localhost:5000/api/admin/collectors";
+  "https://final-year-research-rust.vercel.app/api/admin/collectors";
 
 /* =========================================================
    BALANGODA AREA LIST

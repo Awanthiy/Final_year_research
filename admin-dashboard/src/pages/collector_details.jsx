@@ -31,7 +31,7 @@ import {
 } from "react-router-dom";
 
 const API_BASE_URL =
-  "http://localhost:5000/api/admin/collectors";
+  "https://final-year-research-rust.vercel.app/api/admin/collectors";
 
 /* =========================================================
    HELPERS

@@ -31,8 +31,8 @@ import {
   YAxis,
 } from "recharts";
 
-const FARMER_API = "http://localhost:5000/api/admin/farmers";
-const ROUTES_API = "http://localhost:5000/api/admin/collectors/routes";
+const FARMER_API = "https://final-year-research-rust.vercel.app/api/admin/farmers";
+const ROUTES_API = "https://final-year-research-rust.vercel.app/api/admin/collectors/routes";
 
 const COLLECTION_SUMMARY_API = (farmerId) =>
   `${FARMER_API}/${farmerId}/collection-summary`;

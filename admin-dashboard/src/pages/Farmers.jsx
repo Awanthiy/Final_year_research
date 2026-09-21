@@ -15,7 +15,7 @@ import {
   X,
 } from "lucide-react";
 
-const API_BASE_URL = "http://localhost:5000/api/admin/farmers";
+const API_BASE_URL = "https://final-year-research-rust.vercel.app/api/admin/farmers";
 
 /* =========================================================
    BALANGODA AREA LIST

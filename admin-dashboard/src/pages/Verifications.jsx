@@ -18,7 +18,7 @@ import {
 // ==========================================================
 
 const API_BASE_URL =
-  "http://localhost:5000";
+  "https://final-year-research-rust.vercel.app";
 
 // ==========================================================
 // HELPERS

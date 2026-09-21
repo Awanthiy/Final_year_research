@@ -26,7 +26,7 @@ import {
 import AdminNotifications from "./AdminNotifications";
 
 const API_BASE_URL =
-  "http://localhost:5000";
+  "https://final-year-research-rust.vercel.app";
 
 const Topbar = () => {
   const navigate = useNavigate();

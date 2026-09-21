@@ -32,7 +32,7 @@ import { useEffect, useState } from "react";
    API
 ========================================================= */
 
-const API_BASE_URL = "http://localhost:5000";
+const API_BASE_URL = "https://final-year-research-rust.vercel.app";
 
 /* =========================================================
    SUMMARY CARD
