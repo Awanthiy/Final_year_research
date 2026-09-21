@@ -8,6 +8,11 @@ import {
   useState,
 } from "react";
 
+import {
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
+
 // ==========================================================
 // API
 // ==========================================================
@@ -54,6 +59,10 @@ const formatMoney = (value) => {
 // ==========================================================
 
 function Verifications() {
+  const navigate = useNavigate();
+
+  const location = useLocation();
+
   const [
     collections,
     setCollections,
@@ -64,23 +73,20 @@ function Verifications() {
     setLoading,
   ] = useState(true);
 
-  const [
-    actionLoading,
-    setActionLoading,
-  ] = useState(false);
-
-  const [
-    selectedCollection,
-    setSelectedCollection,
-  ] = useState(null);
+  // --------------------------------------------------------
+  // Message can arrive from the details page
+  // (after approve / reject)
+  // --------------------------------------------------------
 
   const [
     message,
     setMessage,
-  ] = useState({
-    type: "",
-    text: "",
-  });
+  ] = useState(
+    location.state?.message || {
+      type: "",
+      text: "",
+    }
+  );
 
   // ========================================================
   // GET TOKEN
@@ -128,11 +134,6 @@ function Verifications() {
       setLoading(true);
 
       try {
-        setMessage({
-          type: "",
-          text: "",
-        });
-
         const response =
           await fetch(
             `${API_BASE_URL}/api/collections/admin/pending`,
@@ -192,187 +193,43 @@ function Verifications() {
 
   useEffect(() => {
     loadPendingCollections();
+
+    // Clear router state so the message
+    // does not reappear after a browser refresh
+    if (location.state?.message) {
+      navigate(location.pathname, {
+        replace: true,
+        state: null,
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // ========================================================
-  // APPROVE COLLECTION
+  // REFRESH
   // ========================================================
 
-  const handleApprove =
-    async (id) => {
-      if (!id) {
-        setMessage({
-          type: "error",
-          text:
-            "Collection ID is missing.",
-        });
+  const handleRefresh = () => {
+    setMessage({
+      type: "",
+      text: "",
+    });
 
-        return;
-      }
-
-      const confirmed =
-        window.confirm(
-          "Are you sure you want to approve this collection?"
-        );
-
-      if (!confirmed) {
-        return;
-      }
-
-      setActionLoading(true);
-
-      try {
-        console.log(
-          "APPROVING COLLECTION ID:",
-          id
-        );
-
-        const response =
-          await fetch(
-            `${API_BASE_URL}/api/collections/admin/${id}/approve`,
-            {
-              method: "PATCH",
-              headers:
-                getHeaders(),
-            }
-          );
-
-        const data =
-          await response.json();
-
-        console.log(
-          "APPROVE RESPONSE:",
-          response.status,
-          data
-        );
-
-        if (
-          !response.ok ||
-          !data.success
-        ) {
-          throw new Error(
-            data.message ||
-              "Failed to approve collection"
-          );
-        }
-
-        setMessage({
-          type: "success",
-          text:
-            "Collection approved successfully.",
-        });
-
-        setSelectedCollection(
-          null
-        );
-
-        await loadPendingCollections();
-      } catch (error) {
-        console.error(
-          "Approve error:",
-          error
-        );
-
-        setMessage({
-          type: "error",
-          text:
-            error.message ||
-            "Unable to approve collection.",
-        });
-      } finally {
-        setActionLoading(false);
-      }
-    };
+    loadPendingCollections();
+  };
 
   // ========================================================
-  // REJECT COLLECTION
+  // OPEN DETAILS PAGE
   // ========================================================
 
-  const handleReject =
-    async (id) => {
-      if (!id) {
-        setMessage({
-          type: "error",
-          text:
-            "Collection ID is missing.",
-        });
-
-        return;
+  const openDetails = (collection) => {
+    navigate(
+      `/verifications/${collection.id}`,
+      {
+        state: { collection },
       }
-
-      const confirmed =
-        window.confirm(
-          "Are you sure you want to reject this collection?"
-        );
-
-      if (!confirmed) {
-        return;
-      }
-
-      setActionLoading(true);
-
-      try {
-        console.log(
-          "REJECTING COLLECTION ID:",
-          id
-        );
-
-        const response =
-          await fetch(
-            `${API_BASE_URL}/api/collections/admin/${id}/reject`,
-            {
-              method: "PATCH",
-              headers:
-                getHeaders(),
-            }
-          );
-
-        const data =
-          await response.json();
-
-        console.log(
-          "REJECT RESPONSE:",
-          response.status,
-          data
-        );
-
-        if (
-          !response.ok ||
-          !data.success
-        ) {
-          throw new Error(
-            data.message ||
-              "Failed to reject collection"
-          );
-        }
-
-        setMessage({
-          type: "success",
-          text:
-            "Collection rejected successfully.",
-        });
-
-        setSelectedCollection(
-          null
-        );
-
-        await loadPendingCollections();
-      } catch (error) {
-        console.error(
-          "Reject error:",
-          error
-        );
-
-        setMessage({
-          type: "error",
-          text:
-            error.message ||
-            "Unable to reject collection.",
-        });
-      } finally {
-        setActionLoading(false);
-      }
-    };
+    );
+  };
 
   // ========================================================
   // PAGE
@@ -465,9 +322,7 @@ function Verifications() {
 
           <button
             type="button"
-            onClick={
-              loadPendingCollections
-            }
+            onClick={handleRefresh}
             disabled={loading}
             className="flex h-10 items-center justify-center gap-2 rounded-xl border border-[#E7ECE9] bg-white px-4 text-[10px] font-semibold text-[#475467] transition hover:bg-[#F5F7F6] disabled:cursor-not-allowed disabled:opacity-60"
           >
@@ -715,7 +570,7 @@ function Verifications() {
                         <button
                           type="button"
                           onClick={() =>
-                            setSelectedCollection(
+                            openDetails(
                               collection
                             )
                           }
@@ -740,304 +595,6 @@ function Verifications() {
         </div>
 
       </div>
-
-      {/* ==================================================
-          DETAILS MODAL
-      ================================================== */}
-
-      {selectedCollection && (
-        <div
-          className="fixed inset-0 z-[1000] flex items-center justify-center bg-[rgba(20,30,24,0.45)] p-5"
-          onClick={() =>
-            setSelectedCollection(null)
-          }
-        >
-
-          <div
-            className="w-full max-w-[760px] max-h-[90vh] overflow-y-auto rounded-2xl bg-white shadow-[0_20px_60px_rgba(0,0,0,0.18)]"
-            onClick={(event) =>
-              event.stopPropagation()
-            }
-          >
-
-            {/* MODAL HEADER */}
-
-            <div className="flex items-start justify-between border-b border-[#EEF1EF] px-6 py-5">
-
-              <div>
-
-                <p className="text-[9px] font-medium uppercase tracking-[0.05em] text-[#98A2B3]">
-                  Collection Details
-                </p>
-
-                <h2 className="mt-1 text-[17px] font-bold text-[#18211D]">
-                  {selectedCollection.collection_id ||
-                    "---"}
-                </h2>
-
-              </div>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setSelectedCollection(
-                    null
-                  )
-                }
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F4F6F4] text-[20px] text-[#667085]"
-              >
-                ×
-              </button>
-
-            </div>
-
-            {/* ==================================================
-                COLLECTION INFORMATION
-            ================================================== */}
-
-            <div className="border-b border-[#EEF1EF] px-6 py-5">
-
-              <h3 className="mb-4 text-[13px] font-bold text-[#18211D]">
-                Collection Information
-              </h3>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-
-                <Detail
-                  label="Collection ID"
-                  value={
-                    selectedCollection.collection_id
-                  }
-                />
-
-                <Detail
-                  label="Date"
-                  value={formatDate(
-                    selectedCollection.collection_date
-                  )}
-                />
-
-                <Detail
-                  label="Gross Weight"
-                  value={`${Number(
-                    selectedCollection.gross_weight ||
-                      0
-                  ).toFixed(2)} kg`}
-                />
-
-                <Detail
-                  label="Bag Count"
-                  value={
-                    selectedCollection.bag_count
-                  }
-                />
-
-                <Detail
-                  label="Bag Deduction"
-                  value={`${Number(
-                    selectedCollection.bag_deduction ||
-                      0
-                  ).toFixed(2)} kg`}
-                />
-
-                <Detail
-                  label="Other Deduction"
-                  value={`${Number(
-                    selectedCollection.other_deduction ||
-                      0
-                  ).toFixed(2)} kg`}
-                />
-
-                <Detail
-                  label="Total Deduction"
-                  value={`${Number(
-                    selectedCollection.total_deduction ||
-                      0
-                  ).toFixed(2)} kg`}
-                />
-
-                <Detail
-                  label="Net Weight"
-                  value={`${Number(
-                    selectedCollection.net_weight ||
-                      0
-                  ).toFixed(2)} kg`}
-                  highlight
-                />
-
-                <Detail
-                  label="Rate"
-                  value={formatMoney(
-                    selectedCollection.rate
-                  )}
-                />
-
-                <Detail
-                  label="Estimated Value"
-                  value={formatMoney(
-                    selectedCollection.estimated_value
-                  )}
-                  highlight
-                />
-
-              </div>
-
-            </div>
-
-            {/* ==================================================
-                FARMER INFORMATION
-            ================================================== */}
-
-            <div className="border-b border-[#EEF1EF] px-6 py-5">
-
-              <h3 className="mb-4 text-[13px] font-bold text-[#18211D]">
-                Farmer Information
-              </h3>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-
-                <Detail
-                  label="Farmer ID"
-                  value={
-                    selectedCollection.farmer_id
-                  }
-                />
-
-                <Detail
-                  label="Name"
-                  value={
-                    selectedCollection.farmer_name
-                  }
-                />
-
-                <Detail
-                  label="NIC"
-                  value={
-                    selectedCollection.farmer_nic ||
-                    "-"
-                  }
-                />
-
-                <Detail
-                  label="Phone"
-                  value={
-                    selectedCollection.farmer_phone ||
-                    "-"
-                  }
-                />
-
-              </div>
-
-            </div>
-
-            {/* ==================================================
-                COLLECTOR INFORMATION
-            ================================================== */}
-
-            <div className="border-b border-[#EEF1EF] px-6 py-5">
-
-              <h3 className="mb-4 text-[13px] font-bold text-[#18211D]">
-                Collector Information
-              </h3>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-
-                <Detail
-                  label="Collector ID"
-                  value={
-                    selectedCollection.collector_id
-                  }
-                />
-
-                <Detail
-                  label="Name"
-                  value={
-                    selectedCollection.collector_name
-                  }
-                />
-
-                <Detail
-                  label="Phone"
-                  value={
-                    selectedCollection.collector_phone ||
-                    "-"
-                  }
-                />
-
-              </div>
-
-            </div>
-
-            {/* ==================================================
-                ACTIONS
-            ================================================== */}
-
-            <div className="flex justify-end gap-3 px-6 py-5">
-
-              <button
-                type="button"
-                disabled={actionLoading}
-                onClick={() =>
-                  handleReject(
-                    selectedCollection.id
-                  )
-                }
-                className="rounded-xl bg-[#FFF1F0] px-5 py-2.5 text-[11px] font-bold text-[#D92D20] transition hover:bg-[#FDE5E3] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Reject
-              </button>
-
-              <button
-                type="button"
-                disabled={actionLoading}
-                onClick={() =>
-                  handleApprove(
-                    selectedCollection.id
-                  )
-                }
-                className="rounded-xl bg-[#0B6B2D] px-5 py-2.5 text-[11px] font-bold text-white transition hover:bg-[#095A26] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {actionLoading
-                  ? "Processing..."
-                  : "Approve Collection"}
-              </button>
-
-            </div>
-
-          </div>
-
-        </div>
-      )}
-
-    </div>
-  );
-}
-
-// ==========================================================
-// DETAIL COMPONENT
-// ==========================================================
-
-function Detail({
-  label,
-  value,
-  highlight = false,
-}) {
-  return (
-    <div className="rounded-xl bg-[#F8FAF8] p-3">
-
-      <span className="block text-[9px] text-[#7B8794]">
-        {label}
-      </span>
-
-      <span
-        className={`mt-1 block text-[11px] font-bold ${
-          highlight
-            ? "text-[#0B6B2D]"
-            : "text-[#18211D]"
-        }`}
-      >
-        {value || "-"}
-      </span>
 
     </div>
   );

@@ -23,6 +23,7 @@ import Collections from "./pages/Collections";
 import CollectionDetails from "./pages/CollectionDetails";
 
 import Verifications from "./pages/Verifications";
+import VerificationDetails from "./pages/VerificationDetails";
 import Reports from "./pages/Reports";
 import Settings from "./pages/Settings";
 import Notifications from "./pages/Notifications";
@@ -174,6 +175,11 @@ function App() {
           <Route
             path="/verifications"
             element={<Verifications />}
+          />
+
+          <Route
+            path="/verifications/:id"
+            element={<VerificationDetails />}
           />
 
           {/* ==================================================
