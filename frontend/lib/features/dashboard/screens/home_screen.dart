@@ -7,6 +7,12 @@ import '../../../core/services/storage_service.dart';
 import '../../../core/services/profile_image_notifier.dart';
 import '../../../core/services/language_service.dart';
 
+// ==========================================================
+// ADVANCE REQUEST SCREEN
+// ==========================================================
+
+import 'advance_request_screen.dart';
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -46,9 +52,11 @@ class _HomeScreenState extends State<HomeScreen> {
   // LANGUAGE
   // ==========================================================
 
-  LanguageService get languageService => LanguageService.instance;
+  LanguageService get languageService =>
+      LanguageService.instance;
 
-  bool get isSinhala => languageService.isSinhala;
+  bool get isSinhala =>
+      languageService.isSinhala;
 
   // ==========================================================
   // INIT
@@ -58,13 +66,18 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
 
-    // Listen for Sinhala / English changes
-    languageService.addListener(_onLanguageChanged);
+    languageService.addListener(
+      _onLanguageChanged,
+    );
 
     _loadHomeData();
 
-    if (!ProfileImageNotifier.instance.hasLoaded) {
-      ProfileImageNotifier.instance.load();
+    if (!ProfileImageNotifier
+        .instance
+        .hasLoaded) {
+      ProfileImageNotifier
+          .instance
+          .load();
     }
   }
 
@@ -84,12 +97,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
-    languageService.removeListener(_onLanguageChanged);
+    languageService.removeListener(
+      _onLanguageChanged,
+    );
+
     super.dispose();
   }
 
   // ==========================================================
-  // LOAD ALL HOME DATA
+  // LOAD HOME DATA
   // ==========================================================
 
   Future<void> _loadHomeData({
@@ -112,7 +128,8 @@ class _HomeScreenState extends State<HomeScreen> {
       // PROFILE
       // ------------------------------------------------------
 
-      final farmer = await StorageService.getFarmer();
+      final farmer =
+          await StorageService.getFarmer();
 
       // ------------------------------------------------------
       // COLLECTIONS
@@ -134,13 +151,13 @@ class _HomeScreenState extends State<HomeScreen> {
       // PROFILE DATA
       // ------------------------------------------------------
 
-      String farmerName =
+      final String farmerName =
           farmer?['full_name']?.toString() ??
               (isSinhala
                   ? 'ගොවි මහතා/මහත්මිය'
                   : 'Farmer');
 
-      String farmerId =
+      final String farmerId =
           farmer?['farmer_id']?.toString() ??
               '---';
 
@@ -151,7 +168,9 @@ class _HomeScreenState extends State<HomeScreen> {
       final collections =
           collectionResult['success'] == true
               ? List<dynamic>.from(
-                  collectionResult['collections'] ?? [],
+                  collectionResult[
+                          'collections'] ??
+                      [],
                 )
               : <dynamic>[];
 
@@ -162,12 +181,13 @@ class _HomeScreenState extends State<HomeScreen> {
       final summary =
           earningsResult['success'] == true
               ? Map<String, dynamic>.from(
-                  earningsResult['summary'] ?? {},
+                  earningsResult['summary'] ??
+                      {},
                 )
               : <String, dynamic>{};
 
       // ------------------------------------------------------
-      // CALCULATE HOME VALUES
+      // CALCULATE HOME DATA
       // ------------------------------------------------------
 
       final calculated =
@@ -180,11 +200,14 @@ class _HomeScreenState extends State<HomeScreen> {
       // ERROR HANDLING
       // ------------------------------------------------------
 
-      if (collectionResult['success'] != true &&
-          earningsResult['success'] != true) {
+      if (collectionResult['success'] !=
+              true &&
+          earningsResult['success'] !=
+              true) {
         setState(() {
           _isLoading = false;
           _isRefreshing = false;
+
           _errorMessage =
               collectionResult['message'] ??
                   earningsResult['message'] ??
@@ -231,6 +254,7 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() {
         _isLoading = false;
         _isRefreshing = false;
+
         _errorMessage =
             isSinhala
                 ? 'මුල් පිටුවේ දත්ත පූරණය කළ නොහැක'
@@ -353,8 +377,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     // --------------------------------------------------------
-    // USE BACKEND SUMMARY IF COLLECTION DATA DOES NOT
-    // CONTAIN THE MONTHLY TOTAL
+    // BACKEND SUMMARY FALLBACK
     // --------------------------------------------------------
 
     if (monthlyWeight == 0 &&
@@ -434,7 +457,8 @@ class _HomeScreenState extends State<HomeScreen> {
   // ==========================================================
 
   String _greeting() {
-    final hour = DateTime.now().hour;
+    final hour =
+        DateTime.now().hour;
 
     if (isSinhala) {
       if (hour < 12) {
@@ -460,25 +484,49 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // ==========================================================
+  // OPEN ADVANCE REQUEST
+  // ==========================================================
+
+  Future<void> _openAdvanceRequest() async {
+    if (!mounted) return;
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            const AdvanceRequestScreen(),
+      ),
+    );
+  }
+
+  // ==========================================================
   // BUILD
   // ==========================================================
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: HomeScreen.pageBg,
+      backgroundColor:
+          HomeScreen.pageBg,
+
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
-          color: HomeScreen.primaryGreen,
-          onRefresh: () => _loadHomeData(
+          color:
+              HomeScreen.primaryGreen,
+
+          onRefresh: () =>
+              _loadHomeData(
             refresh: true,
           ),
+
           child: SingleChildScrollView(
             physics:
                 const AlwaysScrollableScrollPhysics(
-              parent: BouncingScrollPhysics(),
+              parent:
+                  BouncingScrollPhysics(),
             ),
+
             padding:
                 const EdgeInsets.fromLTRB(
               16,
@@ -486,9 +534,11 @@ class _HomeScreenState extends State<HomeScreen> {
               16,
               28,
             ),
+
             child: Column(
               crossAxisAlignment:
                   CrossAxisAlignment.start,
+
               children: [
                 _buildHeader(),
 
@@ -508,7 +558,17 @@ class _HomeScreenState extends State<HomeScreen> {
                 _buildMonthlyCollectionCard(),
 
                 const SizedBox(
-                  height: 20,
+                  height: 16,
+                ),
+
+                // ==================================================
+                // ADVANCE REQUEST BUTTON
+                // ==================================================
+
+                _buildAdvanceRequestCard(),
+
+                const SizedBox(
+                  height: 22,
                 ),
 
                 _buildThisMonthSection(),
@@ -528,14 +588,17 @@ class _HomeScreenState extends State<HomeScreen> {
     return Row(
       crossAxisAlignment:
           CrossAxisAlignment.start,
+
       children: [
         Expanded(
           child: Column(
             crossAxisAlignment:
                 CrossAxisAlignment.start,
+
             children: [
               Text(
                 _greeting(),
+
                 style:
                     const TextStyle(
                   fontSize: 11,
@@ -554,9 +617,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 _isLoading
                     ? '...'
                     : _farmerName,
+
                 maxLines: 1,
+
                 overflow:
                     TextOverflow.ellipsis,
+
                 style:
                     const TextStyle(
                   fontSize: 20,
@@ -575,9 +641,10 @@ class _HomeScreenState extends State<HomeScreen> {
               Text(
                 isSinhala
                     ? 'ගොවි අංකය: '
-                      '${_isLoading ? '...' : _farmerId}'
+                        '${_isLoading ? '...' : _farmerId}'
                     : 'Farmer ID: '
-                      '${_isLoading ? '...' : _farmerId}',
+                        '${_isLoading ? '...' : _farmerId}',
+
                 style:
                     const TextStyle(
                   fontSize: 10,
@@ -601,7 +668,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
         ValueListenableBuilder<String?>(
           valueListenable:
-              ProfileImageNotifier.instance,
+              ProfileImageNotifier
+                  .instance,
+
           builder:
               (
             context,
@@ -611,21 +680,24 @@ class _HomeScreenState extends State<HomeScreen> {
             return Container(
               width: 42,
               height: 42,
+
               decoration:
                   BoxDecoration(
                 color:
                     HomeScreen.iconBg,
+
                 shape:
                     BoxShape.circle,
+
                 border:
                     Border.all(
-                  color:
-                      HomeScreen
-                          .primaryGreen
-                          .withOpacity(
+                  color: HomeScreen
+                      .primaryGreen
+                      .withOpacity(
                     0.12,
                   ),
                 ),
+
                 image: imagePath !=
                             null &&
                         imagePath.isNotEmpty
@@ -641,6 +713,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       )
                     : null,
               ),
+
               child:
                   imagePath == null ||
                           imagePath.isEmpty
@@ -667,31 +740,38 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildErrorBanner() {
     return Container(
       width: double.infinity,
+
       margin:
           const EdgeInsets.only(
         bottom: 12,
       ),
+
       padding:
           const EdgeInsets.symmetric(
         horizontal: 12,
         vertical: 10,
       ),
+
       decoration:
           BoxDecoration(
         color:
             const Color(0xFFFFF4F2),
+
         borderRadius:
             BorderRadius.circular(10),
+
         border:
             Border.all(
           color:
               const Color(0xFFF2C7C2),
         ),
       ),
+
       child: Row(
         children: [
           const Icon(
-            Icons.cloud_off_outlined,
+            Icons
+                .cloud_off_outlined,
             size: 18,
             color:
                 Color(0xFFB42318),
@@ -707,6 +787,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   (isSinhala
                       ? 'දත්ත පූරණය කළ නොහැක'
                       : 'Could not load data'),
+
               style:
                   const TextStyle(
                 fontSize: 9,
@@ -721,8 +802,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 _loadHomeData(
               refresh: true,
             ),
+
             child: const Icon(
-              Icons.refresh_rounded,
+              Icons
+                  .refresh_rounded,
               size: 18,
               color:
                   Color(0xFFB42318),
@@ -741,19 +824,21 @@ class _HomeScreenState extends State<HomeScreen> {
     return Container(
       width: double.infinity,
       height: 122,
+
       clipBehavior:
           Clip.antiAlias,
+
       decoration:
           BoxDecoration(
         borderRadius:
             BorderRadius.circular(
           14,
         ),
+
         boxShadow: [
           BoxShadow(
-            color:
-                Colors.black
-                    .withOpacity(
+            color: Colors.black
+                .withOpacity(
               0.06,
             ),
             blurRadius: 10,
@@ -762,12 +847,16 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
+
       child: Stack(
         fit: StackFit.expand,
+
         children: [
           Image.asset(
             'assets/images/home.png',
+
             fit: BoxFit.cover,
+
             errorBuilder:
                 (_, __, ___) {
               return Container(
@@ -789,15 +878,18 @@ class _HomeScreenState extends State<HomeScreen> {
                 end:
                     Alignment
                         .centerRight,
+
                 colors: [
                   Colors.black
                       .withOpacity(
                     0.55,
                   ),
+
                   Colors.black
                       .withOpacity(
                     0.20,
                   ),
+
                   Colors.transparent,
                 ],
               ),
@@ -806,20 +898,27 @@ class _HomeScreenState extends State<HomeScreen> {
 
           Padding(
             padding:
-                const EdgeInsets.symmetric(
+                const EdgeInsets
+                    .symmetric(
               horizontal: 17,
               vertical: 18,
             ),
+
             child: Column(
               crossAxisAlignment:
-                  CrossAxisAlignment.start,
+                  CrossAxisAlignment
+                      .start,
+
               mainAxisAlignment:
-                  MainAxisAlignment.center,
+                  MainAxisAlignment
+                      .center,
+
               children: [
                 Text(
                   isSinhala
                       ? 'නැවුම් දළු,'
                       : 'Fresh leaves,',
+
                   style:
                       const TextStyle(
                     fontSize: 17,
@@ -839,6 +938,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   isSinhala
                       ? 'වඩා හොඳ අනාගතයක්.'
                       : 'Better future.',
+
                   style:
                       const TextStyle(
                     fontSize: 17,
@@ -858,6 +958,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   isSinhala
                       ? 'ඔබගේ මහන්සියට ස්තුතියි!'
                       : 'Thank you for your hard work!',
+
                   style:
                       const TextStyle(
                     fontSize: 9,
@@ -884,24 +985,34 @@ class _HomeScreenState extends State<HomeScreen> {
         _monthlyWeight <= 0
             ? 0.0
             : (_monthlyWeight / 1000)
-                .clamp(0.0, 1.0);
+                .clamp(
+                0.0,
+                1.0,
+              );
 
     return Container(
       width: double.infinity,
+
       padding:
           const EdgeInsets.all(17),
+
       decoration:
           BoxDecoration(
         color:
             const Color(0xFFF4FAF5),
+
         borderRadius:
-            BorderRadius.circular(18),
+            BorderRadius.circular(
+          18,
+        ),
+
         border:
             Border.all(
           color:
               const Color(0xFFDCEBDD),
         ),
       ),
+
       child: Column(
         children: [
           // ----------------------------------------------------
@@ -910,17 +1021,22 @@ class _HomeScreenState extends State<HomeScreen> {
 
           Row(
             crossAxisAlignment:
-                CrossAxisAlignment.start,
+                CrossAxisAlignment
+                    .start,
+
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment:
-                      CrossAxisAlignment.start,
+                      CrossAxisAlignment
+                          .start,
+
                   children: [
                     Text(
                       isSinhala
                           ? 'මුළු එකතුව'
                           : 'Total collection',
+
                       style:
                           const TextStyle(
                         fontSize: 9.5,
@@ -939,6 +1055,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       _isLoading
                           ? '...'
                           : '${_monthlyWeight.toStringAsFixed(2)} kg',
+
                       style:
                           const TextStyle(
                         fontSize: 22,
@@ -956,12 +1073,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
               Column(
                 crossAxisAlignment:
-                    CrossAxisAlignment.end,
+                    CrossAxisAlignment
+                        .end,
+
                 children: [
                   Text(
                     isSinhala
                         ? 'ඇස්තමේන්තුගත ආදායම'
                         : 'Estimated earnings',
+
                     style:
                         const TextStyle(
                       fontSize: 9,
@@ -982,6 +1102,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         : _money(
                             _monthlyEarnings,
                           ),
+
                     style:
                         const TextStyle(
                       fontSize: 13,
@@ -1011,6 +1132,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 isSinhala
                     ? 'මාසික එකතුව'
                     : 'Monthly collection',
+
                 style:
                     const TextStyle(
                   fontSize: 9,
@@ -1027,6 +1149,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 _isLoading
                     ? '...'
                     : '${_monthlyWeight.toStringAsFixed(0)} kg',
+
                 style:
                     const TextStyle(
                   fontSize: 9,
@@ -1053,17 +1176,20 @@ class _HomeScreenState extends State<HomeScreen> {
                 BorderRadius.circular(
               10,
             ),
+
             child:
                 LinearProgressIndicator(
-              value:
-                  _isLoading
-                      ? null
-                      : progress,
+              value: _isLoading
+                  ? null
+                  : progress,
+
               minHeight: 7,
+
               backgroundColor:
                   const Color(
                 0xFFDCEBDF,
               ),
+
               valueColor:
                   const AlwaysStoppedAnimation<
                       Color>(
@@ -1078,6 +1204,203 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // ==========================================================
+  // ADVANCE REQUEST CARD
+  // ==========================================================
+
+  Widget _buildAdvanceRequestCard() {
+    return Material(
+      color: Colors.transparent,
+
+      child: InkWell(
+        onTap:
+            _openAdvanceRequest,
+
+        borderRadius:
+            BorderRadius.circular(
+          16,
+        ),
+
+        child: Ink(
+          width: double.infinity,
+
+          padding:
+              const EdgeInsets.symmetric(
+            horizontal: 15,
+            vertical: 14,
+          ),
+
+          decoration:
+              BoxDecoration(
+            color: Colors.white,
+
+            borderRadius:
+                BorderRadius.circular(
+              16,
+            ),
+
+            border:
+                Border.all(
+              color:
+                  const Color(
+                0xFFDCEBDD,
+              ),
+            ),
+
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black
+                    .withOpacity(
+                  0.025,
+                ),
+                blurRadius: 8,
+                offset:
+                    const Offset(
+                  0,
+                  3,
+                ),
+              ),
+            ],
+          ),
+
+          child: Row(
+            children: [
+              // ------------------------------------------------
+              // ICON
+              // ------------------------------------------------
+
+              Container(
+                width: 43,
+                height: 43,
+
+                decoration:
+                    BoxDecoration(
+                  color:
+                      const Color(
+                    0xFFEBF5EE,
+                  ),
+
+                  borderRadius:
+                      BorderRadius.circular(
+                    12,
+                  ),
+                ),
+
+                child: const Icon(
+                  Icons
+                      .account_balance_wallet_outlined,
+
+                  size: 21,
+
+                  color:
+                      HomeScreen
+                          .primaryGreen,
+                ),
+              ),
+
+              const SizedBox(
+                width: 12,
+              ),
+
+              // ------------------------------------------------
+              // TEXT
+              // ------------------------------------------------
+
+              Expanded(
+                child: Column(
+                  crossAxisAlignment:
+                      CrossAxisAlignment
+                          .start,
+
+                  children: [
+                    Text(
+                      isSinhala
+                          ? 'අත්තිකාරමක් ඉල්ලන්න'
+                          : 'Request an Advance',
+
+                      style:
+                          const TextStyle(
+                        fontSize: 12,
+                        fontWeight:
+                            FontWeight.w800,
+                        color:
+                            HomeScreen
+                                .textDark,
+                      ),
+                    ),
+
+                    const SizedBox(
+                      height: 3,
+                    ),
+
+                    Text(
+                      isSinhala
+                          ? 'ඔබගේ ලබාගත හැකි ආදායමෙන් අත්තිකාරමක් ඉල්ලන්න.'
+                          : 'Request an advance from your available earnings.',
+
+                      maxLines: 2,
+
+                      overflow:
+                          TextOverflow
+                              .ellipsis,
+
+                      style:
+                          const TextStyle(
+                        fontSize: 9,
+                        height: 1.35,
+                        color:
+                            Color(
+                          0xFF667085,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(
+                width: 8,
+              ),
+
+              // ------------------------------------------------
+              // ARROW
+              // ------------------------------------------------
+
+              Container(
+                width: 30,
+                height: 30,
+
+                decoration:
+                    BoxDecoration(
+                  color:
+                      HomeScreen
+                          .primaryGreen
+                          .withOpacity(
+                    0.08,
+                  ),
+
+                  shape:
+                      BoxShape.circle,
+                ),
+
+                child: const Icon(
+                  Icons
+                      .arrow_forward_ios_rounded,
+
+                  size: 13,
+
+                  color:
+                      HomeScreen
+                          .primaryGreen,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ==========================================================
   // THIS MONTH
   // ==========================================================
 
@@ -1085,11 +1408,13 @@ class _HomeScreenState extends State<HomeScreen> {
     return Column(
       crossAxisAlignment:
           CrossAxisAlignment.start,
+
       children: [
         Text(
           isSinhala
               ? 'මෙම මාසය'
               : 'This Month',
+
           style:
               const TextStyle(
             fontSize: 13,
@@ -1107,14 +1432,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
         Container(
           width: double.infinity,
+
           decoration:
               BoxDecoration(
-            color:
-                Colors.white,
+            color: Colors.white,
+
             borderRadius:
                 BorderRadius.circular(
               14,
             ),
+
             border:
                 Border.all(
               color:
@@ -1123,6 +1450,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
+
           child: Column(
             children: [
               // ------------------------------------------------
@@ -1132,17 +1460,20 @@ class _HomeScreenState extends State<HomeScreen> {
               _buildSummaryRow(
                 icon:
                     Icons.eco_outlined,
-                label:
-                    isSinhala
-                        ? 'එකතුව'
-                        : 'Collection',
+
+                label: isSinhala
+                    ? 'එකතුව'
+                    : 'Collection',
+
                 value: _isLoading
                     ? '...'
                     : '${_monthlyWeight.toStringAsFixed(2)} kg',
+
                 iconColor:
                     const Color(
                   0xFF1E7A3F,
                 ),
+
                 iconBackground:
                     const Color(
                   0xFFEBF5EE,
@@ -1157,20 +1488,24 @@ class _HomeScreenState extends State<HomeScreen> {
 
               _buildSummaryRow(
                 icon:
-                    Icons.payments_outlined,
-                label:
-                    isSinhala
-                        ? 'ඇස්තමේන්තුගත ආදායම'
-                        : 'Estimated Earnings',
+                    Icons
+                        .payments_outlined,
+
+                label: isSinhala
+                    ? 'ඇස්තමේන්තුගත ආදායම'
+                    : 'Estimated Earnings',
+
                 value: _isLoading
                     ? '...'
                     : _money(
                         _monthlyEarnings,
                       ),
+
                 iconColor:
                     const Color(
                   0xFF1E7A3F,
                 ),
+
                 iconBackground:
                     const Color(
                   0xFFEBF5EE,
@@ -1184,24 +1519,27 @@ class _HomeScreenState extends State<HomeScreen> {
               // ------------------------------------------------
 
               _buildSummaryRow(
-                icon:
-                    Icons
-                        .verified_outlined,
-                label:
-                    isSinhala
-                        ? 'තහවුරු කළ එකතු කිරීම්'
-                        : 'Verified Collections',
+                icon: Icons
+                    .verified_outlined,
+
+                label: isSinhala
+                    ? 'තහවුරු කළ එකතු කිරීම්'
+                    : 'Verified Collections',
+
                 value: _isLoading
                     ? '...'
                     : '$_verifiedCount',
+
                 iconColor:
                     const Color(
                   0xFF3974C8,
                 ),
+
                 iconBackground:
                     const Color(
                   0xFFEEF4FF,
                 ),
+
                 valueColor:
                     const Color(
                   0xFF2D62A8,
@@ -1215,23 +1553,27 @@ class _HomeScreenState extends State<HomeScreen> {
               // ------------------------------------------------
 
               _buildSummaryRow(
-                icon:
-                    Icons.schedule_rounded,
-                label:
-                    isSinhala
-                        ? 'තහවුරු කිරීමට නියමිත'
-                        : 'Pending Verification',
+                icon: Icons
+                    .schedule_rounded,
+
+                label: isSinhala
+                    ? 'තහවුරු කිරීමට නියමිත'
+                    : 'Pending Verification',
+
                 value: _isLoading
                     ? '...'
                     : '$_pendingCount',
+
                 iconColor:
                     const Color(
                   0xFFE58A16,
                 ),
+
                 iconBackground:
                     const Color(
                   0xFFFFF4E5,
                 ),
+
                 valueColor:
                     const Color(
                   0xFFB56A0A,
@@ -1247,13 +1589,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
         Padding(
           padding:
-              const EdgeInsets.symmetric(
+              const EdgeInsets
+                  .symmetric(
             horizontal: 3,
           ),
+
           child: Text(
             isSinhala
                 ? 'ඇස්තමේන්තුගත ආදායම ඔබගේ තේ එකතු කිරීමේ වාර්තා මත ගණනය කර ඇත. ගෙවීම් ක්‍රියාවලිය මෙයට ඇතුළත් නොවේ.'
                 : 'Estimated earnings are calculated from your collection records. Payment processing is not included.',
+
             style:
                 const TextStyle(
               fontSize: 8.5,
@@ -1277,6 +1622,7 @@ class _HomeScreenState extends State<HomeScreen> {
     required String value,
     required Color iconColor,
     required Color iconBackground,
+
     Color valueColor =
         HomeScreen.darkGreen,
   }) {
@@ -1286,20 +1632,24 @@ class _HomeScreenState extends State<HomeScreen> {
         horizontal: 13,
         vertical: 12,
       ),
+
       child: Row(
         children: [
           Container(
             width: 30,
             height: 30,
+
             decoration:
                 BoxDecoration(
               color:
                   iconBackground,
+
               borderRadius:
                   BorderRadius.circular(
                 9,
               ),
             ),
+
             child: Icon(
               icon,
               size: 16,
@@ -1315,6 +1665,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Expanded(
             child: Text(
               label,
+
               style:
                   const TextStyle(
                 fontSize: 11,
@@ -1328,8 +1679,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
           Text(
             value,
+
             textAlign:
                 TextAlign.end,
+
             style:
                 TextStyle(
               fontSize: 11,
