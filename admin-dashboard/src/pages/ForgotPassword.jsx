@@ -13,7 +13,8 @@ import {
 // API
 // ==========================================================
 
-const API_BASE_URL = "http://localhost:5000";
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
 
 // ==========================================================
 // ADMIN FORGOT PASSWORD
@@ -21,10 +22,6 @@ const API_BASE_URL = "http://localhost:5000";
 
 const ForgotPassword = () => {
   const navigate = useNavigate();
-
-  // ========================================================
-  // STATE
-  // ========================================================
 
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
@@ -38,6 +35,14 @@ const ForgotPassword = () => {
     e.preventDefault();
 
     setError("");
+
+    const cleanEmail = email.trim();
+
+    if (!cleanEmail) {
+      setError("Please enter your admin email address.");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -45,36 +50,48 @@ const ForgotPassword = () => {
         `${API_BASE_URL}/api/admin-auth/forgot-password`,
         {
           method: "POST",
-
           headers: {
             "Content-Type": "application/json",
           },
-
           body: JSON.stringify({
-            email: email.trim(),
+            email: cleanEmail,
           }),
         }
       );
 
-      const data = await response.json();
+      let data = {};
+
+      try {
+        data = await response.json();
+      } catch {
+        data = {};
+      }
 
       if (!response.ok || !data.success) {
-        setError(data.message || "Failed to send OTP");
+        setError(
+          data.message ||
+            "Unable to send OTP. Please try again."
+        );
         return;
       }
 
-      // ------------------------------------------------------
-      // OTP SENT — GO TO RESET PASSWORD PAGE
-      // ------------------------------------------------------
+      // ====================================================
+      // OTP SENT
+      // ====================================================
 
       navigate("/admin/reset-password", {
-        state: { email: email.trim() },
+        state: {
+          email: cleanEmail,
+        },
       });
     } catch (err) {
-      console.error("Forgot password error:", err);
+      console.error(
+        "Forgot password error:",
+        err
+      );
 
       setError(
-        "Unable to connect to the server. Please make sure the backend is running."
+        "Unable to connect to the server. Please check your backend connection."
       );
     } finally {
       setLoading(false);
@@ -115,7 +132,7 @@ const ForgotPassword = () => {
 
         <button
           type="button"
-          onClick={() => navigate("/admin/login")}
+          onClick={() => navigate("/login")}
           disabled={loading}
           className="
             mb-5
@@ -149,7 +166,10 @@ const ForgotPassword = () => {
             text-[#0B6B2D]
           "
         >
-          <MessageSquareLock size={25} strokeWidth={1.8} />
+          <MessageSquareLock
+            size={25}
+            strokeWidth={1.8}
+          />
         </div>
 
         {/* HEADING */}
@@ -166,7 +186,13 @@ const ForgotPassword = () => {
             Forgot Password?
           </h1>
 
-          <p className="mt-2 text-[11px] text-[#667085]">
+          <p
+            className="
+              mt-2
+              text-[11px]
+              text-[#667085]
+            "
+          >
             Enter your admin email and we'll send a one-time
             <br />
             password (OTP) to your registered phone number.
@@ -175,7 +201,12 @@ const ForgotPassword = () => {
 
         {/* FORM */}
 
-        <form onSubmit={handleSubmit} className="mt-7 space-y-4">
+        <form
+          onSubmit={handleSubmit}
+          className="mt-7 space-y-4"
+        >
+          {/* EMAIL */}
+
           <div>
             <label
               htmlFor="email"
@@ -209,7 +240,10 @@ const ForgotPassword = () => {
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
-                  if (error) setError("");
+
+                  if (error) {
+                    setError("");
+                  }
                 }}
                 placeholder="Enter your admin email"
                 required
@@ -228,15 +262,11 @@ const ForgotPassword = () => {
                   text-[#17211C]
                   outline-none
                   transition-all
-
                   placeholder:text-[#939B96]
-
                   hover:border-[#BCCBC1]
-
                   focus:border-[#0B6B2D]
                   focus:ring-4
                   focus:ring-[#0B6B2D]/10
-
                   disabled:cursor-not-allowed
                   disabled:bg-[#F5F7F5]
                 "
@@ -244,7 +274,7 @@ const ForgotPassword = () => {
             </div>
           </div>
 
-          {/* ERROR MESSAGE */}
+          {/* ERROR */}
 
           {error && (
             <div
@@ -262,16 +292,26 @@ const ForgotPassword = () => {
             >
               <AlertCircle
                 size={16}
-                className="mt-0.5 shrink-0 text-[#C0392B]"
+                className="
+                  mt-0.5
+                  shrink-0
+                  text-[#C0392B]
+                "
               />
 
-              <p className="text-[10px] leading-4 text-[#B42318]">
+              <p
+                className="
+                  text-[10px]
+                  leading-4
+                  text-[#B42318]
+                "
+              >
                 {error}
               </p>
             </div>
           )}
 
-          {/* SUBMIT BUTTON */}
+          {/* SEND OTP */}
 
           <button
             type="submit"
@@ -291,23 +331,26 @@ const ForgotPassword = () => {
               shadow-[0_8px_20px_rgba(11,107,45,0.18)]
               transition-all
               duration-200
-
               hover:bg-[#075523]
               hover:shadow-[0_11px_25px_rgba(11,107,45,0.23)]
-
               active:scale-[0.995]
-
               disabled:cursor-not-allowed
               disabled:opacity-70
             "
           >
             {loading ? (
               <>
-                <LoaderCircle size={17} className="animate-spin" />
+                <LoaderCircle
+                  size={17}
+                  className="animate-spin"
+                />
                 Sending OTP...
               </>
             ) : (
-              "Send OTP"
+              <>
+                <MessageSquareLock size={16} />
+                Send OTP
+              </>
             )}
           </button>
         </form>

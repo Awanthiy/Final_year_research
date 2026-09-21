@@ -15,7 +15,8 @@ import {
 // API
 // ==========================================================
 
-const API_BASE_URL = "http://localhost:5000";
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
 
 // ==========================================================
 // ADMIN RESET PASSWORD
@@ -25,23 +26,36 @@ const ResetPassword = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Email passed from the Forgot Password page. If someone lands
-  // here directly, let them type it in instead.
-  const emailFromState = location.state?.email || "";
+  const emailFromState =
+    location.state?.email || "";
 
   // ========================================================
   // STATE
   // ========================================================
 
-  const [email, setEmail] = useState(emailFromState);
-  const [otp, setOtp] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+  const [email, setEmail] =
+    useState(emailFromState);
 
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState(false);
+  const [otp, setOtp] =
+    useState("");
+
+  const [newPassword, setNewPassword] =
+    useState("");
+
+  const [confirmPassword, setConfirmPassword] =
+    useState("");
+
+  const [showPassword, setShowPassword] =
+    useState(false);
+
+  const [loading, setLoading] =
+    useState(false);
+
+  const [error, setError] =
+    useState("");
+
+  const [success, setSuccess] =
+    useState(false);
 
   // ========================================================
   // HANDLE SUBMIT
@@ -52,13 +66,33 @@ const ResetPassword = () => {
 
     setError("");
 
-    if (newPassword !== confirmPassword) {
-      setError("Passwords do not match");
+    const cleanEmail = email.trim();
+    const cleanOtp = otp.trim();
+
+    if (!cleanEmail) {
+      setError("Please enter your email address.");
+      return;
+    }
+
+    if (!cleanOtp || cleanOtp.length !== 6) {
+      setError("Please enter the 6-digit OTP.");
+      return;
+    }
+
+    if (!newPassword) {
+      setError("Please enter a new password.");
       return;
     }
 
     if (newPassword.length < 6) {
-      setError("Password must be at least 6 characters");
+      setError(
+        "Password must be at least 6 characters."
+      );
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setError("Passwords do not match.");
       return;
     }
 
@@ -75,34 +109,49 @@ const ResetPassword = () => {
           },
 
           body: JSON.stringify({
-            email: email.trim(),
-            otp: otp.trim(),
+            email: cleanEmail,
+            otp: cleanOtp,
             newPassword,
           }),
         }
       );
 
-      const data = await response.json();
+      let data = {};
+
+      try {
+        data = await response.json();
+      } catch {
+        data = {};
+      }
 
       if (!response.ok || !data.success) {
-        setError(data.message || "Failed to reset password");
+        setError(
+          data.message ||
+            "Failed to reset password."
+        );
         return;
       }
 
-      // ------------------------------------------------------
-      // PASSWORD RESET — REDIRECT TO LOGIN
-      // ------------------------------------------------------
+      // ====================================================
+      // SUCCESS
+      // ====================================================
 
       setSuccess(true);
 
       setTimeout(() => {
-        navigate("/admin/login", { replace: true });
+        // FIXED ROUTE
+        navigate("/login", {
+          replace: true,
+        });
       }, 1800);
     } catch (err) {
-      console.error("Reset password error:", err);
+      console.error(
+        "Reset password error:",
+        err
+      );
 
       setError(
-        "Unable to connect to the server. Please make sure the backend is running."
+        "Unable to connect to the server. Please check your backend connection."
       );
     } finally {
       setLoading(false);
@@ -139,11 +188,13 @@ const ResetPassword = () => {
           sm:px-10
         "
       >
-        {/* BACK TO LOGIN */}
+        {/* =================================================
+            BACK TO LOGIN
+        ================================================= */}
 
         <button
           type="button"
-          onClick={() => navigate("/admin/login")}
+          onClick={() => navigate("/login")}
           disabled={loading}
           className="
             mb-5
@@ -177,7 +228,10 @@ const ResetPassword = () => {
             text-[#0B6B2D]
           "
         >
-          <ShieldCheck size={25} strokeWidth={1.8} />
+          <ShieldCheck
+            size={25}
+            strokeWidth={1.8}
+          />
         </div>
 
         {/* HEADING */}
@@ -194,12 +248,22 @@ const ResetPassword = () => {
             Reset Password
           </h1>
 
-          <p className="mt-2 text-[11px] text-[#667085]">
+          <p
+            className="
+              mt-2
+              text-[11px]
+              text-[#667085]
+            "
+          >
             Enter the OTP sent to your registered phone
             <br />
             number and choose a new password.
           </p>
         </div>
+
+        {/* =================================================
+            SUCCESS
+        ================================================= */}
 
         {success ? (
           <div
@@ -214,16 +278,31 @@ const ResetPassword = () => {
               text-center
             "
           >
-            <p className="text-[12px] font-semibold text-[#0D3320]">
+            <p
+              className="
+                text-[12px]
+                font-semibold
+                text-[#0D3320]
+              "
+            >
               Password reset successful!
             </p>
 
-            <p className="mt-1 text-[10px] text-[#667085]">
+            <p
+              className="
+                mt-1
+                text-[10px]
+                text-[#667085]
+              "
+            >
               Redirecting you to login...
             </p>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="mt-7 space-y-4">
+          <form
+            onSubmit={handleSubmit}
+            className="mt-7 space-y-4"
+          >
             {/* EMAIL */}
 
             <div>
@@ -246,7 +325,10 @@ const ResetPassword = () => {
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
-                  if (error) setError("");
+
+                  if (error) {
+                    setError("");
+                  }
                 }}
                 placeholder="Enter your admin email"
                 required
@@ -264,15 +346,11 @@ const ResetPassword = () => {
                   text-[#17211C]
                   outline-none
                   transition-all
-
                   placeholder:text-[#939B96]
-
                   hover:border-[#BCCBC1]
-
                   focus:border-[#0B6B2D]
                   focus:ring-4
                   focus:ring-[#0B6B2D]/10
-
                   disabled:cursor-not-allowed
                   disabled:bg-[#F5F7F5]
                 "
@@ -302,8 +380,16 @@ const ResetPassword = () => {
                 maxLength={6}
                 value={otp}
                 onChange={(e) => {
-                  setOtp(e.target.value.replace(/\D/g, ""));
-                  if (error) setError("");
+                  setOtp(
+                    e.target.value.replace(
+                      /\D/g,
+                      ""
+                    )
+                  );
+
+                  if (error) {
+                    setError("");
+                  }
                 }}
                 placeholder="6-digit code"
                 required
@@ -322,17 +408,13 @@ const ResetPassword = () => {
                   text-[#17211C]
                   outline-none
                   transition-all
-
                   placeholder:text-[11px]
                   placeholder:tracking-normal
                   placeholder:text-[#939B96]
-
                   hover:border-[#BCCBC1]
-
                   focus:border-[#0B6B2D]
                   focus:ring-4
                   focus:ring-[#0B6B2D]/10
-
                   disabled:cursor-not-allowed
                   disabled:bg-[#F5F7F5]
                 "
@@ -369,11 +451,20 @@ const ResetPassword = () => {
 
                 <input
                   id="newPassword"
-                  type={showPassword ? "text" : "password"}
+                  type={
+                    showPassword
+                      ? "text"
+                      : "password"
+                  }
                   value={newPassword}
                   onChange={(e) => {
-                    setNewPassword(e.target.value);
-                    if (error) setError("");
+                    setNewPassword(
+                      e.target.value
+                    );
+
+                    if (error) {
+                      setError("");
+                    }
                   }}
                   placeholder="Enter new password"
                   required
@@ -392,15 +483,11 @@ const ResetPassword = () => {
                     text-[#17211C]
                     outline-none
                     transition-all
-
                     placeholder:text-[#939B96]
-
                     hover:border-[#BCCBC1]
-
                     focus:border-[#0B6B2D]
                     focus:ring-4
                     focus:ring-[#0B6B2D]/10
-
                     disabled:cursor-not-allowed
                     disabled:bg-[#F5F7F5]
                   "
@@ -409,8 +496,16 @@ const ResetPassword = () => {
                 <button
                   type="button"
                   disabled={loading}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={
+                    showPassword
+                      ? "Hide password"
+                      : "Show password"
+                  }
+                  onClick={() =>
+                    setShowPassword(
+                      (prev) => !prev
+                    )
+                  }
                   className="
                     absolute
                     right-4
@@ -422,7 +517,11 @@ const ResetPassword = () => {
                     disabled:cursor-not-allowed
                   "
                 >
-                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                  {showPassword ? (
+                    <EyeOff size={17} />
+                  ) : (
+                    <Eye size={17} />
+                  )}
                 </button>
               </div>
             </div>
@@ -445,11 +544,20 @@ const ResetPassword = () => {
 
               <input
                 id="confirmPassword"
-                type={showPassword ? "text" : "password"}
+                type={
+                  showPassword
+                    ? "text"
+                    : "password"
+                }
                 value={confirmPassword}
                 onChange={(e) => {
-                  setConfirmPassword(e.target.value);
-                  if (error) setError("");
+                  setConfirmPassword(
+                    e.target.value
+                  );
+
+                  if (error) {
+                    setError("");
+                  }
                 }}
                 placeholder="Re-enter new password"
                 required
@@ -467,22 +575,18 @@ const ResetPassword = () => {
                   text-[#17211C]
                   outline-none
                   transition-all
-
                   placeholder:text-[#939B96]
-
                   hover:border-[#BCCBC1]
-
                   focus:border-[#0B6B2D]
                   focus:ring-4
                   focus:ring-[#0B6B2D]/10
-
                   disabled:cursor-not-allowed
                   disabled:bg-[#F5F7F5]
                 "
               />
             </div>
 
-            {/* ERROR MESSAGE */}
+            {/* ERROR */}
 
             {error && (
               <div
@@ -500,16 +604,26 @@ const ResetPassword = () => {
               >
                 <AlertCircle
                   size={16}
-                  className="mt-0.5 shrink-0 text-[#C0392B]"
+                  className="
+                    mt-0.5
+                    shrink-0
+                    text-[#C0392B]
+                  "
                 />
 
-                <p className="text-[10px] leading-4 text-[#B42318]">
+                <p
+                  className="
+                    text-[10px]
+                    leading-4
+                    text-[#B42318]
+                  "
+                >
                   {error}
                 </p>
               </div>
             )}
 
-            {/* SUBMIT BUTTON */}
+            {/* SUBMIT */}
 
             <button
               type="submit"
@@ -529,23 +643,26 @@ const ResetPassword = () => {
                 shadow-[0_8px_20px_rgba(11,107,45,0.18)]
                 transition-all
                 duration-200
-
                 hover:bg-[#075523]
                 hover:shadow-[0_11px_25px_rgba(11,107,45,0.23)]
-
                 active:scale-[0.995]
-
                 disabled:cursor-not-allowed
                 disabled:opacity-70
               "
             >
               {loading ? (
                 <>
-                  <LoaderCircle size={17} className="animate-spin" />
+                  <LoaderCircle
+                    size={17}
+                    className="animate-spin"
+                  />
                   Resetting...
                 </>
               ) : (
-                "Reset Password"
+                <>
+                  <LockKeyhole size={16} />
+                  Reset Password
+                </>
               )}
             </button>
           </form>

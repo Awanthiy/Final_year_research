@@ -18,7 +18,8 @@ import adminLoginImage from "../assets/images/adminlogin.jpg";
 // API
 // ==========================================================
 
-const API_BASE_URL = "http://localhost:5000";
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
 
 // ==========================================================
 // ADMIN LOGIN
@@ -27,18 +28,9 @@ const API_BASE_URL = "http://localhost:5000";
 const AdminLogin = () => {
   const navigate = useNavigate();
 
-  // ========================================================
-  // STATE
-  // ========================================================
-
-  const [showPassword, setShowPassword] =
-    useState(false);
-
-  const [loading, setLoading] =
-    useState(false);
-
-  const [error, setError] =
-    useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const [formData, setFormData] = useState({
     email: "",
@@ -51,19 +43,11 @@ const AdminLogin = () => {
   // ========================================================
 
   const handleChange = (e) => {
-    const {
-      name,
-      value,
-      type,
-      checked,
-    } = e.target;
+    const { name, value, type, checked } = e.target;
 
     setFormData((prev) => ({
       ...prev,
-      [name]:
-        type === "checkbox"
-          ? checked
-          : value,
+      [name]: type === "checkbox" ? checked : value,
     }));
 
     if (error) {
@@ -79,112 +63,74 @@ const AdminLogin = () => {
     e.preventDefault();
 
     setError("");
+
+    const email = formData.email.trim();
+    const password = formData.password;
+
+    if (!email || !password) {
+      setError("Please enter your email and password.");
+      return;
+    }
+
     setLoading(true);
 
     try {
-      // ----------------------------------------------------
-      // LOGIN REQUEST
-      // ----------------------------------------------------
-
       const response = await fetch(
         `${API_BASE_URL}/api/admin-auth/login`,
         {
           method: "POST",
-
           headers: {
             "Content-Type": "application/json",
           },
-
           body: JSON.stringify({
-            email:
-              formData.email.trim(),
-
-            password:
-              formData.password,
+            email,
+            password,
           }),
         }
       );
 
-      // ----------------------------------------------------
-      // READ RESPONSE
-      // ----------------------------------------------------
+      let data = {};
 
-      const data =
-        await response.json();
-
-      // ----------------------------------------------------
-      // LOGIN FAILED
-      // ----------------------------------------------------
+      try {
+        data = await response.json();
+      } catch {
+        data = {};
+      }
 
       if (!response.ok) {
         setError(
-          data.message ||
-            "Invalid email or password"
+          data.message || "Invalid email or password."
         );
-
         return;
       }
 
-      // ----------------------------------------------------
-      // VALIDATE LOGIN RESPONSE
-      // ----------------------------------------------------
-
-      if (
-        !data.success ||
-        !data.token ||
-        !data.admin
-      ) {
+      if (!data.success || !data.token || !data.admin) {
         setError(
-          "Invalid login response from server"
+          data.message ||
+            "Invalid login response from server."
         );
-
         return;
       }
 
-      // ----------------------------------------------------
+      // ====================================================
       // CLEAR OLD AUTH DATA
-      // ----------------------------------------------------
+      // ====================================================
 
-      localStorage.removeItem(
-        "adminToken"
-      );
+      localStorage.removeItem("adminToken");
+      localStorage.removeItem("adminData");
+      localStorage.removeItem("admin");
+      localStorage.removeItem("token");
 
-      localStorage.removeItem(
-        "adminData"
-      );
+      sessionStorage.removeItem("adminToken");
+      sessionStorage.removeItem("adminData");
+      sessionStorage.removeItem("admin");
+      sessionStorage.removeItem("token");
 
-      localStorage.removeItem(
-        "admin"
-      );
-
-      localStorage.removeItem(
-        "token"
-      );
-
-      sessionStorage.removeItem(
-        "adminToken"
-      );
-
-      sessionStorage.removeItem(
-        "adminData"
-      );
-
-      sessionStorage.removeItem(
-        "admin"
-      );
-
-      sessionStorage.removeItem(
-        "token"
-      );
-
-      // ----------------------------------------------------
-      // SAVE NEW AUTH DATA
-      // ----------------------------------------------------
+      // ====================================================
+      // SAVE AUTH DATA
+      // ====================================================
 
       if (formData.remember) {
-        // Remember Me ON
-        // Save permanently in localStorage
-
         localStorage.setItem(
           "adminToken",
           data.token
@@ -195,9 +141,6 @@ const AdminLogin = () => {
           JSON.stringify(data.admin)
         );
       } else {
-        // Remember Me OFF
-        // Save only for current browser session
-
         sessionStorage.setItem(
           "adminToken",
           data.token
@@ -209,21 +152,18 @@ const AdminLogin = () => {
         );
       }
 
-      // ----------------------------------------------------
+      // ====================================================
       // LOGIN SUCCESS
-      // ----------------------------------------------------
+      // ====================================================
 
       navigate("/", {
         replace: true,
       });
     } catch (err) {
-      console.error(
-        "Admin login error:",
-        err
-      );
+      console.error("Admin login error:", err);
 
       setError(
-        "Unable to connect to the server. Please make sure the backend is running."
+        "Unable to connect to the server. Please check your backend connection."
       );
     } finally {
       setLoading(false);
@@ -246,10 +186,6 @@ const AdminLogin = () => {
         py-6
       "
     >
-      {/* ===================================================
-          MAIN LOGIN CARD
-      =================================================== */}
-
       <div
         className="
           grid
@@ -277,8 +213,6 @@ const AdminLogin = () => {
             lg:block
           "
         >
-          {/* BACKGROUND IMAGE */}
-
           <img
             src={adminLoginImage}
             alt="Tea Collection Management Platform"
@@ -290,8 +224,6 @@ const AdminLogin = () => {
               object-cover
             "
           />
-
-          {/* IMAGE OVERLAY */}
 
           <div
             className="
@@ -311,8 +243,6 @@ const AdminLogin = () => {
               to-[#05170E]/10
             "
           />
-
-          {/* LEFT CONTENT */}
 
           <div
             className="
@@ -356,8 +286,6 @@ const AdminLogin = () => {
               </p>
             </div>
 
-            {/* SECURE ACCESS CARD */}
-
             <div
               className="
                 absolute
@@ -377,13 +305,7 @@ const AdminLogin = () => {
                 backdrop-blur-md
               "
             >
-              <div
-                className="
-                  flex
-                  items-center
-                  gap-4
-                "
-              >
+              <div className="flex items-center gap-4">
                 <div
                   className="
                     flex
@@ -449,17 +371,7 @@ const AdminLogin = () => {
             lg:px-12
           "
         >
-          {/* =================================================
-              LOGIN CONTENT
-          ================================================= */}
-
-          <div
-            className="
-              w-full
-              max-w-[400px]
-            "
-          >
-            {/* ADMIN ICON */}
+          <div className="w-full max-w-[400px]">
 
             <div
               className="
@@ -479,8 +391,6 @@ const AdminLogin = () => {
                 strokeWidth={1.8}
               />
             </div>
-
-            {/* HEADING */}
 
             <div className="mt-4 text-center">
               <h1
@@ -505,17 +415,11 @@ const AdminLogin = () => {
               </p>
             </div>
 
-            {/* =================================================
-                LOGIN FORM
-            ================================================= */}
-
             <form
               onSubmit={handleSubmit}
               className="mt-7 space-y-4"
             >
-              {/* =================================================
-                  EMAIL
-              ================================================= */}
+              {/* EMAIL */}
 
               <div>
                 <label
@@ -566,15 +470,11 @@ const AdminLogin = () => {
                       text-[#17211C]
                       outline-none
                       transition-all
-
                       placeholder:text-[#939B96]
-
                       hover:border-[#BCCBC1]
-
                       focus:border-[#0B6B2D]
                       focus:ring-4
                       focus:ring-[#0B6B2D]/10
-
                       disabled:cursor-not-allowed
                       disabled:bg-[#F5F7F5]
                     "
@@ -582,9 +482,7 @@ const AdminLogin = () => {
                 </div>
               </div>
 
-              {/* =================================================
-                  PASSWORD
-              ================================================= */}
+              {/* PASSWORD */}
 
               <div>
                 <label
@@ -639,21 +537,15 @@ const AdminLogin = () => {
                       text-[#17211C]
                       outline-none
                       transition-all
-
                       placeholder:text-[#939B96]
-
                       hover:border-[#BCCBC1]
-
                       focus:border-[#0B6B2D]
                       focus:ring-4
                       focus:ring-[#0B6B2D]/10
-
                       disabled:cursor-not-allowed
                       disabled:bg-[#F5F7F5]
                     "
                   />
-
-                  {/* SHOW / HIDE PASSWORD */}
 
                   <button
                     type="button"
@@ -688,9 +580,7 @@ const AdminLogin = () => {
                 </div>
               </div>
 
-              {/* =================================================
-                  ERROR MESSAGE
-              ================================================= */}
+              {/* ERROR */}
 
               {error && (
                 <div
@@ -727,9 +617,7 @@ const AdminLogin = () => {
                 </div>
               )}
 
-              {/* =================================================
-                  REMEMBER ME
-              ================================================= */}
+              {/* REMEMBER + FORGOT */}
 
               <div
                 className="
@@ -749,9 +637,7 @@ const AdminLogin = () => {
                   <input
                     type="checkbox"
                     name="remember"
-                    checked={
-                      formData.remember
-                    }
+                    checked={formData.remember}
                     onChange={handleChange}
                     disabled={loading}
                     className="
@@ -771,7 +657,7 @@ const AdminLogin = () => {
                   </span>
                 </label>
 
-                {/* FORGOT PASSWORD */}
+                {/* FIXED ROUTE */}
 
                 <button
                   type="button"
@@ -793,9 +679,7 @@ const AdminLogin = () => {
                 </button>
               </div>
 
-              {/* =================================================
-                  LOGIN BUTTON
-              ================================================= */}
+              {/* LOGIN BUTTON */}
 
               <button
                 type="submit"
@@ -815,12 +699,9 @@ const AdminLogin = () => {
                   shadow-[0_8px_20px_rgba(11,107,45,0.18)]
                   transition-all
                   duration-200
-
                   hover:bg-[#075523]
                   hover:shadow-[0_11px_25px_rgba(11,107,45,0.23)]
-
                   active:scale-[0.995]
-
                   disabled:cursor-not-allowed
                   disabled:opacity-70
                 "
@@ -831,24 +712,16 @@ const AdminLogin = () => {
                       size={17}
                       className="animate-spin"
                     />
-
                     Signing in...
                   </>
                 ) : (
                   <>
-                    <LockKeyhole
-                      size={16}
-                    />
-
+                    <LockKeyhole size={16} />
                     Login
                   </>
                 )}
               </button>
             </form>
-
-            {/* =================================================
-                DIVIDER
-            ================================================= */}
 
             <div
               className="
@@ -881,10 +754,6 @@ const AdminLogin = () => {
               />
             </div>
 
-            {/* =================================================
-                AUTHORIZED ACCESS
-            ================================================= */}
-
             <div
               className="
                 rounded-xl
@@ -895,13 +764,7 @@ const AdminLogin = () => {
                 py-2.5
               "
             >
-              <div
-                className="
-                  flex
-                  items-center
-                  gap-3
-                "
-              >
+              <div className="flex items-center gap-3">
                 <div
                   className="
                     flex
@@ -915,9 +778,7 @@ const AdminLogin = () => {
                     text-[#0B6B2D]
                   "
                 >
-                  <ShieldCheck
-                    size={15}
-                  />
+                  <ShieldCheck size={15} />
                 </div>
 
                 <div>
@@ -944,10 +805,6 @@ const AdminLogin = () => {
                 </div>
               </div>
             </div>
-
-            {/* =================================================
-                FOOTER
-            ================================================= */}
 
             <p
               className="
