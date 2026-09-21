@@ -33,6 +33,8 @@ import Notifications from "./pages/Notifications";
 // ==========================================================
 
 import AdminLogin from "./pages/AdminLogin";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 
 // ==========================================================
 // PROTECTED ROUTE
@@ -97,6 +99,20 @@ function App() {
         <Route
           path="/login"
           element={<AdminLogin />}
+        />
+
+        {/* ==================================================
+            FORGOT / RESET PASSWORD
+            ================================================== */}
+
+        <Route
+          path="/forgot-password"
+          element={<ForgotPassword />}
+        />
+
+        <Route
+          path="/reset-password"
+          element={<ResetPassword />}
         />
 
         {/* ==================================================
