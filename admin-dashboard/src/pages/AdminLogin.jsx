@@ -776,11 +776,9 @@ const AdminLogin = () => {
                 <button
                   type="button"
                   disabled={loading}
-                  onClick={() => {
-                    setError(
-                      "Please contact the system administrator to reset your password."
-                    );
-                  }}
+                  onClick={() =>
+                    navigate("/admin/forgot-password")
+                  }
                   className="
                     text-[10px]
                     font-semibold
