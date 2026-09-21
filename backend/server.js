@@ -36,23 +36,17 @@ const app = express();
 // UPLOAD DIRECTORY
 // ==========================================================
 
-const uploadsDirectory =
-  path.join(
-    __dirname,
-    "uploads"
-  );
+const uploadsDirectory = path.join(
+  __dirname,
+  "uploads"
+);
 
-const adminProfilesDirectory =
-  path.join(
-    uploadsDirectory,
-    "admin-profiles"
-  );
+const adminProfilesDirectory = path.join(
+  uploadsDirectory,
+  "admin-profiles"
+);
 
-if (
-  !fs.existsSync(
-    adminProfilesDirectory
-  )
-) {
+if (!fs.existsSync(adminProfilesDirectory)) {
   fs.mkdirSync(
     adminProfilesDirectory,
     {
@@ -70,7 +64,12 @@ console.log(
 // MIDDLEWARE
 // ==========================================================
 
-app.use(cors());
+app.use(
+  cors({
+    origin: true,
+    credentials: true,
+  })
+);
 
 app.use(
   express.json()
@@ -172,7 +171,7 @@ app.use(
 );
 
 // ==========================================================
-// TEST
+// HEALTH CHECK
 // ==========================================================
 
 app.get(
@@ -183,6 +182,26 @@ app.get(
       message:
         "Tea Collection API is running",
     });
+  }
+);
+
+// ==========================================================
+// API 404 HANDLER
+// ==========================================================
+
+app.use(
+  (req, res, next) => {
+    if (
+      req.path.startsWith("/api/")
+    ) {
+      return res.status(404).json({
+        success: false,
+        message:
+          `API route not found: ${req.method} ${req.originalUrl}`,
+      });
+    }
+
+    next();
   }
 );
 
@@ -212,21 +231,31 @@ app.use(
 );
 
 // ==========================================================
-// SERVER
+// VERCEL EXPORT
 // ==========================================================
 
-const PORT =
-  process.env.PORT || 5000;
+module.exports = app;
 
-app.listen(
-  PORT,
-  () => {
-    console.log(
-      `Server running on port ${PORT}`
-    );
+// ==========================================================
+// LOCAL DEVELOPMENT
+// ==========================================================
 
-    console.log(
-      `Profile images available at: http://localhost:${PORT}/uploads/admin-profiles/`
-    );
-  }
-);
+if (
+  require.main === module
+) {
+  const PORT =
+    process.env.PORT || 5000;
+
+  app.listen(
+    PORT,
+    () => {
+      console.log(
+        `Server running on port ${PORT}`
+      );
+
+      console.log(
+        `Profile images available at: http://localhost:${PORT}/uploads/admin-profiles/`
+      );
+    }
+  );
+}
