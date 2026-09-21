@@ -1,4 +1,9 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+} from "react-router-dom";
 
 // ==========================================================
 // LAYOUT
@@ -24,12 +29,13 @@ import CollectionDetails from "./pages/CollectionDetails";
 
 import Verifications from "./pages/Verifications";
 import VerificationDetails from "./pages/VerificationDetails";
+
 import Reports from "./pages/Reports";
 import Settings from "./pages/Settings";
 import Notifications from "./pages/Notifications";
 
 // ==========================================================
-// AUTH
+// AUTH PAGES
 // ==========================================================
 
 import AdminLogin from "./pages/AdminLogin";
@@ -53,15 +59,13 @@ function ProtectedRoute({ children }) {
   // Remember Me = OFF
   // --------------------------------------------------------
 
-  const sessionToken =
-    sessionStorage.getItem("adminToken");
+  const sessionToken = sessionStorage.getItem("adminToken");
 
   // --------------------------------------------------------
   // Use either token
   // --------------------------------------------------------
 
-  const token =
-    localToken || sessionToken;
+  const token = localToken || sessionToken;
 
   // --------------------------------------------------------
   // Not logged in
@@ -93,7 +97,7 @@ function App() {
       <Routes>
 
         {/* ==================================================
-            LOGIN
+            ADMIN LOGIN
             ================================================== */}
 
         <Route
@@ -102,16 +106,20 @@ function App() {
         />
 
         {/* ==================================================
-            FORGOT / RESET PASSWORD
+            FORGOT PASSWORD
             ================================================== */}
 
         <Route
-          path="/forgot-password"
+          path="/admin/forgot-password"
           element={<ForgotPassword />}
         />
 
+        {/* ==================================================
+            RESET PASSWORD
+            ================================================== */}
+
         <Route
-          path="/reset-password"
+          path="/admin/reset-password"
           element={<ResetPassword />}
         />
 
@@ -246,4 +254,4 @@ function App() {
   );
 }
 
-export default App;
+export default App; 
