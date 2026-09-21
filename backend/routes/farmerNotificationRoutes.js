@@ -11,11 +11,27 @@ const {
 
 const authenticateUser = require("../middleware/authMiddleware");
 
+// ==========================================================
+// ROLE GUARD — FARMER ONLY (does not apply to /admin/send)
+// ==========================================================
+
+function requireFarmer(req, res, next) {
+  if (!req.user || req.user.role !== "farmer") {
+    return res.status(403).json({
+      success: false,
+      message: "Farmer account required.",
+    });
+  }
+
+  next();
+}
+
 
 // Farmer notifications
 router.get(
   "/",
   authenticateUser,
+  requireFarmer,
   getFarmerNotifications
 );
 
@@ -24,6 +40,7 @@ router.get(
 router.patch(
   "/:id/read",
   authenticateUser,
+  requireFarmer,
   markNotificationAsRead
 );
 
@@ -32,6 +49,7 @@ router.patch(
 router.patch(
   "/read-all",
   authenticateUser,
+  requireFarmer,
   markAllNotificationsAsRead
 );
 

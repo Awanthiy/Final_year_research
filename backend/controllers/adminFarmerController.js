@@ -10,6 +10,7 @@ exports.getAllFarmers = async (req, res) => {
       status,
       search,
       district,
+      area,
     } = req.query;
 
     let query = `
@@ -19,11 +20,12 @@ exports.getAllFarmers = async (req, res) => {
         f.full_name,
         f.nic_number,
         f.phone_number,
-        f.district,
+        f.address,
         f.status,
         f.route_id,
         f.approved_at,
         f.rejected_at,
+
         r.route_name,
         r.collection_center,
 
@@ -71,12 +73,16 @@ exports.getAllFarmers = async (req, res) => {
     }
 
     // ======================================================
-    // DISTRICT FILTER
+    // AREA / ADDRESS FILTER
     // ======================================================
+    // We keep district support for compatibility,
+    // but the new farmer UI should use address/area.
 
-    if (district && district !== 'all') {
-      query += ` AND f.district = ?`;
-      params.push(district);
+    const selectedArea = area || district;
+
+    if (selectedArea && selectedArea !== 'all') {
+      query += ` AND f.address LIKE ?`;
+      params.push(`%${selectedArea}%`);
     }
 
     // ======================================================
@@ -90,7 +96,9 @@ exports.getAllFarmers = async (req, res) => {
           OR f.full_name LIKE ?
           OR f.nic_number LIKE ?
           OR f.phone_number LIKE ?
+          OR f.address LIKE ?
           OR r.route_name LIKE ?
+          OR r.collection_center LIKE ?
         )
       `;
 
@@ -101,15 +109,24 @@ exports.getAllFarmers = async (req, res) => {
         searchValue,
         searchValue,
         searchValue,
+        searchValue,
+        searchValue,
         searchValue
       );
     }
+
+    // ======================================================
+    // SORT
+    // ======================================================
 
     query += `
       ORDER BY f.id DESC
     `;
 
-    const [rows] = await pool.query(query, params);
+    const [rows] = await pool.query(
+      query,
+      params
+    );
 
     return res.status(200).json({
       success: true,
@@ -117,7 +134,10 @@ exports.getAllFarmers = async (req, res) => {
       farmers: rows,
     });
   } catch (err) {
-    console.error('Get farmers error:', err);
+    console.error(
+      'Get farmers error:',
+      err
+    );
 
     return res.status(500).json({
       success: false,
@@ -142,7 +162,7 @@ exports.getFarmerById = async (req, res) => {
         f.full_name,
         f.nic_number,
         f.phone_number,
-        f.district,
+        f.address,
         f.status,
         f.route_id,
         f.approved_at,
@@ -223,6 +243,7 @@ exports.approveFarmer = async (req, res) => {
         id,
         farmer_id,
         full_name,
+        address,
         status
       FROM farmers
       WHERE farmer_id = ?
@@ -328,24 +349,40 @@ exports.approveFarmer = async (req, res) => {
         'Farmer approved and route assigned successfully',
 
       farmer: {
-        farmer_id: farmer.farmer_id,
-        full_name: farmer.full_name,
-        status: 'active',
+        farmer_id:
+          farmer.farmer_id,
+
+        full_name:
+          farmer.full_name,
+
+        address:
+          farmer.address,
+
+        status:
+          'active',
       },
 
       route: {
-        id: route.id,
-        route_name: route.route_name,
+        id:
+          route.id,
+
+        route_name:
+          route.route_name,
+
         collection_center:
           route.collection_center,
-        district: route.district,
+
+        district:
+          route.district,
       },
 
       collector: {
         collector_id:
           collector.collector_id,
+
         full_name:
           collector.full_name,
+
         phone_number:
           collector.phone_number,
       },
@@ -511,7 +548,8 @@ exports.getFarmerCollectionSummary = async (
       SELECT
         id,
         farmer_id,
-        full_name
+        full_name,
+        address
       FROM farmers
       WHERE farmer_id = ?
       LIMIT 1
@@ -702,7 +740,8 @@ exports.getFarmerCollectionSummary = async (
       collections
         .slice(0, 10)
         .map((item) => ({
-          id: item.id,
+          id:
+            item.id,
 
           collection_id:
             item.collection_id,
@@ -747,6 +786,9 @@ exports.getFarmerCollectionSummary = async (
 
         full_name:
           farmer.full_name,
+
+        address:
+          farmer.address,
       },
 
       summary: {

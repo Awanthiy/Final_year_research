@@ -10,6 +10,11 @@ const {
   sendCollectorLoginOtp,
   verifyCollectorLoginOtp,
   changePassword,
+
+  // FORGOT PASSWORD
+  sendCollectorForgotPasswordOtp,
+  verifyCollectorForgotPasswordOtp,
+  resetCollectorPassword,
 } = require(
   '../controllers/collectorAuthController'
 );
@@ -53,6 +58,34 @@ router.put(
   '/change-password',
   authenticateUser,
   changePassword
+);
+
+// ==========================================================
+// COLLECTOR FORGOT PASSWORD
+// ==========================================================
+
+// Send OTP
+// POST /api/collector-auth/forgot-password/send-otp
+
+router.post(
+  '/forgot-password/send-otp',
+  sendCollectorForgotPasswordOtp
+);
+
+// Verify OTP
+// POST /api/collector-auth/forgot-password/verify-otp
+
+router.post(
+  '/forgot-password/verify-otp',
+  verifyCollectorForgotPasswordOtp
+);
+
+// Reset password
+// POST /api/collector-auth/forgot-password/reset
+
+router.post(
+  '/forgot-password/reset',
+  resetCollectorPassword
 );
 
 module.exports = router;

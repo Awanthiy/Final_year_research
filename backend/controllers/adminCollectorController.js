@@ -1,6 +1,125 @@
 const pool = require("../config/db");
 const bcrypt = require("bcrypt");
 
+// ==========================================================
+// TEXT.LK SMS HELPER
+// (same implementation as collectorAuthController.js)
+// ==========================================================
+
+async function sendTextLkSms({
+  phoneNumber,
+  message,
+}) {
+  try {
+    const apiToken =
+      process.env.TEXTLK_API_TOKEN;
+
+    const senderId =
+      process.env.TEXTLK_SENDER_ID ||
+      'TextLKDemo';
+
+    if (!apiToken) {
+      console.error(
+        'TEXTLK_API_TOKEN is missing in .env'
+      );
+
+      return {
+        success: false,
+        message:
+          'SMS service is not configured.',
+      };
+    }
+
+    // ------------------------------------------------------
+    // Convert Sri Lankan number
+    // 0786674274 -> 94786674274
+    // ------------------------------------------------------
+
+    let recipient =
+      String(phoneNumber).trim();
+
+    if (recipient.startsWith('0')) {
+      recipient =
+        '94' +
+        recipient.substring(1);
+    }
+
+    if (!recipient.startsWith('94')) {
+      recipient =
+        '94' +
+        recipient;
+    }
+
+    // ------------------------------------------------------
+    // SEND SMS
+    // ------------------------------------------------------
+
+    const response =
+      await fetch(
+        'https://app.text.lk/api/v3/sms/send',
+        {
+          method: 'POST',
+
+          headers: {
+            Authorization:
+              `Bearer ${apiToken}`,
+
+            'Content-Type':
+              'application/json',
+
+            Accept:
+              'application/json',
+          },
+
+          body: JSON.stringify({
+            recipient,
+            sender_id: senderId,
+            type: 'plain',
+            message,
+          }),
+        }
+      );
+
+    const data =
+      await response.json();
+
+    if (!response.ok) {
+      console.error(
+        'Text.lk SMS API error:',
+        response.status,
+        data
+      );
+
+      return {
+        success: false,
+        message:
+          data?.message ||
+          'Failed to send SMS.',
+      };
+    }
+
+    console.log(
+      `SMS sent successfully to ${recipient}`
+    );
+
+    return {
+      success: true,
+      data,
+    };
+  } catch (error) {
+    console.error(
+      'Text.lk SMS request failed:',
+      error
+    );
+
+    return {
+      success: false,
+      message:
+        'Failed to send SMS.',
+    };
+  }
+}
+
 /* =========================================================
    CREATE COLLECTOR
 ========================================================= */
@@ -105,9 +224,36 @@ exports.createCollector = async (req, res) => {
       ]
     );
 
+    // ------------------------------------------------------
+    // NOTIFY COLLECTOR — SEND LOGIN CREDENTIALS BY SMS
+    // ------------------------------------------------------
+
+    const smsMessage =
+      `Welcome to Tea Collection! Your collector account (${collectorId}) ` +
+      `has been created. Login phone: ${phone_number}, ` +
+      `password: ${password}. Please change your password after logging in.`;
+
+    const smsResult =
+      await sendTextLkSms({
+        phoneNumber: phone_number,
+        message: smsMessage,
+      });
+
+    if (!smsResult.success) {
+      console.error(
+        `Failed to send welcome SMS to new collector ${collectorId}:`,
+        smsResult.message
+      );
+    }
+
     return res.status(201).json({
       success: true,
-      message: "Collector created successfully",
+      message:
+        smsResult.success
+          ? "Collector created successfully and credentials sent by SMS"
+          : "Collector created successfully, but the SMS with login credentials could not be sent. Please share them with the collector manually.",
+
+      sms_sent: smsResult.success,
 
       collector: {
         id: result.insertId,

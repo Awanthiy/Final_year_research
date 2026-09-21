@@ -54,6 +54,22 @@ const sendNotificationToFarmer = async (
   res
 ) => {
   try {
+    // ----------------------------------------
+    // ROLE CHECK — ADMIN ONLY
+    // ----------------------------------------
+
+    if (
+      !req.user ||
+      req.user.role === 'farmer' ||
+      req.user.role === 'collector'
+    ) {
+      return res.status(403).json({
+        success: false,
+        message:
+          'Only admins can send notifications to farmers',
+      });
+    }
+
     const {
       farmer_id,
       title,

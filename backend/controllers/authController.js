@@ -234,6 +234,7 @@ const loginWithPassword = async (req, res) => {
 
     const token = jwt.sign(
       {
+        id: farmer.id,
         farmer_id: farmer.id,
         farmer_code: farmer.farmer_id,
         role: 'farmer',
@@ -753,6 +754,9 @@ const verifyLoginOtp = async (req, res) => {
     const token =
       jwt.sign(
         {
+          id:
+            farmer.id,
+
           farmer_id:
             farmer.id,
 

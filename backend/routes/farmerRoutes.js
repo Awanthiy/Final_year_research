@@ -14,18 +14,35 @@ const {
 } = require('../controllers/farmerController');
 
 // ==========================================================
+// ROLE GUARD — FARMER ONLY
+// ==========================================================
+
+function requireFarmer(req, res, next) {
+  if (!req.user || req.user.role !== 'farmer') {
+    return res.status(403).json({
+      success: false,
+      message: 'Farmer account required.',
+    });
+  }
+
+  next();
+}
+
+// ==========================================================
 // FARMER PROFILE
 // ==========================================================
 
 router.get(
   '/profile',
   authenticateUser,
+  requireFarmer,
   getFarmerProfile
 );
 
 router.put(
   '/profile',
   authenticateUser,
+  requireFarmer,
   updateFarmerProfile
 );
 
@@ -36,6 +53,7 @@ router.put(
 router.get(
   '/passbook',
   authenticateUser,
+  requireFarmer,
   getFarmerPassbook
 );
 
@@ -46,6 +64,7 @@ router.get(
 router.get(
   '/collections',
   authenticateUser,
+  requireFarmer,
   getFarmerCollections
 );
 
@@ -56,6 +75,7 @@ router.get(
 router.get(
   '/earnings',
   authenticateUser,
+  requireFarmer,
   getFarmerEarnings
 );
 

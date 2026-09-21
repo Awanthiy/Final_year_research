@@ -90,7 +90,8 @@ const StatusBadge = ({ status }) => {
   return (
     <span
       className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ${
-        styles[normalizedStatus] || "bg-[#F2F4F7] text-[#667085]"
+        styles[normalizedStatus] ||
+        "bg-[#F2F4F7] text-[#667085]"
       }`}
     >
       {labels[normalizedStatus] || status || "Unknown"}
@@ -119,20 +120,26 @@ const Farmers = () => {
   const [selectedTab, setSelectedTab] = useState("All Farmers");
 
   /*
-   * Search value is also connected to URL.
+   * Search value is connected to URL.
    *
    * Example:
-   * /farmers?search=FMR001
+   * /farmers?search=FRM00017
    */
+
   const [searchText, setSearchText] = useState(
     searchParams.get("search") || ""
   );
 
   const [selectedArea, setSelectedArea] = useState("All Areas");
-  const [selectedStatus, setSelectedStatus] = useState("All Status");
+
+  const [selectedStatus, setSelectedStatus] =
+    useState("All Status");
 
   const [isLoading, setIsLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const [isRefreshing, setIsRefreshing] =
+    useState(false);
+
   const [error, setError] = useState("");
 
   /* =======================================================
@@ -149,36 +156,62 @@ const Farmers = () => {
 
       setError("");
 
-      const [farmersResponse, summaryResponse] = await Promise.all([
+      const [
+        farmersResponse,
+        summaryResponse,
+      ] = await Promise.all([
         fetch(API_BASE_URL),
         fetch(`${API_BASE_URL}/summary`),
       ]);
 
-      const farmersData = await farmersResponse.json();
-      const summaryData = await summaryResponse.json();
+      const farmersData =
+        await farmersResponse.json();
 
-      if (!farmersResponse.ok || farmersData.success !== true) {
+      const summaryData =
+        await summaryResponse.json();
+
+      if (
+        !farmersResponse.ok ||
+        farmersData.success !== true
+      ) {
         throw new Error(
-          farmersData.message || "Failed to load farmers"
+          farmersData.message ||
+            "Failed to load farmers"
         );
       }
 
-      if (!summaryResponse.ok || summaryData.success !== true) {
+      if (
+        !summaryResponse.ok ||
+        summaryData.success !== true
+      ) {
         throw new Error(
-          summaryData.message || "Failed to load farmer summary"
+          summaryData.message ||
+            "Failed to load farmer summary"
         );
       }
 
-      setFarmers(farmersData.farmers || []);
+      setFarmers(
+        farmersData.farmers || []
+      );
 
       setSummary({
-        total: Number(summaryData.summary?.total) || 0,
-        pending: Number(summaryData.summary?.pending) || 0,
-        active: Number(summaryData.summary?.active) || 0,
-        rejected: Number(summaryData.summary?.rejected) || 0,
+        total:
+          Number(summaryData.summary?.total) || 0,
+
+        pending:
+          Number(summaryData.summary?.pending) || 0,
+
+        active:
+          Number(summaryData.summary?.active) || 0,
+
+        rejected:
+          Number(summaryData.summary?.rejected) || 0,
       });
     } catch (err) {
-      console.error("Load farmers error:", err);
+      console.error(
+        "Load farmers error:",
+        err
+      );
 
       setError(
         err.message ||
@@ -203,7 +236,8 @@ const Farmers = () => {
   ======================================================= */
 
   useEffect(() => {
-    const urlSearch = searchParams.get("search") || "";
+    const urlSearch =
+      searchParams.get("search") || "";
 
     setSearchText(urlSearch);
   }, [searchParams]);
@@ -217,7 +251,9 @@ const Farmers = () => {
 
     setSearchText(value);
 
-    const params = new URLSearchParams(searchParams);
+    const params = new URLSearchParams(
+      searchParams
+    );
 
     if (value.trim()) {
       params.set("search", value);
@@ -237,7 +273,9 @@ const Farmers = () => {
   const clearSearch = () => {
     setSearchText("");
 
-    const params = new URLSearchParams(searchParams);
+    const params = new URLSearchParams(
+      searchParams
+    );
 
     params.delete("search");
 
@@ -257,47 +295,79 @@ const Farmers = () => {
       Rejected: "rejected",
     };
 
-    const normalizedSearch = searchText.trim().toLowerCase();
+    const normalizedSearch =
+      searchText.trim().toLowerCase();
 
     return farmers.filter((farmer) => {
       const farmerStatus = String(
         farmer.status || ""
       ).toLowerCase();
 
-      const tabStatus = tabStatusMap[selectedTab];
+      const tabStatus =
+        tabStatusMap[selectedTab];
 
-      /* TAB FILTER */
-
-      if (tabStatus && farmerStatus !== tabStatus) {
-        return false;
-      }
-
-      /* STATUS FILTER */
+      /* =================================================
+         TAB FILTER
+      ================================================= */
 
       if (
-        selectedStatus !== "All Status" &&
-        farmerStatus !== selectedStatus.toLowerCase()
+        tabStatus &&
+        farmerStatus !== tabStatus
       ) {
         return false;
       }
 
-      /* AREA FILTER */
+      /* =================================================
+         STATUS FILTER
+      ================================================= */
 
-      if (selectedArea !== "All Areas") {
-        const farmerDistrict = String(
-          farmer.district || ""
-        )
-          .trim()
-          .toLowerCase();
+      if (
+        selectedStatus !== "All Status" &&
+        farmerStatus !==
+          selectedStatus.toLowerCase()
+      ) {
+        return false;
+      }
+
+      /* =================================================
+         AREA FILTER
+         Uses farmer.address
+         
+         Example:
+         "Pambahinna, Balangoda"
+         
+         Selecting:
+         "Pambahinna"
+         
+         will match correctly.
+      ================================================= */
+
+      if (
+        selectedArea !== "All Areas"
+      ) {
+        const farmerAddress = String(
+          farmer.address || ""
+        ).toLowerCase();
 
         if (
-          farmerDistrict !== selectedArea.toLowerCase()
+          !farmerAddress.includes(
+            selectedArea.toLowerCase()
+          )
         ) {
           return false;
         }
       }
 
-      /* SEARCH FILTER */
+      /* =================================================
+         SEARCH FILTER
+         
+         Searches:
+         Farmer ID
+         Name
+         NIC
+         Phone
+         Address
+      ================================================= */
 
       if (normalizedSearch) {
         const searchableText = [
@@ -305,13 +375,17 @@ const Farmers = () => {
           farmer.full_name,
           farmer.nic_number,
           farmer.phone_number,
-          farmer.district,
+          farmer.address,
         ]
           .filter(Boolean)
           .join(" ")
           .toLowerCase();
 
-        if (!searchableText.includes(normalizedSearch)) {
+        if (
+          !searchableText.includes(
+            normalizedSearch
+          )
+        ) {
           return false;
         }
       }
@@ -327,7 +401,7 @@ const Farmers = () => {
   ]);
 
   /* =======================================================
-     BALANGODA AREAS
+     AVAILABLE AREAS
   ======================================================= */
 
   const availableAreas = useMemo(() => {
@@ -398,7 +472,7 @@ const Farmers = () => {
               type="text"
               value={searchText}
               onChange={handleSearchChange}
-              placeholder="Search by Farmer ID, name, NIC or phone..."
+              placeholder="Search by Farmer ID, name, NIC, phone or address..."
               className="w-full border-none bg-transparent text-[11px] text-[#18211D] outline-none placeholder:text-[#98A2B3]"
             />
 
@@ -420,12 +494,16 @@ const Farmers = () => {
           <select
             value={selectedArea}
             onChange={(event) =>
-              setSelectedArea(event.target.value)
+              setSelectedArea(
+                event.target.value
+              )
             }
             className="h-10 rounded-xl border border-[#E7ECE9] bg-white px-3 text-[11px] text-[#475467] outline-none focus:border-[#0B6B2D]"
           >
 
-            <option>All Areas</option>
+            <option>
+              All Areas
+            </option>
 
             {availableAreas.map((area) => (
               <option
@@ -443,15 +521,28 @@ const Farmers = () => {
           <select
             value={selectedStatus}
             onChange={(event) =>
-              setSelectedStatus(event.target.value)
+              setSelectedStatus(
+                event.target.value
+              )
             }
             className="h-10 rounded-xl border border-[#E7ECE9] bg-white px-3 text-[11px] text-[#475467] outline-none focus:border-[#0B6B2D]"
           >
 
-            <option>All Status</option>
-            <option>Pending</option>
-            <option>Active</option>
-            <option>Rejected</option>
+            <option>
+              All Status
+            </option>
+
+            <option>
+              Pending
+            </option>
+
+            <option>
+              Active
+            </option>
+
+            <option>
+              Rejected
+            </option>
 
           </select>
 
@@ -459,7 +550,9 @@ const Farmers = () => {
 
           <button
             type="button"
-            onClick={() => loadFarmers(true)}
+            onClick={() =>
+              loadFarmers(true)
+            }
             disabled={isRefreshing}
             className="flex h-10 items-center justify-center gap-2 rounded-xl border border-[#E7ECE9] bg-white px-3 text-[10px] font-semibold text-[#475467] transition hover:bg-[#F8FAF9] disabled:cursor-not-allowed disabled:opacity-60"
           >
@@ -518,7 +611,8 @@ const Farmers = () => {
             "Rejected",
           ].map((tab) => {
 
-            const active = tab === selectedTab;
+            const active =
+              tab === selectedTab;
 
             return (
               <button
@@ -526,7 +620,9 @@ const Farmers = () => {
                 type="button"
                 onClick={() => {
                   setSelectedTab(tab);
-                  setSelectedStatus("All Status");
+                  setSelectedStatus(
+                    "All Status"
+                  );
                 }}
                 className={`relative px-4 py-3 text-[10px] font-semibold transition ${
                   active
@@ -657,7 +753,7 @@ const Farmers = () => {
 
           <div className="overflow-x-auto">
 
-            <table className="w-full min-w-[1050px] border-collapse">
+            <table className="w-full min-w-[1150px] border-collapse">
 
               <thead>
 
@@ -668,7 +764,7 @@ const Farmers = () => {
                     "Farmer",
                     "NIC",
                     "Phone",
-                    "Area",
+                    "Address",
                     "Monthly Weight",
                     "Collections",
                     "Status",
@@ -738,7 +834,7 @@ const Farmers = () => {
                       {farmer.phone_number || "—"}
                     </td>
 
-                    {/* AREA */}
+                    {/* ADDRESS */}
 
                     <td className="border-b border-[#F0F2F1] px-5 py-3.5">
 
@@ -750,7 +846,7 @@ const Farmers = () => {
                         />
 
                         <span className="whitespace-nowrap text-[10px] font-medium text-[#475467]">
-                          {farmer.district ||
+                          {farmer.address ||
                             "Not provided"}
                         </span>
 
@@ -761,26 +857,32 @@ const Farmers = () => {
                     {/* MONTHLY WEIGHT */}
 
                     <td className="whitespace-nowrap border-b border-[#F0F2F1] px-5 py-3.5 text-[11px] font-bold text-[#18211D]">
+
                       {Number(
                         farmer.monthly_weight || 0
                       ).toFixed(1)}{" "}
                       kg
+
                     </td>
 
                     {/* COLLECTIONS */}
 
                     <td className="border-b border-[#F0F2F1] px-5 py-3.5 text-[11px] font-semibold text-[#475467]">
+
                       {Number(
                         farmer.collections || 0
                       )}
+
                     </td>
 
                     {/* STATUS */}
 
                     <td className="border-b border-[#F0F2F1] px-5 py-3.5">
+
                       <StatusBadge
                         status={farmer.status}
                       />
+
                     </td>
 
                     {/* ACTION */}
@@ -797,7 +899,9 @@ const Farmers = () => {
                         }
                         className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E7ECE9] text-[#667085] transition hover:border-[#BFD8C6] hover:bg-[#EDF6F0] hover:text-[#0B6B2D]"
                       >
+
                         <Eye size={14} />
+
                       </button>
 
                     </td>
@@ -824,7 +928,8 @@ const Farmers = () => {
             <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
 
               <p className="text-[9px] text-[#98A2B3]">
-                Showing {filteredFarmers.length} of{" "}
+                Showing{" "}
+                {filteredFarmers.length} of{" "}
                 {summary.total} farmers
               </p>
 
@@ -835,7 +940,9 @@ const Farmers = () => {
                   disabled
                   className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E7ECE9] text-[#98A2B3] opacity-50"
                 >
-                  <ChevronLeft size={14} />
+                  <ChevronLeft
+                    size={14}
+                  />
                 </button>
 
                 <button
@@ -850,7 +957,9 @@ const Farmers = () => {
                   disabled
                   className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E7ECE9] text-[#98A2B3] opacity-50"
                 >
-                  <ChevronRight size={14} />
+                  <ChevronRight
+                    size={14}
+                  />
                 </button>
 
               </div>
@@ -865,4 +974,4 @@ const Farmers = () => {
   );
 };
 
-export default Farmers;
+export default Farmers; 
