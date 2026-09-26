@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 
 class AuthService {
   static const String baseUrl =
-      "http://localhost:5000/api/auth";
+      "https://final-year-research-rust.vercel.app/api/auth";
 
   // ==========================================================
   // LOGIN WITH PASSWORD

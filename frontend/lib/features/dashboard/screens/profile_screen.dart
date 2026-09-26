@@ -50,7 +50,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _isLoading = true;
   bool _profileLoadFailed = false;
 
-  static const String _baseUrl = 'http://localhost:5000';
+  static const String _baseUrl = 'https://final-year-research-rust.vercel.app';
 
   @override
   void initState() {

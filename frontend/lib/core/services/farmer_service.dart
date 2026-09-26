@@ -6,14 +6,14 @@ import 'storage_service.dart';
 
 class FarmerService {
   static const String baseUrl =
-      "http://localhost:5000/api/farmers";
+      "https://final-year-research-rust.vercel.app/api/farmers";
 
   // ==========================================================
   // ADVANCE REQUEST BASE URL
   // ==========================================================
 
   static const String advanceRequestBaseUrl =
-      "http://localhost:5000/api/advance-requests";
+      "https://final-year-research-rust.vercel.app/api/advance-requests";
 
   // ==========================================================
   // GET AUTH TOKEN

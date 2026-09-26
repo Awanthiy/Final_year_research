@@ -13,16 +13,16 @@ class CollectorCollectionService {
   static String get baseUrl {
     // Flutter Web
     if (kIsWeb) {
-      return 'http://localhost:5000';
+      return 'https://final-year-research-rust.vercel.app';
     }
 
     // Android Emulator
     if (defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:5000';
+      return 'https://final-year-research-rust.vercel.app';
     }
 
     // Windows / iOS Simulator / Other
-    return 'http://localhost:5000';
+    return 'https://final-year-research-rust.vercel.app';
   }
 
   // =========================================================
