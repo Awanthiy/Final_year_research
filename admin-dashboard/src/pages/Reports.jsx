@@ -373,6 +373,10 @@ const Reports = () => {
       link.remove();
 
       window.URL.revokeObjectURL(blobUrl);
+
+      /* REFRESH RECENT REPORTS TABLE */
+
+      loadReportData();
     } catch (err) {
       console.error("PDF GENERATION ERROR:", err);
       setError(err.message || "Failed to generate PDF");
