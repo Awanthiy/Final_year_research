@@ -1193,14 +1193,14 @@ function Notifications() {
   // ========================================================
 
   return (
-    <div className="space-y-0">
+    <div className="w-full min-w-0 space-y-0 overflow-x-hidden">
       {/* ==================================================
           GLOBAL MESSAGE
       ================================================== */}
 
       {message.text && (
         <div
-          className={`mb-5 flex items-start gap-3 rounded-xl border p-4 ${
+          className={`mb-4 flex min-w-0 items-start gap-2 rounded-xl border p-3 sm:mb-5 sm:gap-3 sm:p-4 ${
             message.type === "success"
               ? "border-[#BFE0C7] bg-[#EDF8F0] text-[#0B6B2D]"
               : "border-[#F5C2BE] bg-[#FFF5F4] text-[#D92D20]"
@@ -1242,8 +1242,8 @@ function Notifications() {
           SUMMARY
       ================================================== */}
 
-      <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <div className="rounded-2xl border border-[#E7ECE9] bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:mb-5 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+        <div className="min-w-0 rounded-2xl border border-[#E7ECE9] bg-white p-3 shadow-[0_1px_3px_rgba(16,24,40,0.03)] sm:p-4">
           <p className="text-[9px] font-medium uppercase tracking-[0.04em] text-[#98A2B3]">
             Pending Advance Requests
           </p>
@@ -1262,7 +1262,7 @@ function Notifications() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#E7ECE9] bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
+        <div className="min-w-0 rounded-2xl border border-[#E7ECE9] bg-white p-3 shadow-[0_1px_3px_rgba(16,24,40,0.03)] sm:p-4">
           <p className="text-[9px] font-medium uppercase tracking-[0.04em] text-[#98A2B3]">
             Notifications
           </p>
@@ -1281,7 +1281,7 @@ function Notifications() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#E7ECE9] bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
+        <div className="min-w-0 rounded-2xl border border-[#E7ECE9] bg-white p-3 shadow-[0_1px_3px_rgba(16,24,40,0.03)] sm:p-4">
           <p className="text-[9px] font-medium uppercase tracking-[0.04em] text-[#98A2B3]">
             Registered Recipients
           </p>
@@ -1306,8 +1306,8 @@ function Notifications() {
           ADVANCE REQUESTS
       ================================================== */}
 
-      <div className="mb-5 overflow-hidden rounded-2xl border border-[#E7ECE9] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
-        <div className="flex flex-col gap-3 border-b border-[#EEF1EF] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-4 overflow-hidden rounded-2xl border border-[#E7ECE9] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.03)] sm:mb-5">
+        <div className="flex flex-col gap-3 border-b border-[#EEF1EF] px-3 py-3 sm:px-5 sm:py-4 md:flex-row md:items-center md:justify-between">
           <div>
             <p className="text-[9px] font-medium uppercase tracking-[0.05em] text-[#98A2B3]">
               Advance Management
@@ -1329,14 +1329,14 @@ function Notifications() {
               className="text-[#0B6B2D]"
             />
 
-            <span className="text-[10px] font-semibold text-[#475467]">
+            <span className="min-w-0 break-words text-[10px] font-semibold text-[#475467]">
               {pendingAdvanceCount} Pending
             </span>
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px]">
+        <div className="w-full overflow-x-auto overscroll-x-contain">
+          <table className="w-full min-w-[760px]">
             <thead>
               <tr className="border-b border-[#EEF1EF] bg-[#FAFBFA]">
                 <th className="px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
@@ -1429,8 +1429,8 @@ function Notifications() {
                       >
                         {/* FARMER */}
 
-                        <td className="px-5 py-4">
-                          <p className="text-[11px] font-bold text-[#18211D]">
+                        <td className="px-3 py-3 sm:px-5 sm:py-4">
+                          <p className="break-words text-[11px] font-bold text-[#18211D]">
                             {
                               request.farmer
                             }
@@ -1445,8 +1445,8 @@ function Notifications() {
 
                         {/* AMOUNT */}
 
-                        <td className="px-5 py-4">
-                          <p className="text-[10px] font-semibold text-[#18211D]">
+                        <td className="px-3 py-3 sm:px-5 sm:py-4">
+                          <p className="whitespace-nowrap text-[10px] font-semibold text-[#18211D]">
                             LKR{" "}
                             {Number(
                               request.amount
@@ -1462,8 +1462,8 @@ function Notifications() {
 
                         {/* REASON */}
 
-                        <td className="px-5 py-4">
-                          <p className="max-w-[220px] text-[10px] font-medium text-[#475467]">
+                        <td className="px-3 py-3 sm:px-5 sm:py-4">
+                          <p className="max-w-[220px] break-words text-[10px] font-medium text-[#475467]">
                             {
                               request.reason
                             }
@@ -1472,8 +1472,8 @@ function Notifications() {
 
                         {/* DATE */}
 
-                        <td className="px-5 py-4">
-                          <p className="text-[10px] font-medium text-[#475467]">
+                        <td className="px-3 py-3 sm:px-5 sm:py-4">
+                          <p className="break-words text-[10px] font-medium text-[#475467]">
                             {
                               request.date
                             }
@@ -1482,7 +1482,7 @@ function Notifications() {
 
                         {/* STATUS */}
 
-                        <td className="px-5 py-4">
+                        <td className="px-3 py-3 sm:px-5 sm:py-4">
                           {status ===
                             "pending" && (
                             <button
@@ -1653,7 +1653,7 @@ function Notifications() {
           onSubmit={
             handleSendNotification
           }
-          className="p-5"
+          className="p-3 sm:p-5"
         >
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {/* RECIPIENT */}
@@ -1680,7 +1680,7 @@ function Notifications() {
                     null
                   );
                 }}
-                className="h-10 w-full rounded-xl border border-[#E7ECE9] bg-white px-3 text-[10px] font-medium text-[#475467] outline-none transition focus:border-[#0B6B2D] focus:ring-2 focus:ring-[#EAF5ED]"
+                className="box-border h-10 w-full min-w-0 rounded-xl border border-[#E7ECE9] bg-white px-3 text-[10px] font-medium text-[#475467] outline-none transition focus:border-[#0B6B2D] focus:ring-2 focus:ring-[#EAF5ED]"
               >
                 <option value="all-farmers">
                   All Farmers
@@ -1733,7 +1733,7 @@ function Notifications() {
                       );
                     }
                   }}
-                  className="h-10 w-full rounded-xl border border-[#E7ECE9] bg-white px-3 text-[10px] font-medium text-[#475467] outline-none transition focus:border-[#0B6B2D] focus:ring-2 focus:ring-[#EAF5ED]"
+                  className="box-border h-10 w-full min-w-0 rounded-xl border border-[#E7ECE9] bg-white px-3 text-[10px] font-medium text-[#475467] outline-none transition focus:border-[#0B6B2D] focus:ring-2 focus:ring-[#EAF5ED]"
                 >
                   <option value="">
                     Select recipient
@@ -1807,7 +1807,7 @@ function Notifications() {
                     event.target.value
                   )
                 }
-                className="h-10 w-full rounded-xl border border-[#E7ECE9] bg-white px-3 text-[10px] font-medium text-[#475467] outline-none transition focus:border-[#0B6B2D] focus:ring-2 focus:ring-[#EAF5ED]"
+                className="box-border h-10 w-full min-w-0 rounded-xl border border-[#E7ECE9] bg-white px-3 text-[10px] font-medium text-[#475467] outline-none transition focus:border-[#0B6B2D] focus:ring-2 focus:ring-[#EAF5ED]"
               >
                 <option value="General Announcement">
                   General Announcement
@@ -1849,7 +1849,7 @@ function Notifications() {
                       event.target.value
                     )
                   }
-                  className="h-10 w-full rounded-xl border border-[#E7ECE9] bg-white px-3 text-[10px] font-medium text-[#475467] outline-none transition focus:border-[#0B6B2D] focus:ring-2 focus:ring-[#EAF5ED]"
+                  className="box-border h-10 w-full min-w-0 rounded-xl border border-[#E7ECE9] bg-white px-3 text-[10px] font-medium text-[#475467] outline-none transition focus:border-[#0B6B2D] focus:ring-2 focus:ring-[#EAF5ED]"
                 >
                   <option>
                     August 2026
@@ -1895,7 +1895,7 @@ function Notifications() {
                   )
                 }
                 placeholder="Enter notification title"
-                className="h-10 w-full rounded-xl border border-[#E7ECE9] bg-white px-3 text-[10px] font-medium text-[#475467] outline-none transition placeholder:text-[#98A2B3] focus:border-[#0B6B2D] focus:ring-2 focus:ring-[#EAF5ED]"
+                className="box-border h-10 w-full min-w-0 rounded-xl border border-[#E7ECE9] bg-white px-3 text-[10px] font-medium text-[#475467] outline-none transition placeholder:text-[#98A2B3] focus:border-[#0B6B2D] focus:ring-2 focus:ring-[#EAF5ED]"
               />
             </div>
 
@@ -1917,7 +1917,7 @@ function Notifications() {
                   )
                 }
                 placeholder="Enter notification message"
-                className="w-full resize-none rounded-xl border border-[#E7ECE9] bg-white px-3 py-3 text-[10px] font-medium text-[#475467] outline-none transition placeholder:text-[#98A2B3] focus:border-[#0B6B2D] focus:ring-2 focus:ring-[#EAF5ED]"
+                className="box-border w-full min-w-0 resize-none rounded-xl border border-[#E7ECE9] bg-white px-3 py-3 text-[10px] font-medium text-[#475467] outline-none transition placeholder:text-[#98A2B3] focus:border-[#0B6B2D] focus:ring-2 focus:ring-[#EAF5ED]"
               />
             </div>
           </div>
@@ -1926,14 +1926,14 @@ function Notifications() {
 
           {notificationType ===
             "Monthly Payment Issued" && (
-            <div className="mt-4 flex gap-3 rounded-xl border border-[#D9E9DD] bg-[#F5FAF6] p-4">
+            <div className="mt-4 flex min-w-0 gap-3 rounded-xl border border-[#D9E9DD] bg-[#F5FAF6] p-3 sm:p-4">
               <AlertCircle
                 size={15}
                 className="mt-0.5 shrink-0 text-[#0B6B2D]"
               />
 
               <div>
-                <p className="text-[10px] font-bold text-[#18211D]">
+                <p className="break-words text-[10px] font-bold text-[#18211D]">
                   Monthly Payment Notification
                 </p>
 
@@ -1951,14 +1951,14 @@ function Notifications() {
           {notificationType ===
             "Advance Request Update" &&
             selectedAdvanceRequestId && (
-              <div className="mt-4 flex gap-3 rounded-xl border border-[#D9E9DD] bg-[#F5FAF6] p-4">
+              <div className="mt-4 flex min-w-0 gap-3 rounded-xl border border-[#D9E9DD] bg-[#F5FAF6] p-3 sm:p-4">
                 <Wallet
                   size={15}
                   className="mt-0.5 shrink-0 text-[#0B6B2D]"
                 />
 
                 <div>
-                  <p className="text-[10px] font-bold text-[#18211D]">
+                  <p className="break-words text-[10px] font-bold text-[#18211D]">
                     Advance Request Update
                   </p>
 
@@ -1972,7 +1972,7 @@ function Notifications() {
 
           {/* AUDIENCE */}
 
-          <div className="mt-4 rounded-xl border border-[#E7ECE9] bg-[#FAFBFA] p-4">
+          <div className="mt-4 min-w-0 rounded-xl border border-[#E7ECE9] bg-[#FAFBFA] p-3 sm:p-4">
             <div className="flex items-center gap-3">
               <div className="rounded-lg bg-white p-2">
                 <Users
@@ -1995,11 +1995,11 @@ function Notifications() {
 
           {/* SEND BUTTON */}
 
-          <div className="mt-5 flex justify-end">
+          <div className="mt-5 flex w-full justify-stretch sm:justify-end">
             <button
               type="submit"
               disabled={sending}
-              className={`inline-flex h-9 items-center justify-center gap-2 rounded-xl px-5 text-[10px] font-bold text-white transition ${
+              className={`inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl px-4 text-[10px] font-bold text-white transition sm:h-9 sm:w-auto sm:px-5 ${
                 sending
                   ? "cursor-not-allowed bg-[#98A2B3]"
                   : "bg-[#0B6B2D] hover:bg-[#095A26]"
@@ -2026,7 +2026,7 @@ function Notifications() {
       ================================================== */}
 
       <div className="overflow-hidden rounded-2xl border border-[#E7ECE9] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
-        <div className="flex flex-col gap-3 border-b border-[#EEF1EF] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-b border-[#EEF1EF] px-3 py-3 sm:px-5 sm:py-4 md:flex-row md:items-center md:justify-between">
           <div>
             <p className="text-[9px] font-medium uppercase tracking-[0.05em] text-[#98A2B3]">
               Communication Records
@@ -2062,8 +2062,8 @@ function Notifications() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[950px]">
+        <div className="w-full overflow-x-auto overscroll-x-contain">
+          <table className="w-full min-w-[760px]">
             <thead>
               <tr className="border-b border-[#EEF1EF] bg-[#FAFBFA]">
                 <th className="px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
@@ -2136,7 +2136,7 @@ function Notifications() {
                     >
                       {/* NOTIFICATION */}
 
-                      <td className="px-5 py-4">
+                      <td className="px-3 py-3 sm:px-5 sm:py-4">
                         <div className="flex items-start gap-3">
                           <div className="rounded-lg bg-[#EDF8F0] p-2">
                             <Send
@@ -2146,13 +2146,13 @@ function Notifications() {
                           </div>
 
                           <div>
-                            <p className="text-[11px] font-bold text-[#18211D]">
+                            <p className="break-words text-[11px] font-bold text-[#18211D]">
                               {
                                 notification.title
                               }
                             </p>
 
-                            <p className="mt-1 max-w-[400px] text-[9px] leading-4 text-[#667085]">
+                            <p className="mt-1 max-w-[400px] break-words text-[9px] leading-4 text-[#667085]">
                               {
                                 notification.message
                               }
@@ -2163,14 +2163,14 @@ function Notifications() {
 
                       {/* RECIPIENT */}
 
-                      <td className="px-5 py-4">
+                      <td className="px-3 py-3 sm:px-5 sm:py-4">
                         <div className="flex items-center gap-2">
                           <User
                             size={13}
                             className="text-[#98A2B3]"
                           />
 
-                          <span className="text-[10px] font-semibold text-[#475467]">
+                          <span className="min-w-0 break-words text-[10px] font-semibold text-[#475467]">
                             {
                               notification.recipient
                             }
@@ -2180,7 +2180,7 @@ function Notifications() {
 
                       {/* TYPE */}
 
-                      <td className="px-5 py-4">
+                      <td className="px-3 py-3 sm:px-5 sm:py-4">
                         <span className="inline-flex rounded-full bg-[#F2F4F7] px-3 py-1.5 text-[9px] font-semibold text-[#667085]">
                           {
                             notification.type
@@ -2190,8 +2190,8 @@ function Notifications() {
 
                       {/* DATE */}
 
-                      <td className="px-5 py-4">
-                        <p className="text-[10px] font-medium text-[#475467]">
+                      <td className="px-3 py-3 sm:px-5 sm:py-4">
+                        <p className="break-words text-[10px] font-medium text-[#475467]">
                           {
                             notification.date
                           }
@@ -2200,7 +2200,7 @@ function Notifications() {
 
                       {/* STATUS */}
 
-                      <td className="px-5 py-4">
+                      <td className="px-3 py-3 sm:px-5 sm:py-4">
                         <span
                           className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-semibold ${
                             notification.status ===
@@ -2239,11 +2239,11 @@ function Notifications() {
 
       {advanceActionModal.open &&
         advanceActionModal.request && (
-          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40 px-4 backdrop-blur-[2px]">
-            <div className="w-full max-w-[420px] overflow-hidden rounded-2xl border border-[#E7ECE9] bg-white shadow-[0_20px_60px_rgba(16,24,40,0.18)]">
+          <div className="fixed inset-0 z-[9999] flex items-end justify-center bg-black/40 px-0 pb-0 backdrop-blur-[2px] sm:items-center sm:px-4 sm:py-4">
+            <div className="max-h-[92vh] w-full max-w-[420px] overflow-y-auto rounded-t-2xl border border-[#E7ECE9] bg-white shadow-[0_20px_60px_rgba(16,24,40,0.18)] sm:max-h-[90vh] sm:rounded-2xl">
               {/* HEADER */}
 
-              <div className="flex items-start justify-between border-b border-[#EEF1EF] px-5 py-4">
+              <div className="flex items-start justify-between gap-3 border-b border-[#EEF1EF] px-4 py-3 sm:px-5 sm:py-4">
                 <div>
                   <p className="text-[9px] font-semibold uppercase tracking-[0.05em] text-[#98A2B3]">
                     Advance Management
@@ -2273,7 +2273,7 @@ function Notifications() {
 
               {/* BODY */}
 
-              <div className="px-5 py-5">
+              <div className="px-4 py-4 sm:px-5 sm:py-5">
                 <div className="rounded-xl border border-[#E7ECE9] bg-[#FAFBFA] p-4">
                   <div className="flex items-center justify-between">
                     <div>
@@ -2366,7 +2366,7 @@ function Notifications() {
                     />
                   )}
 
-                  <p className="text-[10px] font-medium leading-5 text-[#475467]">
+                  <p className="break-words text-[10px] font-medium leading-5 text-[#475467]">
                     {advanceActionModal.action ===
                     "approve"
                       ? "This will approve the request and automatically notify the farmer."
@@ -2377,7 +2377,7 @@ function Notifications() {
 
               {/* ACTIONS */}
 
-              <div className="flex justify-end gap-2 border-t border-[#EEF1EF] px-5 py-4">
+              <div className="flex flex-col-reverse gap-2 border-t border-[#EEF1EF] px-4 py-3 sm:flex-row sm:justify-end sm:px-5 sm:py-4">
                 <button
                   type="button"
                   onClick={
@@ -2386,7 +2386,7 @@ function Notifications() {
                   disabled={
                     processingRequest
                   }
-                  className="h-9 rounded-xl border border-[#E4E7EC] bg-white px-4 text-[10px] font-bold text-[#475467] transition hover:bg-[#F8FAF8] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="h-10 w-full rounded-xl border border-[#E4E7EC] bg-white px-4 text-[10px] font-bold text-[#475467] transition hover:bg-[#F8FAF8] disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 sm:w-auto"
                 >
                   Cancel
                 </button>
@@ -2399,7 +2399,7 @@ function Notifications() {
                   disabled={
                     processingRequest
                   }
-                  className={`inline-flex h-9 items-center justify-center gap-2 rounded-xl px-4 text-[10px] font-bold text-white transition disabled:cursor-not-allowed disabled:bg-[#98A2B3] ${
+                  className={`inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl px-4 text-[10px] font-bold text-white transition disabled:cursor-not-allowed disabled:bg-[#98A2B3] sm:h-9 sm:w-auto ${
                     advanceActionModal.action ===
                     "approve"
                       ? "bg-[#0B6B2D] hover:bg-[#095A26]"
