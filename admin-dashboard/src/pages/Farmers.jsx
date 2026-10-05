@@ -13,12 +13,15 @@ import {
   MapPin,
   RefreshCw,
   X,
+  ChevronDown,
+  Check,
 } from "lucide-react";
 
-const API_BASE_URL = "https://final-year-research-rust.vercel.app/api/admin/farmers";
+const API_BASE_URL =
+  "https://final-year-research-rust.vercel.app/api/admin/farmers";
 
 /* =========================================================
-   BALANGODA AREA LIST
+   BALANGODA AREA / ROUTE LIST
 ========================================================= */
 
 const BALANGODA_AREAS = [
@@ -100,13 +103,124 @@ const StatusBadge = ({ status }) => {
 };
 
 /* =========================================================
+   CUSTOM DROPDOWN
+========================================================= */
+
+const CustomDropdown = ({
+  value,
+  options,
+  onChange,
+  icon: Icon,
+  width = "w-full",
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+
+  useEffect(() => {
+    const handleClickOutside = () => {
+      setIsOpen(false);
+    };
+
+    if (isOpen) {
+      document.addEventListener("click", handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener("click", handleClickOutside);
+    };
+  }, [isOpen]);
+
+  const handleButtonClick = (event) => {
+    event.stopPropagation();
+    setIsOpen((previous) => !previous);
+  };
+
+  const handleOptionClick = (option, event) => {
+    event.stopPropagation();
+    onChange(option);
+    setIsOpen(false);
+  };
+
+  return (
+    <div
+      className={`relative ${width}`}
+      onClick={(event) => event.stopPropagation()}
+    >
+      <button
+        type="button"
+        onClick={handleButtonClick}
+        className={`flex h-10 w-full items-center justify-between gap-2 rounded-xl border bg-white px-3 text-[11px] outline-none transition ${
+          isOpen
+            ? "border-[#0B6B2D] ring-2 ring-[#0B6B2D]/10"
+            : "border-[#E7ECE9] hover:border-[#C8DCCF]"
+        }`}
+      >
+        <div className="flex min-w-0 items-center gap-2">
+          {Icon && (
+            <Icon
+              size={14}
+              className="shrink-0 text-[#667085]"
+            />
+          )}
+
+          <span className="truncate text-[#475467]">
+            {value}
+          </span>
+        </div>
+
+        <ChevronDown
+          size={14}
+          className={`shrink-0 text-[#667085] transition-transform ${
+            isOpen ? "rotate-180 text-[#0B6B2D]" : ""
+          }`}
+        />
+      </button>
+
+      {isOpen && (
+        <div className="absolute left-0 top-[calc(100%+6px)] z-50 w-full overflow-hidden rounded-xl border border-[#E1EAE4] bg-white p-1.5 shadow-[0_8px_24px_rgba(16,24,40,0.12)]">
+          <div className="max-h-60 overflow-y-auto">
+            {options.map((option) => {
+              const selected = option === value;
+
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={(event) =>
+                    handleOptionClick(option, event)
+                  }
+                  className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-[11px] transition ${
+                    selected
+                      ? "bg-[#EDF6F0] font-semibold text-[#0B6B2D]"
+                      : "text-[#475467] hover:bg-[#F3F8F4] hover:text-[#0B6B2D]"
+                  }`}
+                >
+                  <span>{option}</span>
+
+                  {selected && (
+                    <Check
+                      size={14}
+                      className="shrink-0 text-[#0B6B2D]"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+/* =========================================================
    FARMERS PAGE
 ========================================================= */
 
 const Farmers = () => {
   const navigate = useNavigate();
 
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] =
+    useSearchParams();
 
   const [farmers, setFarmers] = useState([]);
 
@@ -117,28 +231,22 @@ const Farmers = () => {
     rejected: 0,
   });
 
-  const [selectedTab, setSelectedTab] = useState("All Farmers");
-
-  /*
-   * Search value is connected to URL.
-   *
-   * Example:
-   * /farmers?search=FRM00017
-   */
+  const [selectedTab, setSelectedTab] =
+    useState("All Farmers");
 
   const [searchText, setSearchText] = useState(
     searchParams.get("search") || ""
   );
 
-  const [selectedArea, setSelectedArea] = useState("All Areas");
+  const [selectedArea, setSelectedArea] =
+    useState("All Areas");
 
   const [selectedStatus, setSelectedStatus] =
     useState("All Status");
 
   const [isLoading, setIsLoading] = useState(true);
 
-  const [isRefreshing, setIsRefreshing] =
-    useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   const [error, setError] = useState("");
 
@@ -190,22 +298,46 @@ const Farmers = () => {
         );
       }
 
+      /*
+       * Backend farmer data
+       *
+       * Important fields:
+       * farmer_id
+       * full_name
+       * nic_number
+       * phone_number
+       * route_name
+       * monthly_weight
+       * collections
+       * status
+       */
+
       setFarmers(
-        farmersData.farmers || []
+        Array.isArray(farmersData.farmers)
+          ? farmersData.farmers
+          : []
       );
 
       setSummary({
         total:
-          Number(summaryData.summary?.total) || 0,
+          Number(
+            summaryData.summary?.total
+          ) || 0,
 
         pending:
-          Number(summaryData.summary?.pending) || 0,
+          Number(
+            summaryData.summary?.pending
+          ) || 0,
 
         active:
-          Number(summaryData.summary?.active) || 0,
+          Number(
+            summaryData.summary?.active
+          ) || 0,
 
         rejected:
-          Number(summaryData.summary?.rejected) || 0,
+          Number(
+            summaryData.summary?.rejected
+          ) || 0,
       });
     } catch (err) {
       console.error(
@@ -330,27 +462,18 @@ const Farmers = () => {
       }
 
       /* =================================================
-         AREA FILTER
-         Uses farmer.address
-         
-         Example:
-         "Pambahinna, Balangoda"
-         
-         Selecting:
-         "Pambahinna"
-         
-         will match correctly.
+         ROUTE / AREA FILTER
       ================================================= */
 
       if (
         selectedArea !== "All Areas"
       ) {
-        const farmerAddress = String(
-          farmer.address || ""
+        const farmerRoute = String(
+          farmer.route_name || ""
         ).toLowerCase();
 
         if (
-          !farmerAddress.includes(
+          !farmerRoute.includes(
             selectedArea.toLowerCase()
           )
         ) {
@@ -360,13 +483,6 @@ const Farmers = () => {
 
       /* =================================================
          SEARCH FILTER
-         
-         Searches:
-         Farmer ID
-         Name
-         NIC
-         Phone
-         Address
       ================================================= */
 
       if (normalizedSearch) {
@@ -375,7 +491,7 @@ const Farmers = () => {
           farmer.full_name,
           farmer.nic_number,
           farmer.phone_number,
-          farmer.address,
+          farmer.route_name,
         ]
           .filter(Boolean)
           .join(" ")
@@ -401,7 +517,7 @@ const Farmers = () => {
   ]);
 
   /* =======================================================
-     AVAILABLE AREAS
+     AVAILABLE AREAS / ROUTES
   ======================================================= */
 
   const availableAreas = useMemo(() => {
@@ -472,7 +588,7 @@ const Farmers = () => {
               type="text"
               value={searchText}
               onChange={handleSearchChange}
-              placeholder="Search by Farmer ID, name, NIC, phone or address..."
+              placeholder="Search by Farmer ID, name, NIC, phone or route..."
               className="w-full border-none bg-transparent text-[11px] text-[#18211D] outline-none placeholder:text-[#98A2B3]"
             />
 
@@ -489,62 +605,34 @@ const Farmers = () => {
 
           </div>
 
-          {/* AREA */}
+          {/* ROUTE DROPDOWN */}
 
-          <select
-            value={selectedArea}
-            onChange={(event) =>
-              setSelectedArea(
-                event.target.value
-              )
-            }
-            className="h-10 rounded-xl border border-[#E7ECE9] bg-white px-3 text-[11px] text-[#475467] outline-none focus:border-[#0B6B2D]"
-          >
+          <div className="w-full xl:w-[150px]">
+            <CustomDropdown
+              value={selectedArea}
+              options={[
+                "All Areas",
+                ...availableAreas,
+              ]}
+              onChange={setSelectedArea}
+              icon={MapPin}
+            />
+          </div>
 
-            <option>
-              All Areas
-            </option>
+          {/* STATUS DROPDOWN */}
 
-            {availableAreas.map((area) => (
-              <option
-                key={area}
-                value={area}
-              >
-                {area}
-              </option>
-            ))}
-
-          </select>
-
-          {/* STATUS */}
-
-          <select
-            value={selectedStatus}
-            onChange={(event) =>
-              setSelectedStatus(
-                event.target.value
-              )
-            }
-            className="h-10 rounded-xl border border-[#E7ECE9] bg-white px-3 text-[11px] text-[#475467] outline-none focus:border-[#0B6B2D]"
-          >
-
-            <option>
-              All Status
-            </option>
-
-            <option>
-              Pending
-            </option>
-
-            <option>
-              Active
-            </option>
-
-            <option>
-              Rejected
-            </option>
-
-          </select>
+          <div className="w-full xl:w-[145px]">
+            <CustomDropdown
+              value={selectedStatus}
+              options={[
+                "All Status",
+                "Pending",
+                "Active",
+                "Rejected",
+              ]}
+              onChange={setSelectedStatus}
+            />
+          </div>
 
           {/* REFRESH */}
 
@@ -764,7 +852,7 @@ const Farmers = () => {
                     "Farmer",
                     "NIC",
                     "Phone",
-                    "Address",
+                    "Route",
                     "Monthly Weight",
                     "Collections",
                     "Status",
@@ -786,129 +874,174 @@ const Farmers = () => {
 
               <tbody>
 
-                {filteredFarmers.map((farmer) => (
+                {filteredFarmers.map((farmer) => {
 
-                  <tr
-                    key={farmer.id}
-                    className="transition hover:bg-[#FBFCFB]"
-                  >
+                  /*
+                   * MONTHLY WEIGHT
+                   *
+                   * Main backend field:
+                   * farmer.monthly_weight
+                   *
+                   * Number() makes sure MySQL string values
+                   * such as "125.50" are displayed correctly.
+                   */
 
-                    {/* FARMER ID */}
+                  const monthlyWeight =
+                    Number(
+                      farmer.monthly_weight ?? 0
+                    );
 
-                    <td className="whitespace-nowrap border-b border-[#F0F2F1] px-5 py-3.5 text-[10px] font-semibold text-[#0B6B2D]">
-                      {farmer.farmer_id || "—"}
-                    </td>
+                  /*
+                   * COLLECTION COUNT
+                   */
 
-                    {/* FARMER */}
+                  const collectionCount =
+                    Number(
+                      farmer.collections ?? 0
+                    );
 
-                    <td className="border-b border-[#F0F2F1] px-5 py-3.5">
+                  return (
 
-                      <div className="flex items-center gap-3">
+                    <tr
+                      key={
+                        farmer.id ||
+                        farmer.farmer_id
+                      }
+                      className="transition hover:bg-[#FBFCFB]"
+                    >
 
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EDF6F0] text-[10px] font-bold text-[#0B6B2D]">
+                      {/* FARMER ID */}
 
-                          {(farmer.full_name || "F")
-                            .charAt(0)
-                            .toUpperCase()}
+                      <td className="whitespace-nowrap border-b border-[#F0F2F1] px-5 py-3.5 text-[10px] font-semibold text-[#0B6B2D]">
+                        {farmer.farmer_id || "—"}
+                      </td>
+
+                      {/* FARMER */}
+
+                      <td className="border-b border-[#F0F2F1] px-5 py-3.5">
+
+                        <div className="flex items-center gap-3">
+
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EDF6F0] text-[10px] font-bold text-[#0B6B2D]">
+
+                            {(farmer.full_name || "F")
+                              .charAt(0)
+                              .toUpperCase()}
+
+                          </div>
+
+                          <p className="whitespace-nowrap text-[11px] font-semibold text-[#18211D]">
+                            {farmer.full_name ||
+                              "Unknown Farmer"}
+                          </p>
 
                         </div>
 
-                        <p className="whitespace-nowrap text-[11px] font-semibold text-[#18211D]">
-                          {farmer.full_name ||
-                            "Unknown Farmer"}
-                        </p>
+                      </td>
 
-                      </div>
+                      {/* NIC */}
 
-                    </td>
+                      <td className="whitespace-nowrap border-b border-[#F0F2F1] px-5 py-3.5 text-[10px] text-[#667085]">
+                        {farmer.nic_number || "—"}
+                      </td>
 
-                    {/* NIC */}
+                      {/* PHONE */}
 
-                    <td className="whitespace-nowrap border-b border-[#F0F2F1] px-5 py-3.5 text-[10px] text-[#667085]">
-                      {farmer.nic_number || "—"}
-                    </td>
+                      <td className="whitespace-nowrap border-b border-[#F0F2F1] px-5 py-3.5 text-[10px] text-[#667085]">
+                        {farmer.phone_number || "—"}
+                      </td>
 
-                    {/* PHONE */}
+                      {/* ROUTE */}
 
-                    <td className="whitespace-nowrap border-b border-[#F0F2F1] px-5 py-3.5 text-[10px] text-[#667085]">
-                      {farmer.phone_number || "—"}
-                    </td>
+                      <td className="border-b border-[#F0F2F1] px-5 py-3.5">
 
-                    {/* ADDRESS */}
+                        <div className="flex items-center gap-2">
 
-                    <td className="border-b border-[#F0F2F1] px-5 py-3.5">
+                          <MapPin
+                            size={13}
+                            className="shrink-0 text-[#0B6B2D]"
+                          />
 
-                      <div className="flex items-center gap-2">
+                          <span className="whitespace-nowrap text-[10px] font-medium text-[#475467]">
+                            {farmer.route_name ||
+                              "Not assigned"}
+                          </span>
 
-                        <MapPin
-                          size={13}
-                          className="shrink-0 text-[#0B6B2D]"
+                        </div>
+
+                      </td>
+
+                      {/* MONTHLY WEIGHT */}
+
+                      <td className="whitespace-nowrap border-b border-[#F0F2F1] px-5 py-3.5">
+
+                        <div className="flex items-baseline">
+
+                          <span className="text-[11px] font-bold text-[#18211D]">
+                            {monthlyWeight.toLocaleString(
+                              "en-US",
+                              {
+                                minimumFractionDigits: 1,
+                                maximumFractionDigits: 1,
+                              }
+                            )}
+                          </span>
+
+                          <span className="ml-1 text-[9px] font-medium text-[#98A2B3]">
+                            kg
+                          </span>
+
+                        </div>
+
+                      </td>
+
+                      {/* COLLECTIONS */}
+
+                      <td className="border-b border-[#F0F2F1] px-5 py-3.5 text-[11px] font-semibold text-[#475467]">
+
+                        {Number.isNaN(
+                          collectionCount
+                        )
+                          ? 0
+                          : collectionCount}
+
+                      </td>
+
+                      {/* STATUS */}
+
+                      <td className="border-b border-[#F0F2F1] px-5 py-3.5">
+
+                        <StatusBadge
+                          status={farmer.status}
                         />
 
-                        <span className="whitespace-nowrap text-[10px] font-medium text-[#475467]">
-                          {farmer.address ||
-                            "Not provided"}
-                        </span>
+                      </td>
 
-                      </div>
+                      {/* ACTION */}
 
-                    </td>
+                      <td className="border-b border-[#F0F2F1] px-5 py-3.5">
 
-                    {/* MONTHLY WEIGHT */}
+                        <button
+                          type="button"
+                          title="View Farmer Details"
+                          onClick={() =>
+                            navigate(
+                              `/farmers/${farmer.farmer_id}`
+                            )
+                          }
+                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E7ECE9] text-[#667085] transition hover:border-[#BFD8C6] hover:bg-[#EDF6F0] hover:text-[#0B6B2D]"
+                        >
 
-                    <td className="whitespace-nowrap border-b border-[#F0F2F1] px-5 py-3.5 text-[11px] font-bold text-[#18211D]">
+                          <Eye size={14} />
 
-                      {Number(
-                        farmer.monthly_weight || 0
-                      ).toFixed(1)}{" "}
-                      kg
+                        </button>
 
-                    </td>
+                      </td>
 
-                    {/* COLLECTIONS */}
+                    </tr>
 
-                    <td className="border-b border-[#F0F2F1] px-5 py-3.5 text-[11px] font-semibold text-[#475467]">
-
-                      {Number(
-                        farmer.collections || 0
-                      )}
-
-                    </td>
-
-                    {/* STATUS */}
-
-                    <td className="border-b border-[#F0F2F1] px-5 py-3.5">
-
-                      <StatusBadge
-                        status={farmer.status}
-                      />
-
-                    </td>
-
-                    {/* ACTION */}
-
-                    <td className="border-b border-[#F0F2F1] px-5 py-3.5">
-
-                      <button
-                        type="button"
-                        title="View Farmer Details"
-                        onClick={() =>
-                          navigate(
-                            `/farmers/${farmer.farmer_id}`
-                          )
-                        }
-                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E7ECE9] text-[#667085] transition hover:border-[#BFD8C6] hover:bg-[#EDF6F0] hover:text-[#0B6B2D]"
-                      >
-
-                        <Eye size={14} />
-
-                      </button>
-
-                    </td>
-
-                  </tr>
-
-                ))}
+                  );
+                })}
 
               </tbody>
 
@@ -940,9 +1073,7 @@ const Farmers = () => {
                   disabled
                   className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E7ECE9] text-[#98A2B3] opacity-50"
                 >
-                  <ChevronLeft
-                    size={14}
-                  />
+                  <ChevronLeft size={14} />
                 </button>
 
                 <button
@@ -957,9 +1088,7 @@ const Farmers = () => {
                   disabled
                   className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E7ECE9] text-[#98A2B3] opacity-50"
                 >
-                  <ChevronRight
-                    size={14}
-                  />
+                  <ChevronRight size={14} />
                 </button>
 
               </div>
@@ -974,4 +1103,4 @@ const Farmers = () => {
   );
 };
 
-export default Farmers; 
+export default Farmers;

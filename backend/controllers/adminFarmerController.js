@@ -2,14 +2,22 @@ const pool = require('../config/db');
 const { sendTextLkSms } = require('../utils/sms');
 
 // ==========================================================
-// NOTIFY FARMER (in-app notification + SMS)
-// Never breaks the main request if SMS fails.
+// NOTIFY FARMER
+// In-app notification + SMS
+// SMS failure never breaks the main request
 // ==========================================================
 
 async function notifyFarmer({ farmer, title, message, type }) {
-  const result = { notification: false, sms: false, smsMessage: null };
+  const result = {
+    notification: false,
+    sms: false,
+    smsMessage: null,
+  };
 
-  // ---- In-app notification ----
+  // --------------------------------------------------------
+  // IN-APP NOTIFICATION
+  // --------------------------------------------------------
+
   try {
     await pool.query(
       `
@@ -17,15 +25,26 @@ async function notifyFarmer({ farmer, title, message, type }) {
         (farmer_id, title, message, type, is_read, created_at)
       VALUES (?, ?, ?, ?, 0, NOW())
       `,
-      [farmer.id, title, message, type]
+      [
+        farmer.id,
+        title,
+        message,
+        type,
+      ]
     );
 
     result.notification = true;
   } catch (err) {
-    console.error('Farmer notification insert error:', err);
+    console.error(
+      'Farmer notification insert error:',
+      err
+    );
   }
 
-  // ---- SMS ----
+  // --------------------------------------------------------
+  // SMS
+  // --------------------------------------------------------
+
   try {
     if (farmer.phone_number) {
       const sms = await sendTextLkSms({
@@ -36,11 +55,17 @@ async function notifyFarmer({ farmer, title, message, type }) {
       result.sms = sms.success;
       result.smsMessage = sms.message || null;
     } else {
-      result.smsMessage = 'Farmer has no phone number';
+      result.smsMessage =
+        'Farmer has no phone number';
     }
   } catch (err) {
-    console.error('Farmer SMS error:', err);
-    result.smsMessage = 'Failed to send SMS.';
+    console.error(
+      'Farmer SMS error:',
+      err
+    );
+
+    result.smsMessage =
+      'Failed to send SMS.';
   }
 
   return result;
@@ -70,23 +95,45 @@ exports.getAllFarmers = async (req, res) => {
         f.route_id,
         f.approved_at,
         f.rejected_at,
+
         r.route_name,
         r.collection_center,
 
-        /* Current month collection weight */
+        /* ==================================================
+           TOTAL COLLECTION WEIGHT
+           Includes all pending + verified collections
+           ================================================== */
+
         COALESCE(
           (
             SELECT SUM(c.net_weight)
             FROM collections c
             WHERE c.farmer_id = f.id
               AND c.status IN ('pending', 'verified')
-              AND YEAR(c.collection_date) = YEAR(CURDATE())
-              AND MONTH(c.collection_date) = MONTH(CURDATE())
+          ),
+          0
+        ) AS total_weight,
+
+        /* ==================================================
+           CURRENT MONTH COLLECTION WEIGHT
+           ================================================== */
+
+        COALESCE(
+          (
+            SELECT SUM(c3.net_weight)
+            FROM collections c3
+            WHERE c3.farmer_id = f.id
+              AND c3.status IN ('pending', 'verified')
+              AND YEAR(c3.collection_date) = YEAR(CURDATE())
+              AND MONTH(c3.collection_date) = MONTH(CURDATE())
           ),
           0
         ) AS monthly_weight,
 
-        /* Total valid collections */
+        /* ==================================================
+           TOTAL VALID COLLECTION COUNT
+           ================================================== */
+
         COALESCE(
           (
             SELECT COUNT(*)
@@ -112,7 +159,10 @@ exports.getAllFarmers = async (req, res) => {
     // ======================================================
 
     if (status && status !== 'all') {
-      query += ` AND f.status = ?`;
+      query += `
+        AND f.status = ?
+      `;
+
       params.push(status);
     }
 
@@ -121,7 +171,10 @@ exports.getAllFarmers = async (req, res) => {
     // ======================================================
 
     if (district && district !== 'all') {
-      query += ` AND f.district = ?`;
+      query += `
+        AND f.district = ?
+      `;
+
       params.push(district);
     }
 
@@ -151,11 +204,18 @@ exports.getAllFarmers = async (req, res) => {
       );
     }
 
+    // ======================================================
+    // ORDER
+    // ======================================================
+
     query += `
       ORDER BY f.id DESC
     `;
 
-    const [rows] = await pool.query(query, params);
+    const [rows] = await pool.query(
+      query,
+      params
+    );
 
     return res.status(200).json({
       success: true,
@@ -163,7 +223,10 @@ exports.getAllFarmers = async (req, res) => {
       farmers: rows,
     });
   } catch (err) {
-    console.error('Get farmers error:', err);
+    console.error(
+      'Get farmers error:',
+      err
+    );
 
     return res.status(500).json({
       success: false,
@@ -352,7 +415,7 @@ exports.approveFarmer = async (req, res) => {
     const collector = collectorRows[0];
 
     // ------------------------------------------------------
-    // APPROVE
+    // APPROVE FARMER
     // ------------------------------------------------------
 
     await pool.query(
@@ -365,19 +428,24 @@ exports.approveFarmer = async (req, res) => {
         rejected_at = NULL
       WHERE farmer_id = ?
       `,
-      [route_id, farmerId]
+      [
+        route_id,
+        farmerId,
+      ]
     );
 
     // ------------------------------------------------------
-    // NOTIFY FARMER (in-app + SMS)
+    // NOTIFY FARMER
     // ------------------------------------------------------
 
     const notifyResult = await notifyFarmer({
       farmer,
 
-      title: 'Registration Approved',
+      title:
+        'Registration Approved',
 
-      type: 'approval',
+      type:
+        'approval',
 
       message:
         `Dear ${farmer.full_name}, your registration has been approved. ` +
@@ -394,30 +462,46 @@ exports.approveFarmer = async (req, res) => {
         'Farmer approved and route assigned successfully',
 
       farmer: {
-        farmer_id: farmer.farmer_id,
-        full_name: farmer.full_name,
-        status: 'active',
+        farmer_id:
+          farmer.farmer_id,
+
+        full_name:
+          farmer.full_name,
+
+        status:
+          'active',
       },
 
       route: {
-        id: route.id,
-        route_name: route.route_name,
+        id:
+          route.id,
+
+        route_name:
+          route.route_name,
+
         collection_center:
           route.collection_center,
-        district: route.district,
+
+        district:
+          route.district,
       },
 
       collector: {
         collector_id:
           collector.collector_id,
+
         full_name:
           collector.full_name,
+
         phone_number:
           collector.phone_number,
       },
 
-      sms_sent: notifyResult.sms,
-      sms_message: notifyResult.smsMessage,
+      sms_sent:
+        notifyResult.sms,
+
+      sms_message:
+        notifyResult.smsMessage,
     });
   } catch (err) {
     console.error(
@@ -486,34 +570,50 @@ exports.rejectFarmer = async (req, res) => {
     );
 
     // ------------------------------------------------------
-    // NOTIFY FARMER (in-app + SMS)
+    // REJECTION REASON
     // ------------------------------------------------------
 
     const rejectionReason =
-      req.body?.reason && String(req.body.reason).trim() !== ''
+      req.body?.reason &&
+      String(req.body.reason).trim() !== ''
         ? String(req.body.reason).trim()
         : null;
 
-    const notifyResult = await notifyFarmer({
-      farmer,
+    // ------------------------------------------------------
+    // NOTIFY FARMER
+    // ------------------------------------------------------
 
-      title: 'Registration Rejected',
+    const notifyResult =
+      await notifyFarmer({
+        farmer,
 
-      type: 'rejection',
+        title:
+          'Registration Rejected',
 
-      message:
-        `Dear ${farmer.full_name}, your registration has been rejected. ` +
-        (rejectionReason ? `Reason: ${rejectionReason}. ` : '') +
-        `Please contact our office for more details.`,
-    });
+        type:
+          'rejection',
+
+        message:
+          `Dear ${farmer.full_name}, your registration has been rejected. ` +
+          (
+            rejectionReason
+              ? `Reason: ${rejectionReason}. `
+              : ''
+          ) +
+          `Please contact our office for more details.`,
+      });
 
     return res.status(200).json({
       success: true,
+
       message:
         'Farmer registration rejected successfully',
 
-      sms_sent: notifyResult.sms,
-      sms_message: notifyResult.smsMessage,
+      sms_sent:
+        notifyResult.sms,
+
+      sms_message:
+        notifyResult.smsMessage,
     });
   } catch (err) {
     console.error(
@@ -713,7 +813,10 @@ exports.getFarmerCollectionSummary = async (
       const monthNumber =
         collectionDate.getMonth() + 1;
 
-      // Current month
+      // ----------------------------------------------------
+      // CURRENT MONTH
+      // ----------------------------------------------------
+
       if (
         year === currentYear &&
         monthNumber === currentMonth
@@ -722,7 +825,10 @@ exports.getFarmerCollectionSummary = async (
         thisMonthEarnings += earnings;
       }
 
-      // Monthly chart
+      // ----------------------------------------------------
+      // MONTHLY CHART
+      // ----------------------------------------------------
+
       const monthKey =
         `${year}-${String(
           monthNumber
@@ -799,7 +905,8 @@ exports.getFarmerCollectionSummary = async (
       collections
         .slice(0, 10)
         .map((item) => ({
-          id: item.id,
+          id:
+            item.id,
 
           collection_id:
             item.collection_id,
