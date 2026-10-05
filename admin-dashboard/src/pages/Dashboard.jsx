@@ -40,16 +40,13 @@ const API_BASE_URL = "https://final-year-research-rust.vercel.app";
    AUTH TOKEN
 ========================================================= */
 
-const getToken = () => {
-  return (
-    localStorage.getItem("token") ||
-    localStorage.getItem("authToken") ||
-    localStorage.getItem("accessToken") ||
-    sessionStorage.getItem("token") ||
-    sessionStorage.getItem("authToken") ||
-    sessionStorage.getItem("accessToken")
-  );
-};
+const getToken = () =>
+  localStorage.getItem("token") ||
+  localStorage.getItem("authToken") ||
+  localStorage.getItem("accessToken") ||
+  sessionStorage.getItem("token") ||
+  sessionStorage.getItem("authToken") ||
+  sessionStorage.getItem("accessToken");
 
 /* =========================================================
    NUMBER FORMAT
@@ -101,9 +98,7 @@ const formatTime = (dateValue) => {
 
   const date = new Date(dateValue);
 
-  if (Number.isNaN(date.getTime())) {
-    return "-";
-  }
+  if (Number.isNaN(date.getTime())) return "-";
 
   return date.toLocaleTimeString("en-US", {
     hour: "2-digit",
@@ -120,13 +115,8 @@ const normalizeStatus = (status) => {
 
   const value = String(status).toLowerCase();
 
-  if (value === "verified" || value === "approved") {
-    return "Verified";
-  }
-
-  if (value === "rejected") {
-    return "Rejected";
-  }
+  if (value === "verified" || value === "approved") return "Verified";
+  if (value === "rejected") return "Rejected";
 
   return "Pending";
 };
@@ -142,59 +132,49 @@ const StatCard = ({
   change,
   positive = true,
   warning = false,
-}) => {
-  return (
-    <div className="rounded-2xl border border-[#DDE7E0] bg-white p-5 shadow-[0_3px_14px_rgba(16,24,40,0.045)]">
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-[12px] font-medium text-[#667085]">
-            {title}
-          </p>
+}) => (
+  <div className="min-w-0 rounded-2xl border border-[#E7ECE9] bg-white p-3.5 shadow-[0_1px_3px_rgba(16,24,40,0.03)] sm:p-5">
+    <div className="flex items-start justify-between gap-2">
+      <div className="min-w-0">
+        <p className="truncate text-[10px] font-medium text-[#667085] sm:text-[11px]">
+          {title}
+        </p>
 
-          <h3 className="mt-2 text-[27px] font-bold tracking-[-0.04em] text-[#17211C]">
-            {value}
-          </h3>
-        </div>
-
-        <div
-          className={`flex h-11 w-11 items-center justify-center rounded-xl ${
-            warning
-              ? "bg-[#FFF3DE] text-[#D97706]"
-              : "bg-[#E5F2E9] text-[#0B6B2D]"
-          }`}
-        >
-          <Icon size={20} strokeWidth={2} />
-        </div>
+        <h3 className="mt-1.5 truncate text-[19px] font-bold tracking-[-0.03em] text-[#18211D] sm:mt-2 sm:text-[24px]">
+          {value}
+        </h3>
       </div>
 
-      {change && (
-        <div className="mt-4 flex items-center gap-1.5">
-          {positive ? (
-            <ArrowUpRight
-              size={14}
-              className="text-[#16803C]"
-            />
-          ) : (
-            <ArrowDownRight
-              size={14}
-              className="text-[#D97706]"
-            />
-          )}
-
-          <span
-            className={`text-[10px] font-semibold ${
-              positive
-                ? "text-[#16803C]"
-                : "text-[#D97706]"
-            }`}
-          >
-            {change}
-          </span>
-        </div>
-      )}
+      <div
+        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl sm:h-10 sm:w-10 ${
+          warning
+            ? "bg-[#FFF4E5] text-[#D97706]"
+            : "bg-[#EDF6F0] text-[#0B6B2D]"
+        }`}
+      >
+        <Icon size={16} strokeWidth={2} />
+      </div>
     </div>
-  );
-};
+
+    {change && (
+      <div className="mt-3 flex items-center gap-1 sm:mt-4 sm:gap-1.5">
+        {positive ? (
+          <ArrowUpRight size={12} className="shrink-0 text-[#16803C]" />
+        ) : (
+          <ArrowDownRight size={12} className="shrink-0 text-[#D97706]" />
+        )}
+
+        <span
+          className={`truncate text-[9px] font-semibold ${
+            positive ? "text-[#16803C]" : "text-[#D97706]"
+          }`}
+        >
+          {change}
+        </span>
+      </div>
+    )}
+  </div>
+);
 
 /* =========================================================
    STATUS BADGE
@@ -202,21 +182,15 @@ const StatCard = ({
 
 const StatusBadge = ({ status }) => {
   const styles = {
-    Verified:
-      "bg-[#E5F2E9] text-[#0B6B2D]",
-
-    Pending:
-      "bg-[#FFF4E5] text-[#B76E00]",
-
-    Rejected:
-      "bg-[#FDECEC] text-[#C83E3E]",
+    Verified: "bg-[#EDF8F0] text-[#0B6B2D]",
+    Pending: "bg-[#FFF4E5] text-[#B76E00]",
+    Rejected: "bg-[#FDECEC] text-[#C83E3E]",
   };
 
   return (
     <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ${
-        styles[status] ||
-        "bg-gray-100 text-gray-600"
+      className={`inline-flex shrink-0 rounded-full px-2.5 py-1 text-[9px] font-semibold ${
+        styles[status] || "bg-[#F2F4F7] text-[#667085]"
       }`}
     >
       {status}
@@ -228,22 +202,14 @@ const StatusBadge = ({ status }) => {
    TOOLTIP
 ========================================================= */
 
-const CustomTooltip = ({
-  active,
-  payload,
-  label,
-}) => {
-  if (!active || !payload?.length) {
-    return null;
-  }
+const CustomTooltip = ({ active, payload, label }) => {
+  if (!active || !payload?.length) return null;
 
   return (
-    <div className="rounded-xl border border-[#DDE7E0] bg-white px-3 py-2 shadow-xl">
-      <p className="text-[10px] text-[#667085]">
-        {label}
-      </p>
+    <div className="rounded-xl border border-[#E7ECE9] bg-white px-3 py-2 shadow-lg">
+      <p className="text-[9px] text-[#667085]">{label}</p>
 
-      <p className="mt-1 text-[12px] font-bold text-[#0B6B2D]">
+      <p className="mt-0.5 text-[11px] font-bold text-[#0B6B2D]">
         {formatNumber(payload[0].value)} kg
       </p>
     </div>
@@ -258,8 +224,7 @@ const Dashboard = () => {
   const navigate = useNavigate();
 
   const [collections, setCollections] = useState([]);
-  const [pendingCollections, setPendingCollections] =
-    useState([]);
+  const [pendingCollections, setPendingCollections] = useState([]);
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -267,111 +232,58 @@ const Dashboard = () => {
   const [error, setError] = useState("");
 
   /* =======================================================
-     FETCH ALL COLLECTIONS
+     FETCH HELPERS
   ======================================================= */
 
-  const fetchCollections = async () => {
+  const authHeaders = () => {
     const token = getToken();
 
-    try {
-      const response = await fetch(
-        `${API_BASE_URL}/api/collections/admin/all`,
-        {
-          method: "GET",
-
-          headers: {
-            "Content-Type": "application/json",
-
-            ...(token
-              ? {
-                  Authorization: `Bearer ${token}`,
-                }
-              : {}),
-          },
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          data.message ||
-            "Failed to load collections"
-        );
-      }
-
-      setCollections(
-        Array.isArray(data.collections)
-          ? data.collections
-          : []
-      );
-    } catch (err) {
-      console.error(
-        "Dashboard collections error:",
-        err
-      );
-
-      throw err;
-    }
+    return {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
   };
 
-  /* =======================================================
-     FETCH PENDING COLLECTIONS
-  ======================================================= */
+  const fetchCollections = async () => {
+    const response = await fetch(`${API_BASE_URL}/api/collections/admin/all`, {
+      method: "GET",
+      headers: authHeaders(),
+    });
 
-  const fetchPendingCollections =
-    async () => {
-      const token = getToken();
+    const data = await response.json();
 
-      try {
-        const response = await fetch(
-          `${API_BASE_URL}/api/collections/admin/pending`,
-          {
-            method: "GET",
+    if (!response.ok) {
+      throw new Error(data.message || "Failed to load collections");
+    }
 
-            headers: {
-              "Content-Type": "application/json",
+    setCollections(Array.isArray(data.collections) ? data.collections : []);
+  };
 
-              ...(token
-                ? {
-                    Authorization: `Bearer ${token}`,
-                  }
-                : {}),
-            },
-          }
-        );
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(
-            data.message ||
-              "Failed to load pending collections"
-          );
-        }
-
-        setPendingCollections(
-          Array.isArray(data.collections)
-            ? data.collections
-            : []
-        );
-      } catch (err) {
-        console.error(
-          "Dashboard pending collections error:",
-          err
-        );
-
-        throw err;
+  const fetchPendingCollections = async () => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/collections/admin/pending`,
+      {
+        method: "GET",
+        headers: authHeaders(),
       }
-    };
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Failed to load pending collections");
+    }
+
+    setPendingCollections(
+      Array.isArray(data.collections) ? data.collections : []
+    );
+  };
 
   /* =======================================================
      LOAD DASHBOARD
   ======================================================= */
 
-  const loadDashboard = async (
-    showLoader = true
-  ) => {
+  const loadDashboard = async (showLoader = true) => {
     try {
       if (showLoader) {
         setLoading(true);
@@ -381,170 +293,81 @@ const Dashboard = () => {
 
       setError("");
 
-      await Promise.all([
-        fetchCollections(),
-        fetchPendingCollections(),
-      ]);
+      await Promise.all([fetchCollections(), fetchPendingCollections()]);
     } catch (err) {
-      console.error(
-        "Dashboard loading error:",
-        err
-      );
-
-      setError(
-        err.message ||
-          "Failed to load dashboard data"
-      );
+      console.error("Dashboard loading error:", err);
+      setError(err.message || "Failed to load dashboard data");
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
   };
 
-  /* =======================================================
-     INITIAL LOAD
-  ======================================================= */
-
   useEffect(() => {
     loadDashboard(true);
   }, []);
 
   /* =======================================================
-     TOTAL FARMERS
-     
-     Since no farmer API was provided yet,
-     calculate unique farmers from collections.
+     DERIVED DATA
   ======================================================= */
 
   const totalFarmers = useMemo(() => {
-    const farmerIds = new Set();
+    const ids = new Set();
 
     collections.forEach((item) => {
-      if (item.farmer_id) {
-        farmerIds.add(String(item.farmer_id));
-      }
+      if (item.farmer_id) ids.add(String(item.farmer_id));
     });
 
-    return farmerIds.size;
+    return ids.size;
   }, [collections]);
-
-  /* =======================================================
-     ACTIVE COLLECTORS
-     
-     Calculate unique collectors from collection data.
-  ======================================================= */
 
   const activeCollectors = useMemo(() => {
-    const collectorIds = new Set();
+    const ids = new Set();
 
     collections.forEach((item) => {
-      if (item.collector_id) {
-        collectorIds.add(
-          String(item.collector_id)
-        );
-      }
+      if (item.collector_id) ids.add(String(item.collector_id));
     });
 
-    return collectorIds.size;
+    return ids.size;
   }, [collections]);
 
-  /* =======================================================
-     TODAY
-  ======================================================= */
+  const todayKey = useMemo(() => getDateKey(new Date()), []);
 
-  const todayKey = useMemo(() => {
-    return getDateKey(new Date());
-  }, []);
-
-  /* =======================================================
-     TODAY NET WEIGHT
-  ======================================================= */
-
-  const todayNetWeight = useMemo(() => {
-    return collections
-      .filter(
-        (item) =>
-          getDateKey(
-            item.collection_date
-          ) === todayKey
-      )
-      .reduce(
-        (total, item) =>
-          total +
-          Number(item.net_weight || 0),
-        0
-      );
-  }, [collections, todayKey]);
-
-  /* =======================================================
-     YESTERDAY NET WEIGHT
-  ======================================================= */
+  const todayNetWeight = useMemo(
+    () =>
+      collections
+        .filter((item) => getDateKey(item.collection_date) === todayKey)
+        .reduce((total, item) => total + Number(item.net_weight || 0), 0),
+    [collections, todayKey]
+  );
 
   const yesterdayNetWeight = useMemo(() => {
     const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
 
-    yesterday.setDate(
-      yesterday.getDate() - 1
-    );
-
-    const yesterdayKey =
-      getDateKey(yesterday);
+    const yesterdayKey = getDateKey(yesterday);
 
     return collections
-      .filter(
-        (item) =>
-          getDateKey(
-            item.collection_date
-          ) === yesterdayKey
-      )
-      .reduce(
-        (total, item) =>
-          total +
-          Number(item.net_weight || 0),
-        0
-      );
+      .filter((item) => getDateKey(item.collection_date) === yesterdayKey)
+      .reduce((total, item) => total + Number(item.net_weight || 0), 0);
   }, [collections]);
-
-  /* =======================================================
-     WEIGHT CHANGE
-  ======================================================= */
 
   const weightChange = useMemo(() => {
     if (yesterdayNetWeight === 0) {
-      return todayNetWeight > 0
-        ? "+100% from yesterday"
-        : "No change";
+      return todayNetWeight > 0 ? "+100% from yesterday" : "No change";
     }
 
     const percentage =
-      ((todayNetWeight -
-        yesterdayNetWeight) /
-        yesterdayNetWeight) *
-      100;
+      ((todayNetWeight - yesterdayNetWeight) / yesterdayNetWeight) * 100;
 
-    const rounded =
-      Math.abs(percentage).toFixed(1);
+    const rounded = Math.abs(percentage).toFixed(1);
 
-    if (percentage >= 0) {
-      return `+${rounded}% from yesterday`;
-    }
+    return percentage >= 0
+      ? `+${rounded}% from yesterday`
+      : `-${rounded}% from yesterday`;
+  }, [todayNetWeight, yesterdayNetWeight]);
 
-    return `-${rounded}% from yesterday`;
-  }, [
-    todayNetWeight,
-    yesterdayNetWeight,
-  ]);
-
-  /* =======================================================
-     PENDING COUNT
-  ======================================================= */
-
-  const pendingCount =
-    pendingCollections.length;
-
-  /* =======================================================
-     STATUS COUNTS
-  ======================================================= */
+  const pendingCount = pendingCollections.length;
 
   const statusCounts = useMemo(() => {
     let verified = 0;
@@ -552,91 +375,42 @@ const Dashboard = () => {
     let rejected = 0;
 
     collections.forEach((item) => {
-      const status =
-        normalizeStatus(item.status);
+      const status = normalizeStatus(item.status);
 
-      if (status === "Verified") {
-        verified++;
-      } else if (status === "Rejected") {
-        rejected++;
-      } else {
-        pending++;
-      }
+      if (status === "Verified") verified++;
+      else if (status === "Rejected") rejected++;
+      else pending++;
     });
 
-    return {
-      verified,
-      pending,
-      rejected,
-    };
+    return { verified, pending, rejected };
   }, [collections]);
-
-  /* =======================================================
-     STATUS DATA
-  ======================================================= */
 
   const statusData = useMemo(() => {
     const total = collections.length;
 
-    if (total === 0) {
-      return [
-        {
-          name: "Verified",
-          value: 0,
-          color: "#0B6B2D",
-        },
-        {
-          name: "Pending",
-          value: 0,
-          color: "#F59E0B",
-        },
-        {
-          name: "Rejected",
-          value: 0,
-          color: "#E05252",
-        },
-      ];
-    }
+    const percent = (count) =>
+      total === 0 ? 0 : Math.round((count / total) * 100);
 
     return [
       {
         name: "Verified",
-        value: Math.round(
-          (statusCounts.verified /
-            total) *
-            100
-        ),
+        value: percent(statusCounts.verified),
         color: "#0B6B2D",
       },
       {
         name: "Pending",
-        value: Math.round(
-          (statusCounts.pending /
-            total) *
-            100
-        ),
+        value: percent(statusCounts.pending),
         color: "#F59E0B",
       },
       {
         name: "Rejected",
-        value: Math.round(
-          (statusCounts.rejected /
-            total) *
-            100
-        ),
+        value: percent(statusCounts.rejected),
         color: "#E05252",
       },
     ];
-  }, [
-    collections.length,
-    statusCounts,
-  ]);
+  }, [collections.length, statusCounts]);
 
-  /* =======================================================
-     COLLECTION TREND
-     
-     Last 7 calendar days
-  ======================================================= */
+  /* Last 7 calendar days */
 
   const trendData = useMemo(() => {
     const result = [];
@@ -645,36 +419,19 @@ const Dashboard = () => {
       const date = new Date();
 
       date.setHours(0, 0, 0, 0);
-
-      date.setDate(
-        date.getDate() - i
-      );
+      date.setDate(date.getDate() - i);
 
       const key = getDateKey(date);
 
       const weight = collections
-        .filter(
-          (item) =>
-            getDateKey(
-              item.collection_date
-            ) === key
-        )
-        .reduce(
-          (total, item) =>
-            total +
-            Number(item.net_weight || 0),
-          0
-        );
+        .filter((item) => getDateKey(item.collection_date) === key)
+        .reduce((total, item) => total + Number(item.net_weight || 0), 0);
 
       result.push({
-        day: date.toLocaleDateString(
-          "en-GB",
-          {
-            day: "2-digit",
-            month: "short",
-          }
-        ),
-
+        day: date.toLocaleDateString("en-GB", {
+          day: "2-digit",
+          month: "short",
+        }),
         weight,
       });
     }
@@ -682,48 +439,29 @@ const Dashboard = () => {
     return result;
   }, [collections]);
 
-  /* =======================================================
-     RECENT COLLECTIONS
-  ======================================================= */
-
-  const recentCollections =
-    useMemo(() => {
-      return [...collections]
+  const recentCollections = useMemo(
+    () =>
+      [...collections]
         .sort((a, b) => {
-          const dateA = new Date(
-            a.collection_date
-          ).getTime();
+          const dateA = new Date(a.collection_date).getTime();
+          const dateB = new Date(b.collection_date).getTime();
 
-          const dateB = new Date(
-            b.collection_date
-          ).getTime();
+          if (dateB !== dateA) return dateB - dateA;
 
-          if (dateB !== dateA) {
-            return dateB - dateA;
-          }
-
-          return (
-            Number(b.id || 0) -
-            Number(a.id || 0)
-          );
+          return Number(b.id || 0) - Number(a.id || 0);
         })
-        .slice(0, 5);
-    }, [collections]);
+        .slice(0, 5),
+    [collections]
+  );
 
-  /* =======================================================
-     PENDING PREVIEW
-  ======================================================= */
-
-  const pendingPreview =
-    useMemo(() => {
-      return pendingCollections
-        .slice(0, 3)
-        .map((item) => ({
-          ...item,
-          displayStatus:
-            normalizeStatus(item.status),
-        }));
-    }, [pendingCollections]);
+  const pendingPreview = useMemo(
+    () =>
+      pendingCollections.slice(0, 3).map((item) => ({
+        ...item,
+        displayStatus: normalizeStatus(item.status),
+      })),
+    [pendingCollections]
+  );
 
   /* =======================================================
      REPORT
@@ -815,9 +553,7 @@ const Dashboard = () => {
           <meta name="viewport" content="width=device-width, initial-scale=1.0" />
           <title>Tea Leaf Collection Administrative Report</title>
           <style>
-            * {
-              box-sizing: border-box;
-            }
+            * { box-sizing: border-box; }
 
             body {
               margin: 0;
@@ -858,17 +594,8 @@ const Dashboard = () => {
               line-height: 1.25;
             }
 
-            .subtitle {
-              margin-top: 7px;
-              color: #667085;
-              font-size: 13px;
-            }
-
-            .generated {
-              margin-top: 10px;
-              color: #667085;
-              font-size: 10px;
-            }
+            .subtitle { margin-top: 7px; color: #667085; font-size: 13px; }
+            .generated { margin-top: 10px; color: #667085; font-size: 10px; }
 
             .section-title {
               margin: 25px 0 12px;
@@ -890,10 +617,7 @@ const Dashboard = () => {
               background: #fbfdfb;
             }
 
-            .summary-label {
-              color: #667085;
-              font-size: 10px;
-            }
+            .summary-label { color: #667085; font-size: 10px; }
 
             .summary-value {
               margin-top: 6px;
@@ -915,25 +639,14 @@ const Dashboard = () => {
               border-radius: 8px;
             }
 
-            .status-label {
-              color: #667085;
-              font-size: 10px;
-            }
-
-            .status-value {
-              margin-top: 5px;
-              font-size: 20px;
-              font-weight: 700;
-            }
+            .status-label { color: #667085; font-size: 10px; }
+            .status-value { margin-top: 5px; font-size: 20px; font-weight: 700; }
 
             .verified-value { color: #0b6b2d; }
             .pending-value { color: #b76e00; }
             .rejected-value { color: #c83e3e; }
 
-            .table-wrap {
-              width: 100%;
-              margin-top: 12px;
-            }
+            .table-wrap { width: 100%; margin-top: 12px; }
 
             table {
               width: 100%;
@@ -941,9 +654,7 @@ const Dashboard = () => {
               table-layout: fixed;
             }
 
-            thead {
-              display: table-header-group;
-            }
+            thead { display: table-header-group; }
 
             th {
               padding: 10px 8px;
@@ -964,14 +675,9 @@ const Dashboard = () => {
               vertical-align: top;
             }
 
-            tbody tr:nth-child(even) {
-              background: #fafcfb;
-            }
+            tbody tr:nth-child(even) { background: #fafcfb; }
 
-            .numeric {
-              text-align: right;
-              white-space: nowrap;
-            }
+            .numeric { text-align: right; white-space: nowrap; }
 
             .status {
               display: inline-block;
@@ -982,26 +688,11 @@ const Dashboard = () => {
               white-space: nowrap;
             }
 
-            .status-verified {
-              background: #e5f2e9;
-              color: #0b6b2d;
-            }
+            .status-verified { background: #e5f2e9; color: #0b6b2d; }
+            .status-pending { background: #fff4e5; color: #b76e00; }
+            .status-rejected { background: #fdecec; color: #c83e3e; }
 
-            .status-pending {
-              background: #fff4e5;
-              color: #b76e00;
-            }
-
-            .status-rejected {
-              background: #fdecec;
-              color: #c83e3e;
-            }
-
-            .empty {
-              padding: 22px;
-              color: #667085;
-              text-align: center;
-            }
+            .empty { padding: 22px; color: #667085; text-align: center; }
 
             .footer {
               margin-top: 28px;
@@ -1030,14 +721,9 @@ const Dashboard = () => {
               cursor: pointer;
             }
 
-            .print-actions .close-button {
-              background: #667085;
-            }
+            .print-actions .close-button { background: #667085; }
 
-            @page {
-              size: A4 landscape;
-              margin: 12mm;
-            }
+            @page { size: A4 landscape; margin: 12mm; }
 
             @media print {
               body {
@@ -1047,46 +733,21 @@ const Dashboard = () => {
                 -webkit-print-color-adjust: exact;
               }
 
-              .report {
-                max-width: none;
-                padding: 0;
-                border: 0;
-              }
-
-              .print-actions {
-                display: none;
-              }
-
-              .section-title {
-                break-after: avoid;
-              }
-
-              .summary-card,
-              .status-card {
-                break-inside: avoid;
-              }
-
-              tr {
-                break-inside: avoid;
-              }
+              .report { max-width: none; padding: 0; border: 0; }
+              .print-actions { display: none; }
+              .section-title { break-after: avoid; }
+              .summary-card, .status-card { break-inside: avoid; }
+              tr { break-inside: avoid; }
             }
 
             @media screen and (max-width: 700px) {
-              body {
-                padding: 12px;
-              }
-
-              .report {
-                padding: 18px;
-              }
-
-              .summary-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-              }
-
-              h1 {
-                font-size: 20px;
-              }
+              body { padding: 12px; }
+              .report { padding: 18px; }
+              .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+              .status-grid { grid-template-columns: 1fr; }
+              .table-wrap { overflow-x: auto; }
+              table { min-width: 640px; }
+              h1 { font-size: 20px; }
             }
           </style>
         </head>
@@ -1183,16 +844,11 @@ const Dashboard = () => {
 
   if (loading) {
     return (
-      <div className="flex min-h-[500px] w-full items-center justify-center">
+      <div className="flex min-h-[400px] w-full items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#E5F2E9]">
-            <RefreshCw
-              size={22}
-              className="animate-spin text-[#0B6B2D]"
-            />
-          </div>
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#DDE7E0] border-t-[#0B6B2D]" />
 
-          <p className="text-[12px] font-medium text-[#667085]">
+          <p className="text-[10px] font-medium text-[#667085]">
             Loading dashboard...
           </p>
         </div>
@@ -1205,70 +861,51 @@ const Dashboard = () => {
   ======================================================= */
 
   return (
-    <div className="w-full">
-      {/* =====================================================
-          HEADER ACTIONS
-      ===================================================== */}
+    <div className="w-full min-w-0">
+      {/* HEADER ACTIONS */}
 
-      <div className="mb-5 flex justify-end gap-2">
+      <div className="mb-4 flex gap-2 sm:mb-5 sm:justify-end">
         <button
           type="button"
-          onClick={() =>
-            loadDashboard(false)
-          }
+          onClick={() => loadDashboard(false)}
           disabled={refreshing}
-          className="flex items-center gap-2 rounded-xl border border-[#DDE7E0] bg-white px-4 py-2.5 text-[11px] font-semibold text-[#475467] shadow-sm transition hover:bg-[#F7FAF8] disabled:opacity-50"
+          className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#E7ECE9] bg-white px-4 py-2.5 text-[11px] font-semibold text-[#475467] transition hover:bg-[#F8FAF9] disabled:opacity-50 sm:flex-none"
         >
-          <RefreshCw
-            size={14}
-            className={
-              refreshing
-                ? "animate-spin"
-                : ""
-            }
-          />
-
+          <RefreshCw size={14} className={refreshing ? "animate-spin" : ""} />
           Refresh
         </button>
 
         <button
           type="button"
           onClick={handleGenerateReport}
-          className="flex items-center gap-2 rounded-xl bg-[#0B6B2D] px-4 py-2.5 text-[11px] font-semibold text-white shadow-sm transition hover:bg-[#075523]"
+          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#0B6B2D] px-4 py-2.5 text-[11px] font-semibold text-white transition hover:bg-[#095A26] sm:flex-none"
         >
-          <FileText size={15} />
-
+          <FileText size={14} />
           Generate Report
         </button>
       </div>
 
-      {/* =====================================================
-          ERROR
-      ===================================================== */}
+      {/* ERROR */}
 
       {error && (
-        <div className="mb-5 flex items-center justify-between rounded-xl border border-[#F3C4C4] bg-[#FFF5F5] px-4 py-3">
-          <p className="text-[11px] font-medium text-[#C83E3E]">
+        <div className="mb-4 flex items-center justify-between gap-4 rounded-xl border border-[#F7C5C1] bg-[#FFF4F3] px-4 py-3 sm:mb-5">
+          <p className="min-w-0 break-words text-[10px] font-semibold text-[#B42318]">
             {error}
           </p>
 
           <button
             type="button"
-            onClick={() =>
-              loadDashboard(false)
-            }
-            className="text-[10px] font-semibold text-[#C83E3E] underline"
+            onClick={() => loadDashboard(false)}
+            className="shrink-0 text-[10px] font-semibold text-[#B42318] underline"
           >
             Retry
           </button>
         </div>
       )}
 
-      {/* =====================================================
-          KPI CARDS
-      ===================================================== */}
+      {/* KPI CARDS */}
 
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard
           title="Total Farmers"
           value={totalFarmers.toLocaleString()}
@@ -1285,15 +922,10 @@ const Dashboard = () => {
 
         <StatCard
           title="Today's Net Weight"
-          value={`${formatNumber(
-            todayNetWeight
-          )} kg`}
+          value={`${formatNumber(todayNetWeight)} kg`}
           icon={Scale}
           change={weightChange}
-          positive={
-            todayNetWeight >=
-            yesterdayNetWeight
-          }
+          positive={todayNetWeight >= yesterdayNetWeight}
         />
 
         <StatCard
@@ -1310,48 +942,38 @@ const Dashboard = () => {
         />
       </section>
 
-      {/* =====================================================
-          COLLECTION TREND + STATUS
-      ===================================================== */}
+      {/* COLLECTION TREND + STATUS */}
 
-      <section className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[1.55fr_0.75fr]">
-        {/* COLLECTION TREND */}
+      <section className="mt-4 grid grid-cols-1 gap-4 sm:mt-5 sm:gap-5 xl:grid-cols-[1.55fr_0.75fr]">
+        {/* TREND */}
 
-        <div className="rounded-2xl border border-[#DDE7E0] bg-white p-5 shadow-[0_3px_14px_rgba(16,24,40,0.045)]">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 rounded-2xl border border-[#E7ECE9] bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.03)] sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-[16px] font-bold text-[#17211C]">
+              <h2 className="text-[14px] font-bold text-[#18211D]">
                 Collection Trend
               </h2>
 
-              <p className="mt-1 text-[10px] text-[#667085]">
+              <p className="mt-1 text-[9px] text-[#667085]">
                 Daily net tea leaf collection
               </p>
             </div>
 
-            <span className="rounded-xl border border-[#DDE7E0] bg-white px-3 py-2 text-[10px] font-medium text-[#475467]">
+            <span className="rounded-lg border border-[#E7ECE9] bg-white px-2.5 py-1.5 text-[9px] font-medium text-[#475467]">
               Last 7 Days
             </span>
           </div>
 
-          <div className="mt-5">
+          <div className="mt-4">
             <p className="mb-2 text-[9px] font-medium text-[#98A2B3]">
               Net Weight (kg)
             </p>
 
-            <div className="h-[250px] w-full">
-              <ResponsiveContainer
-                width="100%"
-                height="100%"
-              >
+            <div className="h-[210px] w-full sm:h-[250px]">
+              <ResponsiveContainer width="100%" height="100%">
                 <LineChart
                   data={trendData}
-                  margin={{
-                    top: 8,
-                    right: 10,
-                    left: -18,
-                    bottom: 4,
-                  }}
+                  margin={{ top: 8, right: 8, left: -22, bottom: 4 }}
                 >
                   <CartesianGrid
                     stroke="#EDF1EE"
@@ -1363,37 +985,24 @@ const Dashboard = () => {
                     dataKey="day"
                     axisLine={false}
                     tickLine={false}
-                    tick={{
-                      fill: "#98A2B3",
-                      fontSize: 10,
-                    }}
+                    tick={{ fill: "#98A2B3", fontSize: 9 }}
+                    interval="preserveStartEnd"
+                    minTickGap={12}
                     dy={8}
                   />
 
                   <YAxis
                     axisLine={false}
                     tickLine={false}
-                    tick={{
-                      fill: "#98A2B3",
-                      fontSize: 10,
-                    }}
+                    tick={{ fill: "#98A2B3", fontSize: 9 }}
                     tickFormatter={(value) =>
-                      value >= 1000
-                        ? `${(
-                            value / 1000
-                          ).toFixed(1)}k`
-                        : value
+                      value >= 1000 ? `${(value / 1000).toFixed(1)}k` : value
                     }
                   />
 
                   <Tooltip
-                    content={
-                      <CustomTooltip />
-                    }
-                    cursor={{
-                      stroke: "#DDE7E0",
-                      strokeWidth: 1,
-                    }}
+                    content={<CustomTooltip />}
+                    cursor={{ stroke: "#DDE7E0", strokeWidth: 1 }}
                   />
 
                   <Line
@@ -1420,22 +1029,19 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* COLLECTION STATUS */}
+        {/* STATUS */}
 
-        <div className="rounded-2xl border border-[#DDE7E0] bg-white p-5 shadow-[0_3px_14px_rgba(16,24,40,0.045)]">
-          <h2 className="text-[16px] font-bold text-[#17211C]">
+        <div className="min-w-0 rounded-2xl border border-[#E7ECE9] bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.03)] sm:p-5">
+          <h2 className="text-[14px] font-bold text-[#18211D]">
             Collection Status
           </h2>
 
-          <p className="mt-1 text-[10px] text-[#667085]">
+          <p className="mt-1 text-[9px] text-[#667085]">
             Overall verification overview
           </p>
 
-          <div className="relative mx-auto mt-4 h-[205px]">
-            <ResponsiveContainer
-              width="100%"
-              height="100%"
-            >
+          <div className="relative mx-auto mt-3 h-[180px] max-w-[320px] sm:h-[200px]">
+            <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
                   data={statusData}
@@ -1443,207 +1049,180 @@ const Dashboard = () => {
                   nameKey="name"
                   cx="50%"
                   cy="50%"
-                  innerRadius={62}
-                  outerRadius={86}
+                  innerRadius={56}
+                  outerRadius={78}
                   paddingAngle={3}
                   stroke="none"
                 >
-                  {statusData.map(
-                    (item) => (
-                      <Cell
-                        key={item.name}
-                        fill={item.color}
-                      />
-                    )
-                  )}
+                  {statusData.map((item) => (
+                    <Cell key={item.name} fill={item.color} />
+                  ))}
                 </Pie>
               </PieChart>
             </ResponsiveContainer>
 
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
               <div className="text-center">
-                <p className="text-[27px] font-bold text-[#17211C]">
+                <p className="text-[22px] font-bold text-[#18211D]">
                   {collections.length}
                 </p>
 
-                <p className="text-[9px] text-[#667085]">
-                  Collections
-                </p>
+                <p className="text-[9px] text-[#667085]">Collections</p>
               </div>
             </div>
           </div>
 
-          <div className="mt-2 space-y-3">
-            {statusData.map(
-              (item) => (
-                <div
-                  key={item.name}
-                  className="flex items-center justify-between"
-                >
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="h-2.5 w-2.5 rounded-full"
-                      style={{
-                        backgroundColor:
-                          item.color,
-                      }}
-                    />
+          <div className="mt-2 space-y-2.5">
+            {statusData.map((item) => (
+              <div
+                key={item.name}
+                className="flex items-center justify-between"
+              >
+                <div className="flex items-center gap-2">
+                  <span
+                    className="h-2.5 w-2.5 rounded-full"
+                    style={{ backgroundColor: item.color }}
+                  />
 
-                    <span className="text-[11px] text-[#667085]">
-                      {item.name}
-                    </span>
-                  </div>
-
-                  <span className="text-[11px] font-bold text-[#17211C]">
-                    {item.value}%
+                  <span className="text-[10px] text-[#667085]">
+                    {item.name}
                   </span>
                 </div>
-              )
-            )}
+
+                <span className="text-[10px] font-bold text-[#18211D]">
+                  {item.value}%
+                </span>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* =====================================================
-          PENDING VERIFICATIONS
-      ===================================================== */}
+      {/* PENDING VERIFICATIONS */}
 
-      <section className="mt-5">
-        <div className="rounded-2xl border border-[#DDE7E0] bg-white p-5 shadow-[0_3px_14px_rgba(16,24,40,0.045)]">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-[16px] font-bold text-[#17211C]">
+      <section className="mt-4 sm:mt-5">
+        <div className="rounded-2xl border border-[#E7ECE9] bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.03)] sm:p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-[14px] font-bold text-[#18211D]">
                 Pending Verifications
               </h2>
 
-              <p className="mt-1 text-[10px] text-[#667085]">
+              <p className="mt-1 text-[9px] text-[#667085]">
                 Collection records requiring admin review
               </p>
             </div>
 
             <button
               type="button"
-              onClick={() =>
-                navigate("/verifications")
-              }
-              className="flex items-center gap-1 text-[10px] font-semibold text-[#0B6B2D]"
+              onClick={() => navigate("/verifications")}
+              className="flex shrink-0 items-center gap-1 text-[10px] font-semibold text-[#0B6B2D]"
             >
               View All
-
-              <ChevronRight size={14} />
+              <ChevronRight size={13} />
             </button>
           </div>
 
-          {pendingPreview.length ===
-          0 ? (
-            <div className="mt-5 flex flex-col items-center justify-center rounded-xl border border-dashed border-[#DDE7E0] bg-[#FAFCFA] py-10">
-              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#E5F2E9] text-[#0B6B2D]">
-                <ShieldCheck size={20} />
+          {pendingPreview.length === 0 ? (
+            <div className="mt-4 flex flex-col items-center justify-center rounded-xl border border-dashed border-[#DDE7E0] bg-[#FAFCFA] px-4 py-8 text-center">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#EDF6F0] text-[#0B6B2D]">
+                <ShieldCheck size={18} />
               </div>
 
-              <p className="mt-3 text-[12px] font-semibold text-[#17211C]">
+              <p className="mt-3 text-[11px] font-semibold text-[#18211D]">
                 No Pending Verifications
               </p>
 
-              <p className="mt-1 text-[10px] text-[#98A2B3]">
+              <p className="mt-1 text-[9px] text-[#98A2B3]">
                 All collection records have been reviewed.
               </p>
             </div>
           ) : (
             <>
-              <div className="mt-4 divide-y divide-[#EDF1EE]">
-                {pendingPreview.map(
-                  (record) => (
-                    <div
-                      key={
-                        record.id ||
-                        record.collection_id
-                      }
-                      className="flex flex-wrap items-center gap-4 py-4"
-                    >
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFF4E5] text-[#D97706]">
-                        <Clock3 size={17} />
+              <div className="mt-3 divide-y divide-[#EEF1EF]">
+                {pendingPreview.map((record) => (
+                  <div
+                    key={record.id || record.collection_id}
+                    className="flex flex-col gap-3 py-3.5 md:flex-row md:items-center md:gap-4"
+                  >
+                    {/* IDENTITY */}
+
+                    <div className="flex min-w-0 items-center gap-3 md:min-w-[180px] md:flex-1">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFF4E5] text-[#D97706]">
+                        <Clock3 size={16} />
                       </div>
 
-                      <div className="min-w-[180px] flex-1">
-                        <p className="text-[11px] font-bold text-[#17211C]">
-                          {record.farmer_name ||
-                            "-"}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[11px] font-bold text-[#18211D]">
+                          {record.farmer_name || "-"}
                         </p>
 
-                        <p className="mt-0.5 text-[9px] text-[#98A2B3]">
-                          {record.collection_id ||
-                            `Collection #${record.id}`}
+                        <p className="mt-0.5 truncate text-[9px] text-[#98A2B3]">
+                          {record.collection_id || `Collection #${record.id}`}
                         </p>
                       </div>
 
-                      <div className="min-w-[150px]">
-                        <p className="text-[9px] text-[#98A2B3]">
-                          Collector
-                        </p>
+                      {/* mobile-only badge */}
+                      <div className="md:hidden">
+                        <StatusBadge status={record.displayStatus} />
+                      </div>
+                    </div>
 
-                        <p className="mt-0.5 text-[10px] font-medium text-[#475467]">
-                          {record.collector_name ||
-                            "-"}
+                    {/* DETAILS */}
+
+                    <div className="grid grid-cols-3 gap-3 md:flex md:items-center md:gap-6">
+                      <div className="min-w-0 md:min-w-[120px]">
+                        <p className="text-[9px] text-[#98A2B3]">Collector</p>
+
+                        <p className="mt-0.5 truncate text-[10px] font-medium text-[#475467]">
+                          {record.collector_name || "-"}
                         </p>
                       </div>
 
-                      <div className="min-w-[110px]">
-                        <p className="text-[9px] text-[#98A2B3]">
-                          Net Weight
-                        </p>
+                      <div className="min-w-0 md:min-w-[90px]">
+                        <p className="text-[9px] text-[#98A2B3]">Net Weight</p>
 
-                        <p className="mt-0.5 text-[11px] font-bold text-[#0B6B2D]">
-                          {formatNumber(
-                            record.net_weight
-                          )}{" "}
-                          kg
+                        <p className="mt-0.5 truncate text-[10px] font-bold text-[#0B6B2D]">
+                          {formatNumber(record.net_weight)} kg
                         </p>
                       </div>
 
-                      <div className="min-w-[95px]">
-                        <p className="text-[9px] text-[#98A2B3]">
-                          Date
-                        </p>
+                      <div className="min-w-0 md:min-w-[90px]">
+                        <p className="text-[9px] text-[#98A2B3]">Date</p>
 
-                        <p className="mt-0.5 text-[10px] font-medium text-[#475467]">
-                          {formatDate(
-                            record.collection_date
-                          )}
+                        <p className="mt-0.5 truncate text-[10px] font-medium text-[#475467]">
+                          {formatDate(record.collection_date)}
                         </p>
                       </div>
+                    </div>
 
-                      <StatusBadge
-                        status={
-                          record.displayStatus
-                        }
-                      />
+                    {/* ACTIONS */}
+
+                    <div className="flex items-center gap-3 md:justify-end">
+                      <div className="hidden md:block">
+                        <StatusBadge status={record.displayStatus} />
+                      </div>
 
                       <button
                         type="button"
-                        onClick={() =>
-                          navigate(
-                            `/verifications/${record.id}`
-                          )
-                        }
-                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#DDE7E0] text-[#667085] transition hover:bg-[#E5F2E9] hover:text-[#0B6B2D]"
+                        onClick={() => navigate(`/verifications/${record.id}`)}
+                        className="flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-[#E7ECE9] text-[10px] font-semibold text-[#667085] transition hover:border-[#BFD8C6] hover:bg-[#EDF6F0] hover:text-[#0B6B2D] md:w-8"
+                        aria-label="View verification"
                       >
-                        <Eye size={15} />
+                        <Eye size={14} />
+                        <span className="md:hidden">Review</span>
                       </button>
                     </div>
-                  )
-                )}
+                  </div>
+                ))}
               </div>
 
               <button
                 type="button"
-                onClick={() =>
-                  navigate("/verifications")
-                }
-                className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-[#BFD8C6] bg-[#F4F9F5] py-2.5 text-[10px] font-semibold text-[#0B6B2D] transition hover:bg-[#E5F2E9]"
+                onClick={() => navigate("/verifications")}
+                className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-[#BFD8C6] bg-[#F4F9F5] py-2.5 text-[10px] font-semibold text-[#0B6B2D] transition hover:bg-[#EDF6F0]"
               >
-                <ShieldCheck size={15} />
-
+                <ShieldCheck size={14} />
                 Review All Pending Verifications
               </button>
             </>
@@ -1651,114 +1230,156 @@ const Dashboard = () => {
         </div>
       </section>
 
-      {/* =====================================================
-          RECENT COLLECTIONS
-      ===================================================== */}
+      {/* RECENT COLLECTIONS */}
 
-      <section className="mt-5 overflow-hidden rounded-2xl border border-[#DDE7E0] bg-white shadow-[0_3px_14px_rgba(16,24,40,0.045)]">
-        <div className="flex items-center justify-between border-b border-[#EDF1EE] px-5 py-4">
-          <div>
-            <h2 className="text-[16px] font-bold text-[#17211C]">
+      <section className="mt-4 overflow-hidden rounded-2xl border border-[#E7ECE9] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.03)] sm:mt-5">
+        <div className="flex items-center justify-between gap-3 border-b border-[#EEF1EF] px-4 py-4 sm:px-5">
+          <div className="min-w-0">
+            <h2 className="text-[14px] font-bold text-[#18211D]">
               Recent Collections
             </h2>
 
-            <p className="mt-1 text-[10px] text-[#667085]">
+            <p className="mt-1 text-[9px] text-[#667085]">
               Latest tea collection records
             </p>
           </div>
 
           <button
             type="button"
-            onClick={() =>
-              navigate("/collections")
-            }
-            className="flex items-center gap-1 text-[10px] font-semibold text-[#0B6B2D]"
+            onClick={() => navigate("/collections")}
+            className="flex shrink-0 items-center gap-1 text-[10px] font-semibold text-[#0B6B2D]"
           >
             View All
-
-            <ChevronRight size={14} />
+            <ChevronRight size={13} />
           </button>
         </div>
 
-        {recentCollections.length ===
-        0 ? (
-          <div className="flex flex-col items-center justify-center py-12">
-            <Scale
-              size={28}
-              className="text-[#98A2B3]"
-            />
+        {recentCollections.length === 0 ? (
+          <div className="flex flex-col items-center justify-center px-4 py-10 text-center">
+            <Scale size={26} className="text-[#98A2B3]" />
 
-            <p className="mt-3 text-[12px] font-semibold text-[#475467]">
+            <p className="mt-3 text-[11px] font-semibold text-[#475467]">
               No collections found
             </p>
 
-            <p className="mt-1 text-[10px] text-[#98A2B3]">
+            <p className="mt-1 text-[9px] text-[#98A2B3]">
               Collection records will appear here.
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] border-collapse">
-              <thead>
-                <tr className="bg-[#F7FAF8]">
-                  {[
-                    "Collection ID",
-                    "Farmer",
-                    "Collector",
-                    "Net Weight",
-                    "Date & Time",
-                    "Status",
-                    "Action",
-                  ].map(
-                    (heading) => (
+          <>
+            {/* MOBILE: CARD LIST */}
+
+            <div className="divide-y divide-[#F0F2F1] md:hidden">
+              {recentCollections.map((item) => {
+                const status = normalizeStatus(item.status);
+
+                return (
+                  <div key={item.id || item.collection_id} className="px-4 py-3.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-[11px] font-semibold text-[#18211D]">
+                          {item.farmer_name || "-"}
+                        </p>
+
+                        <p className="mt-0.5 truncate text-[9px] text-[#98A2B3]">
+                          {item.collection_id || `COL-${item.id}`}
+                        </p>
+                      </div>
+
+                      <StatusBadge status={status} />
+                    </div>
+
+                    <div className="mt-3 grid grid-cols-3 gap-3">
+                      <div className="min-w-0">
+                        <p className="text-[9px] text-[#98A2B3]">Collector</p>
+
+                        <p className="mt-0.5 truncate text-[10px] text-[#667085]">
+                          {item.collector_name || "-"}
+                        </p>
+                      </div>
+
+                      <div className="min-w-0">
+                        <p className="text-[9px] text-[#98A2B3]">Net Weight</p>
+
+                        <p className="mt-0.5 truncate text-[10px] font-bold text-[#0B6B2D]">
+                          {formatNumber(item.net_weight)} kg
+                        </p>
+                      </div>
+
+                      <div className="min-w-0">
+                        <p className="text-[9px] text-[#98A2B3]">Date</p>
+
+                        <p className="mt-0.5 truncate text-[10px] text-[#475467]">
+                          {formatDate(item.collection_date)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/collections/${item.id}`)}
+                      className="mt-3 flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-[#E7ECE9] text-[10px] font-semibold text-[#0B6B2D] transition hover:bg-[#EDF6F0]"
+                    >
+                      <Eye size={14} />
+                      View
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* DESKTOP / TABLET: TABLE */}
+
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[820px] border-collapse">
+                <thead>
+                  <tr className="bg-[#FAFBFA]">
+                    {[
+                      "Collection ID",
+                      "Farmer",
+                      "Collector",
+                      "Net Weight",
+                      "Date & Time",
+                      "Status",
+                      "Action",
+                    ].map((heading) => (
                       <th
                         key={heading}
-                        className="border-b border-[#EDF1EE] px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]"
+                        className="border-b border-[#EEF1EF] px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]"
                       >
                         {heading}
                       </th>
-                    )
-                  )}
-                </tr>
-              </thead>
+                    ))}
+                  </tr>
+                </thead>
 
-              <tbody>
-                {recentCollections.map(
-                  (item) => {
-                    const status =
-                      normalizeStatus(
-                        item.status
-                      );
+                <tbody>
+                  {recentCollections.map((item) => {
+                    const status = normalizeStatus(item.status);
 
                     return (
                       <tr
-                        key={
-                          item.id ||
-                          item.collection_id
-                        }
-                        className="transition hover:bg-[#FAFCFA]"
+                        key={item.id || item.collection_id}
+                        className="transition hover:bg-[#FBFCFB]"
                       >
-                        <td className="border-b border-[#F0F2F1] px-5 py-3.5 text-[10px] font-semibold text-[#475467]">
-                          {item.collection_id ||
-                            `COL-${item.id}`}
+                        <td className="whitespace-nowrap border-b border-[#F0F2F1] px-5 py-3.5 text-[10px] font-semibold text-[#0B6B2D]">
+                          {item.collection_id || `COL-${item.id}`}
                         </td>
 
                         <td className="border-b border-[#F0F2F1] px-5 py-3.5">
-                          <p className="text-[11px] font-semibold text-[#17211C]">
-                            {item.farmer_name ||
-                              "-"}
+                          <p className="whitespace-nowrap text-[11px] font-semibold text-[#18211D]">
+                            {item.farmer_name || "-"}
                           </p>
 
                           <p className="mt-0.5 text-[9px] text-[#98A2B3]">
-                            {item.farmer_id ||
-                              ""}
+                            {item.farmer_id || ""}
                           </p>
                         </td>
 
                         <td className="border-b border-[#F0F2F1] px-5 py-3.5">
-                          <p className="text-[10px] text-[#667085]">
-                            {item.collector_name ||
-                              "-"}
+                          <p className="whitespace-nowrap text-[10px] text-[#667085]">
+                            {item.collector_name || "-"}
                           </p>
 
                           {item.collector_id && (
@@ -1768,82 +1389,57 @@ const Dashboard = () => {
                           )}
                         </td>
 
-                        <td className="border-b border-[#F0F2F1] px-5 py-3.5 text-[11px] font-bold text-[#0B6B2D]">
-                          {formatNumber(
-                            item.net_weight
-                          )}{" "}
-                          kg
+                        <td className="whitespace-nowrap border-b border-[#F0F2F1] px-5 py-3.5 text-[10px] font-bold text-[#0B6B2D]">
+                          {formatNumber(item.net_weight)} kg
                         </td>
 
                         <td className="border-b border-[#F0F2F1] px-5 py-3.5">
-                          <p className="text-[10px] font-medium text-[#475467]">
-                            {formatDate(
-                              item.collection_date
-                            )}
+                          <p className="whitespace-nowrap text-[10px] font-medium text-[#475467]">
+                            {formatDate(item.collection_date)}
                           </p>
 
                           <p className="mt-0.5 text-[9px] text-[#98A2B3]">
-                            {formatTime(
-                              item.collection_date
-                            )}
+                            {formatTime(item.collection_date)}
                           </p>
                         </td>
 
                         <td className="border-b border-[#F0F2F1] px-5 py-3.5">
-                          <StatusBadge
-                            status={status}
-                          />
+                          <StatusBadge status={status} />
                         </td>
 
                         <td className="border-b border-[#F0F2F1] px-5 py-3.5">
                           <button
                             type="button"
-                            onClick={() =>
-                              navigate(
-                                `/collections/${item.id}`
-                              )
-                            }
-                            className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[10px] font-semibold text-[#0B6B2D] transition hover:bg-[#E5F2E9]"
+                            title="View Collection"
+                            onClick={() => navigate(`/collections/${item.id}`)}
+                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E7ECE9] text-[#667085] transition hover:border-[#BFD8C6] hover:bg-[#EDF6F0] hover:text-[#0B6B2D]"
                           >
                             <Eye size={14} />
-
-                            View
                           </button>
                         </td>
                       </tr>
                     );
-                  }
-                )}
-              </tbody>
-            </table>
-          </div>
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
 
-        {/* ===================================================
-            PAGINATION / SUMMARY
-        =================================================== */}
+        {/* FOOTER */}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
           <p className="text-[9px] text-[#98A2B3]">
-            Showing{" "}
-            {Math.min(
-              recentCollections.length,
-              5
-            )}{" "}
-            of{" "}
-            {collections.length}{" "}
-            collections
+            Showing {Math.min(recentCollections.length, 5)} of{" "}
+            {collections.length} collections
           </p>
 
           <button
             type="button"
-            onClick={() =>
-              navigate("/collections")
-            }
-            className="flex items-center gap-1 rounded-lg border border-[#DDE7E0] px-3 py-2 text-[9px] font-semibold text-[#667085] transition hover:bg-[#F7FAF8]"
+            onClick={() => navigate("/collections")}
+            className="flex items-center gap-1 rounded-lg border border-[#E7ECE9] px-3 py-2 text-[9px] font-semibold text-[#667085] transition hover:bg-[#F8FAF9]"
           >
             View All Collections
-
             <ChevronRight size={13} />
           </button>
         </div>
