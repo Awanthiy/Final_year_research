@@ -730,7 +730,451 @@ const Dashboard = () => {
   ======================================================= */
 
   const handleGenerateReport = () => {
-    window.print();
+    const reportWindow = window.open("", "_blank", "width=1100,height=800");
+
+    if (!reportWindow) {
+      alert("Please allow pop-ups for this website to generate the report.");
+      return;
+    }
+
+    // Escape values before inserting database content into the report HTML.
+    const escapeHtml = (value) =>
+      String(value ?? "-").replace(/[&<>"']/g, (character) => {
+        const entities = {
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        };
+
+        return entities[character];
+      });
+
+    const generatedDate = new Date().toLocaleString("en-GB", {
+      day: "2-digit",
+      month: "long",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    const totalCollections = collections.length;
+
+    const totalNetWeight = collections.reduce(
+      (total, item) => total + Number(item.net_weight || 0),
+      0
+    );
+
+    const verifiedCount = collections.filter(
+      (item) => normalizeStatus(item.status) === "Verified"
+    ).length;
+
+    const pendingCountReport = collections.filter(
+      (item) => normalizeStatus(item.status) === "Pending"
+    ).length;
+
+    const rejectedCount = collections.filter(
+      (item) => normalizeStatus(item.status) === "Rejected"
+    ).length;
+
+    const collectionRows = [...collections]
+      .sort((a, b) => {
+        const dateA = new Date(a.collection_date || 0).getTime();
+        const dateB = new Date(b.collection_date || 0).getTime();
+        return dateB - dateA;
+      })
+      .map((item) => {
+        const status = normalizeStatus(item.status);
+
+        return `
+          <tr>
+            <td>${escapeHtml(item.collection_id || `COL-${item.id || "-"}`)}</td>
+            <td>${escapeHtml(item.farmer_name || "-")}</td>
+            <td>${escapeHtml(item.collector_name || "-")}</td>
+            <td class="numeric">${escapeHtml(formatNumber(item.net_weight))} kg</td>
+            <td>${escapeHtml(formatDate(item.collection_date))}</td>
+            <td><span class="status status-${status.toLowerCase()}">${escapeHtml(status)}</span></td>
+          </tr>
+        `;
+      })
+      .join("");
+
+    const emptyRows = `
+      <tr>
+        <td colspan="6" class="empty">No collection records are available.</td>
+      </tr>
+    `;
+
+    reportWindow.document.open();
+    reportWindow.document.write(`
+      <!DOCTYPE html>
+      <html lang="en">
+        <head>
+          <meta charset="UTF-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+          <title>Tea Leaf Collection Administrative Report</title>
+          <style>
+            * {
+              box-sizing: border-box;
+            }
+
+            body {
+              margin: 0;
+              padding: 28px;
+              background: #f3f6f4;
+              color: #17211c;
+              font-family: Arial, Helvetica, sans-serif;
+              font-size: 12px;
+              line-height: 1.45;
+            }
+
+            .report {
+              max-width: 1120px;
+              margin: 0 auto;
+              padding: 34px;
+              background: #fff;
+              border: 1px solid #e1e8e3;
+            }
+
+            .header {
+              padding-bottom: 20px;
+              border-bottom: 3px solid #0b6b2d;
+            }
+
+            .eyebrow {
+              margin: 0 0 7px;
+              color: #0b6b2d;
+              font-size: 10px;
+              font-weight: 700;
+              letter-spacing: 1.5px;
+              text-transform: uppercase;
+            }
+
+            h1 {
+              margin: 0;
+              color: #0b6b2d;
+              font-size: 25px;
+              line-height: 1.25;
+            }
+
+            .subtitle {
+              margin-top: 7px;
+              color: #667085;
+              font-size: 13px;
+            }
+
+            .generated {
+              margin-top: 10px;
+              color: #667085;
+              font-size: 10px;
+            }
+
+            .section-title {
+              margin: 25px 0 12px;
+              font-size: 16px;
+              color: #17211c;
+            }
+
+            .summary-grid {
+              display: grid;
+              grid-template-columns: repeat(4, minmax(0, 1fr));
+              gap: 10px;
+            }
+
+            .summary-card {
+              min-width: 0;
+              padding: 14px;
+              border: 1px solid #dce7df;
+              border-radius: 8px;
+              background: #fbfdfb;
+            }
+
+            .summary-label {
+              color: #667085;
+              font-size: 10px;
+            }
+
+            .summary-value {
+              margin-top: 6px;
+              color: #0b6b2d;
+              font-size: 21px;
+              font-weight: 700;
+              overflow-wrap: anywhere;
+            }
+
+            .status-grid {
+              display: grid;
+              grid-template-columns: repeat(3, minmax(0, 1fr));
+              gap: 10px;
+            }
+
+            .status-card {
+              padding: 13px 15px;
+              border: 1px solid #dce7df;
+              border-radius: 8px;
+            }
+
+            .status-label {
+              color: #667085;
+              font-size: 10px;
+            }
+
+            .status-value {
+              margin-top: 5px;
+              font-size: 20px;
+              font-weight: 700;
+            }
+
+            .verified-value { color: #0b6b2d; }
+            .pending-value { color: #b76e00; }
+            .rejected-value { color: #c83e3e; }
+
+            .table-wrap {
+              width: 100%;
+              margin-top: 12px;
+            }
+
+            table {
+              width: 100%;
+              border-collapse: collapse;
+              table-layout: fixed;
+            }
+
+            thead {
+              display: table-header-group;
+            }
+
+            th {
+              padding: 10px 8px;
+              background: #f0f7f2;
+              color: #475467;
+              border: 1px solid #dce7df;
+              font-size: 9px;
+              text-align: left;
+              overflow-wrap: anywhere;
+            }
+
+            td {
+              padding: 9px 8px;
+              border: 1px solid #e7ede9;
+              color: #344054;
+              font-size: 9px;
+              overflow-wrap: anywhere;
+              vertical-align: top;
+            }
+
+            tbody tr:nth-child(even) {
+              background: #fafcfb;
+            }
+
+            .numeric {
+              text-align: right;
+              white-space: nowrap;
+            }
+
+            .status {
+              display: inline-block;
+              padding: 3px 6px;
+              border-radius: 12px;
+              font-size: 8px;
+              font-weight: 700;
+              white-space: nowrap;
+            }
+
+            .status-verified {
+              background: #e5f2e9;
+              color: #0b6b2d;
+            }
+
+            .status-pending {
+              background: #fff4e5;
+              color: #b76e00;
+            }
+
+            .status-rejected {
+              background: #fdecec;
+              color: #c83e3e;
+            }
+
+            .empty {
+              padding: 22px;
+              color: #667085;
+              text-align: center;
+            }
+
+            .footer {
+              margin-top: 28px;
+              padding-top: 12px;
+              border-top: 1px solid #dce7df;
+              color: #667085;
+              font-size: 9px;
+              text-align: center;
+            }
+
+            .print-actions {
+              display: flex;
+              justify-content: flex-end;
+              gap: 8px;
+              max-width: 1120px;
+              margin: 0 auto 12px;
+            }
+
+            .print-actions button {
+              padding: 9px 14px;
+              border: 0;
+              border-radius: 6px;
+              background: #0b6b2d;
+              color: #fff;
+              font-weight: 700;
+              cursor: pointer;
+            }
+
+            .print-actions .close-button {
+              background: #667085;
+            }
+
+            @page {
+              size: A4 landscape;
+              margin: 12mm;
+            }
+
+            @media print {
+              body {
+                padding: 0;
+                background: #fff;
+                print-color-adjust: exact;
+                -webkit-print-color-adjust: exact;
+              }
+
+              .report {
+                max-width: none;
+                padding: 0;
+                border: 0;
+              }
+
+              .print-actions {
+                display: none;
+              }
+
+              .section-title {
+                break-after: avoid;
+              }
+
+              .summary-card,
+              .status-card {
+                break-inside: avoid;
+              }
+
+              tr {
+                break-inside: avoid;
+              }
+            }
+
+            @media screen and (max-width: 700px) {
+              body {
+                padding: 12px;
+              }
+
+              .report {
+                padding: 18px;
+              }
+
+              .summary-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+              }
+
+              h1 {
+                font-size: 20px;
+              }
+            }
+          </style>
+        </head>
+
+        <body>
+          <div class="print-actions">
+            <button type="button" onclick="window.print()">Print / Save as PDF</button>
+            <button type="button" class="close-button" onclick="window.close()">Close</button>
+          </div>
+
+          <main class="report">
+            <header class="header">
+              <p class="eyebrow">Administrative Report</p>
+              <h1>Digital Tea Leaf Collection Management System</h1>
+              <div class="subtitle">Collection Summary and Collection Records</div>
+              <div class="generated">Generated on: ${escapeHtml(generatedDate)}</div>
+            </header>
+
+            <section>
+              <h2 class="section-title">Report Summary</h2>
+              <div class="summary-grid">
+                <div class="summary-card">
+                  <div class="summary-label">Total Farmers in Collection Records</div>
+                  <div class="summary-value">${escapeHtml(totalFarmers)}</div>
+                </div>
+                <div class="summary-card">
+                  <div class="summary-label">Active Collectors in Collection Records</div>
+                  <div class="summary-value">${escapeHtml(activeCollectors)}</div>
+                </div>
+                <div class="summary-card">
+                  <div class="summary-label">Total Collections</div>
+                  <div class="summary-value">${escapeHtml(totalCollections)}</div>
+                </div>
+                <div class="summary-card">
+                  <div class="summary-label">Total Net Weight</div>
+                  <div class="summary-value">${escapeHtml(formatNumber(totalNetWeight))} kg</div>
+                </div>
+              </div>
+            </section>
+
+            <section>
+              <h2 class="section-title">Collection Status</h2>
+              <div class="status-grid">
+                <div class="status-card">
+                  <div class="status-label">Verified Collections</div>
+                  <div class="status-value verified-value">${escapeHtml(verifiedCount)}</div>
+                </div>
+                <div class="status-card">
+                  <div class="status-label">Pending Collections</div>
+                  <div class="status-value pending-value">${escapeHtml(pendingCountReport)}</div>
+                </div>
+                <div class="status-card">
+                  <div class="status-label">Rejected Collections</div>
+                  <div class="status-value rejected-value">${escapeHtml(rejectedCount)}</div>
+                </div>
+              </div>
+            </section>
+
+            <section>
+              <h2 class="section-title">Collection Records (${escapeHtml(totalCollections)})</h2>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th style="width: 18%">Collection ID</th>
+                      <th style="width: 18%">Farmer</th>
+                      <th style="width: 18%">Collector</th>
+                      <th style="width: 13%">Net Weight</th>
+                      <th style="width: 15%">Date</th>
+                      <th style="width: 18%">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${collectionRows || emptyRows}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <footer class="footer">
+              Digital Tea Leaf Collection Management System · Administrative Report
+            </footer>
+          </main>
+        </body>
+      </html>
+    `);
+    reportWindow.document.close();
+    reportWindow.focus();
   };
 
   /* =======================================================
