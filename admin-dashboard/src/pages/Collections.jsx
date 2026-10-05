@@ -4,6 +4,8 @@ import {
   Eye,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  Check,
   Scale,
   ClipboardList,
   BadgeCheck,
@@ -29,6 +31,17 @@ import {
 // ==========================================================
 
 const API_BASE_URL = "https://final-year-research-rust.vercel.app";
+
+// ==========================================================
+// STATUS OPTIONS
+// ==========================================================
+
+const STATUS_OPTIONS = [
+  { value: "all", label: "All Status" },
+  { value: "pending", label: "Pending" },
+  { value: "verified", label: "Verified" },
+  { value: "rejected", label: "Rejected" },
+];
 
 // ==========================================================
 // HELPERS
@@ -79,6 +92,102 @@ const normaliseStatus = (value) => {
 
   return "Pending";
 };
+
+// ==========================================================
+// CUSTOM DROPDOWN (same style as Farmers page)
+// ==========================================================
+
+function CustomDropdown({
+  value,
+  onChange,
+  options,
+  icon: Icon,
+  placeholder,
+}) {
+  const [open, setOpen] = useState(false);
+
+  const selected = options.find(
+    (option) => option.value === value
+  );
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() =>
+          setOpen((prev) => !prev)
+        }
+        className="h-10 w-full min-w-[180px] rounded-xl border border-[#E7ECE9] bg-[#FAFBFA] px-4 text-[11px] text-[#18211D] transition hover:border-[#0B6B2D]"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2">
+            {Icon && (
+              <Icon
+                size={14}
+                className="flex-shrink-0 text-[#98A2B3]"
+              />
+            )}
+
+            <span className="truncate">
+              {selected?.label ||
+                placeholder}
+            </span>
+          </div>
+
+          <ChevronDown
+            size={14}
+            className={`flex-shrink-0 transition-transform ${
+              open ? "rotate-180" : ""
+            }`}
+          />
+        </div>
+      </button>
+
+      {open && (
+        <>
+          <div
+            className="fixed inset-0 z-10"
+            onClick={() =>
+              setOpen(false)
+            }
+          />
+
+          <div className="absolute z-20 mt-2 max-h-72 w-full overflow-y-auto rounded-xl border border-[#E7ECE9] bg-white shadow-lg">
+            {options.length === 0 ? (
+              <div className="px-4 py-3 text-[10px] text-[#98A2B3]">
+                No options available
+              </div>
+            ) : (
+              options.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => {
+                    onChange(option.value);
+                    setOpen(false);
+                  }}
+                  className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-[10px] text-[#475467] transition hover:bg-[#EDF8F0]"
+                >
+                  <span className="truncate">
+                    {option.label}
+                  </span>
+
+                  {value ===
+                    option.value && (
+                    <Check
+                      size={14}
+                      className="flex-shrink-0 text-[#0B6B2D]"
+                    />
+                  )}
+                </button>
+              ))
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
 
 // ==========================================================
 // STATUS BADGE
@@ -521,13 +630,11 @@ const Collections = () => {
   };
 
   // ========================================================
-  // STATUS CHANGE
+  // STATUS CHANGE (receives value directly from dropdown)
   // ========================================================
 
-  const handleStatusChange = (e) => {
-    setStatusFilter(
-      e.target.value
-    );
+  const handleStatusChange = (value) => {
+    setStatusFilter(value);
 
     setCurrentPage(1);
   };
@@ -619,40 +726,13 @@ const Collections = () => {
 
           {/* STATUS */}
 
-          <div className="relative">
-
-            <SlidersHorizontal
-              size={14}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-[#98A2B3]"
-            />
-
-            <select
-              value={statusFilter}
-              onChange={
-                handleStatusChange
-              }
-              className="h-10 min-w-[150px] appearance-none rounded-xl border border-[#E7ECE9] bg-[#FAFBFA] pl-9 pr-8 text-[11px] text-[#18211D] outline-none focus:border-[#0B6B2D]"
-            >
-
-              <option value="all">
-                All Status
-              </option>
-
-              <option value="pending">
-                Pending
-              </option>
-
-              <option value="verified">
-                Verified
-              </option>
-
-              <option value="rejected">
-                Rejected
-              </option>
-
-            </select>
-
-          </div>
+          <CustomDropdown
+            value={statusFilter}
+            onChange={handleStatusChange}
+            options={STATUS_OPTIONS}
+            icon={SlidersHorizontal}
+            placeholder="All Status"
+          />
 
           {/* REFRESH */}
 

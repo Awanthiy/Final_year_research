@@ -8,6 +8,8 @@ import {
   Eye,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  Check,
   MapPin,
   RefreshCw,
   X,
@@ -43,6 +45,112 @@ const BALANGODA_AREAS = [
   "Samanalawewa",
   "Kiriella",
 ];
+
+/* =========================================================
+   STATUS OPTIONS
+========================================================= */
+
+const STATUS_OPTIONS = [
+  { value: "All Status", label: "All Status" },
+  { value: "active", label: "Active" },
+  { value: "inactive", label: "Inactive" },
+];
+
+/* =========================================================
+   CUSTOM DROPDOWN (same style as Farmers page)
+========================================================= */
+
+function CustomDropdown({
+  value,
+  onChange,
+  options,
+  icon: Icon,
+  placeholder,
+}) {
+  const [open, setOpen] = useState(false);
+
+  const selected = options.find(
+    (option) => option.value === value
+  );
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() =>
+          setOpen((prev) => !prev)
+        }
+        className="h-10 w-full min-w-[180px] rounded-xl border border-[#E7ECE9] bg-[#FAFBFA] px-4 text-[11px] text-[#18211D] transition hover:border-[#0B6B2D]"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2">
+            {Icon && (
+              <Icon
+                size={14}
+                className="flex-shrink-0 text-[#98A2B3]"
+              />
+            )}
+
+            <span className="truncate">
+              {selected?.label ||
+                placeholder}
+            </span>
+          </div>
+
+          <ChevronDown
+            size={14}
+            className={`flex-shrink-0 transition-transform ${
+              open ? "rotate-180" : ""
+            }`}
+          />
+        </div>
+      </button>
+
+      {open && (
+        <>
+          <div
+            className="fixed inset-0 z-10"
+            onClick={() =>
+              setOpen(false)
+            }
+          />
+
+          <div className="absolute z-20 mt-2 max-h-72 w-full overflow-y-auto rounded-xl border border-[#E7ECE9] bg-white shadow-lg">
+            {options.length === 0 ? (
+              <div className="px-4 py-3 text-[10px] text-[#98A2B3]">
+                No options available
+              </div>
+            ) : (
+              options.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => {
+                    onChange(option.value);
+                    setOpen(false);
+                  }}
+                  className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-[10px] text-[#475467] transition hover:bg-[#EDF8F0]"
+                >
+                  <span className="truncate">
+                    {option.label}
+                  </span>
+
+                  {value ===
+                    option.value && (
+                    <Check
+                      size={14}
+                      className="flex-shrink-0 text-[#0B6B2D]"
+                    />
+                  )}
+                </button>
+              ))
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
 
 /* =========================================================
    SUMMARY CARD
@@ -333,13 +441,19 @@ const Collectors = () => {
     ).length;
 
   /* =======================================================
-     AVAILABLE AREAS
+     AREA OPTIONS (for custom dropdown)
   ======================================================= */
 
-  const availableAreas =
-    useMemo(() => {
-      return BALANGODA_AREAS;
-    }, []);
+  const areaOptions = useMemo(
+    () => [
+      { value: "All Areas", label: "All Areas" },
+      ...BALANGODA_AREAS.map((area) => ({
+        value: area,
+        label: area,
+      })),
+    ],
+    []
+  );
 
   /* =======================================================
      FILTER COLLECTORS
@@ -524,58 +638,22 @@ const Collectors = () => {
 
           {/* AREA */}
 
-          <select
+          <CustomDropdown
             value={selectedArea}
-            onChange={(event) =>
-              setSelectedArea(
-                event.target.value
-              )
-            }
-            className="h-10 rounded-xl border border-[#E7ECE9] bg-white px-3 text-[11px] text-[#475467] outline-none focus:border-[#0B6B2D]"
-          >
-
-            <option value="All Areas">
-              All Areas
-            </option>
-
-            {availableAreas.map(
-              (area) => (
-                <option
-                  key={area}
-                  value={area}
-                >
-                  {area}
-                </option>
-              )
-            )}
-
-          </select>
+            onChange={setSelectedArea}
+            options={areaOptions}
+            icon={MapPin}
+            placeholder="All Areas"
+          />
 
           {/* STATUS */}
 
-          <select
+          <CustomDropdown
             value={selectedStatus}
-            onChange={(event) =>
-              setSelectedStatus(
-                event.target.value
-              )
-            }
-            className="h-10 rounded-xl border border-[#E7ECE9] bg-white px-3 text-[11px] text-[#475467] outline-none focus:border-[#0B6B2D]"
-          >
-
-            <option value="All Status">
-              All Status
-            </option>
-
-            <option value="active">
-              Active
-            </option>
-
-            <option value="inactive">
-              Inactive
-            </option>
-
-          </select>
+            onChange={setSelectedStatus}
+            options={STATUS_OPTIONS}
+            placeholder="All Status"
+          />
 
           {/* REFRESH */}
 
