@@ -857,27 +857,7 @@ const Settings = () => {
   return (
     <div className="w-full pb-8">
 
-      {/* ====================================================
-          PAGE HEADER
-      ==================================================== */}
-
-      <div className="mb-6">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EDF6F0] text-[#0B6B2D]">
-            <ShieldCheck size={20} />
-          </div>
-
-          <div>
-            <h1 className="text-[18px] font-bold tracking-[-0.03em] text-[#17211C]">
-              Account Settings
-            </h1>
-
-            <p className="mt-1 text-[9px] text-[#98A2B3]">
-              Manage your administrator account information.
-            </p>
-          </div>
-        </div>
-      </div>
+ 
 
       {/* ====================================================
           PROFILE ALERTS
