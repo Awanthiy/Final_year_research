@@ -6,6 +6,7 @@ const authenticateUser =
   require('../middleware/authMiddleware');
 
 const {
+  getActiveFarmersForCollector,
   findFarmerForCollector,
   createCollection,
   getMyCollections,
@@ -16,6 +17,17 @@ const {
   syncCollections,
 } =
   require('../controllers/collectionController');
+
+// ==========================================================
+// GET ACTIVE FARMERS FOR COLLECTOR
+// GET /api/collections/farmers
+// ==========================================================
+
+router.get(
+  '/farmers',
+  authenticateUser,
+  getActiveFarmersForCollector
+);
 
 // ==========================================================
 // FIND FARMER
