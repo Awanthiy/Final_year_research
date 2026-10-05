@@ -1,111 +1,201 @@
-const db = require("../config/db");
-const bcrypt = require("bcryptjs");
+const pool = require("../config/db");
+const bcrypt = require("bcrypt");
 
-// ============================================================
+// ==========================================================
 // TEXT.LK SMS HELPER
-// ============================================================
-const sendTextLkSms = async (phoneNumber, message) => {
+// (same implementation as collectorAuthController.js)
+// ==========================================================
+
+async function sendTextLkSms({
+  phoneNumber,
+  message,
+}) {
   try {
-    const token = process.env.TEXTLK_API_TOKEN;
-    const senderId = process.env.TEXTLK_SENDER_ID || "TextLKDemo";
+    const apiToken =
+      process.env.TEXTLK_API_TOKEN;
 
-    if (!token) {
-      console.log("TEXTLK_API_TOKEN not configured. SMS skipped.");
-      return { success: false, message: "SMS token not configured" };
-    }
+    const senderId =
+      process.env.TEXTLK_SENDER_ID ||
+      'TextLKDemo';
 
-    let phone = String(phoneNumber).replace(/\D/g, "");
+    if (!apiToken) {
+      console.error(
+        'TEXTLK_API_TOKEN is missing in .env'
+      );
 
-    if (phone.startsWith("0")) {
-      phone = "94" + phone.substring(1);
-    } else if (phone.startsWith("7")) {
-      phone = "94" + phone;
-    }
-
-    const response = await fetch("https://app.text.lk/api/v3/sms/send", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({
-        recipient: phone,
-        sender_id: senderId,
-        message,
-      }),
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      console.error("Text.lk SMS error:", data);
-      return { success: false, data };
-    }
-
-    return { success: true, data };
-  } catch (error) {
-    console.error("SMS sending failed:", error.message);
-    return { success: false, message: error.message };
-  }
-};
-
-// ============================================================
-// CREATE COLLECTOR
-// ============================================================
-exports.createCollector = async (req, res) => {
-  try {
-    const {
-      full_name,
-      nic_number,
-      phone_number,
-      password,
-    } = req.body;
-
-    if (!full_name || !nic_number || !phone_number || !password) {
-      return res.status(400).json({
+      return {
         success: false,
         message:
-          "Full name, NIC number, phone number and password are required",
-      });
+          'SMS service is not configured.',
+      };
     }
 
+    // ------------------------------------------------------
+    // Convert Sri Lankan number
+    // 0786674274 -> 94786674274
+    // ------------------------------------------------------
+
+    let recipient =
+      String(phoneNumber).trim();
+
+    if (recipient.startsWith('0')) {
+      recipient =
+        '94' +
+        recipient.substring(1);
+    }
+
+    if (!recipient.startsWith('94')) {
+      recipient =
+        '94' +
+        recipient;
+    }
+
+    // ------------------------------------------------------
+    // SEND SMS
+    // ------------------------------------------------------
+
+    const response =
+      await fetch(
+        'https://app.text.lk/api/v3/sms/send',
+        {
+          method: 'POST',
+
+          headers: {
+            Authorization:
+              `Bearer ${apiToken}`,
+
+            'Content-Type':
+              'application/json',
+
+            Accept:
+              'application/json',
+          },
+
+          body: JSON.stringify({
+            recipient,
+            sender_id: senderId,
+            type: 'plain',
+            message,
+          }),
+        }
+      );
+
+    const data =
+      await response.json();
+
+    if (!response.ok) {
+      console.error(
+        'Text.lk SMS API error:',
+        response.status,
+        data
+      );
+
+      return {
+        success: false,
+        message:
+          data?.message ||
+          'Failed to send SMS.',
+      };
+    }
+
+    console.log(
+      `SMS sent successfully to ${recipient}`
+    );
+
+    return {
+      success: true,
+      data,
+    };
+  } catch (error) {
+    console.error(
+      'Text.lk SMS request failed:',
+      error
+    );
+
+    return {
+      success: false,
+      message:
+        'Failed to send SMS.',
+    };
+  }
+}
+
+/* =========================================================
+   CREATE COLLECTOR
+========================================================= */
+
+exports.createCollector = async (req, res) => {
+  const {
+    full_name,
+    nic_number,
+    phone_number,
+    password,
+  } = req.body;
+
+  if (
+    !full_name ||
+    !nic_number ||
+    !phone_number ||
+    !password
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "All required fields must be filled",
+    });
+  }
+
+  try {
     // Check duplicate NIC
-    const [nicRows] = await db.query(
-      `SELECT id FROM collectors WHERE nic_number = ? LIMIT 1`,
+    const [existingNic] = await pool.query(
+      `
+      SELECT id
+      FROM collectors
+      WHERE nic_number = ?
+      LIMIT 1
+      `,
       [nic_number]
     );
 
-    if (nicRows.length > 0) {
+    if (existingNic.length > 0) {
       return res.status(409).json({
         success: false,
-        message: "NIC number already exists",
+        message: "NIC number already registered",
       });
     }
 
     // Check duplicate phone
-    const [phoneRows] = await db.query(
-      `SELECT id FROM collectors WHERE phone_number = ? LIMIT 1`,
+    const [existingPhone] = await pool.query(
+      `
+      SELECT id
+      FROM collectors
+      WHERE phone_number = ?
+      LIMIT 1
+      `,
       [phone_number]
     );
 
-    if (phoneRows.length > 0) {
+    if (existingPhone.length > 0) {
       return res.status(409).json({
         success: false,
-        message: "Phone number already exists",
+        message: "Phone number already registered",
       });
     }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
+    // Hash temporary password
+    const password_hash = await bcrypt.hash(
+      password,
+      10
+    );
 
-    const [result] = await db.query(
+    // Create collector first
+    const [result] = await pool.query(
       `
       INSERT INTO collectors
       (
         full_name,
         nic_number,
         phone_number,
-        password,
+        password_hash,
         status
       )
       VALUES (?, ?, ?, ?, 'active')
@@ -114,38 +204,59 @@ exports.createCollector = async (req, res) => {
         full_name,
         nic_number,
         phone_number,
-        hashedPassword,
+        password_hash,
       ]
     );
 
-    const insertId = result.insertId;
+    // Generate COL00001 type ID
+    const collectorId =
+      `COL${String(result.insertId).padStart(5, "0")}`;
 
-    // Public collector ID
-    const collectorId = `COL${String(insertId).padStart(5, "0")}`;
-
-    await db.query(
+    await pool.query(
       `
       UPDATE collectors
       SET collector_id = ?
       WHERE id = ?
       `,
-      [collectorId, insertId]
+      [
+        collectorId,
+        result.insertId,
+      ]
     );
 
-    // Send login credentials by SMS
-    const smsMessage =
-      `Tea Collection System\n` +
-      `Collector ID: ${collectorId}\n` +
-      `Password: ${password}\n` +
-      `Please keep these credentials safe.`;
+    // ------------------------------------------------------
+    // NOTIFY COLLECTOR — SEND LOGIN CREDENTIALS BY SMS
+    // ------------------------------------------------------
 
-    await sendTextLkSms(phone_number, smsMessage);
+    const smsMessage =
+      `Welcome to Tea Collection! Your collector account (${collectorId}) ` +
+      `has been created. Login phone: ${phone_number}, ` +
+      `password: ${password}. Please change your password after logging in.`;
+
+    const smsResult =
+      await sendTextLkSms({
+        phoneNumber: phone_number,
+        message: smsMessage,
+      });
+
+    if (!smsResult.success) {
+      console.error(
+        `Failed to send welcome SMS to new collector ${collectorId}:`,
+        smsResult.message
+      );
+    }
 
     return res.status(201).json({
       success: true,
-      message: "Collector created successfully",
+      message:
+        smsResult.success
+          ? "Collector created successfully and credentials sent by SMS"
+          : "Collector created successfully, but the SMS with login credentials could not be sent. Please share them with the collector manually.",
+
+      sms_sent: smsResult.success,
+
       collector: {
-        id: insertId,
+        id: result.insertId,
         collector_id: collectorId,
         full_name,
         nic_number,
@@ -155,22 +266,25 @@ exports.createCollector = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Create collector error:", error);
+    console.error(
+      "Create collector error:",
+      error
+    );
 
     return res.status(500).json({
       success: false,
-      message: "Failed to create collector",
-      error: error.message,
+      message: "Server error",
     });
   }
 };
 
-// ============================================================
-// GET ALL COLLECTORS
-// ============================================================
+/* =========================================================
+   GET ALL COLLECTORS
+========================================================= */
+
 exports.getAllCollectors = async (req, res) => {
   try {
-    const [rows] = await db.query(`
+    const [collectors] = await pool.query(`
       SELECT
         c.id,
         c.collector_id,
@@ -182,93 +296,39 @@ exports.getAllCollectors = async (req, res) => {
         c.created_at,
         r.route_name,
         r.collection_center,
-        r.district,
-
-        /* Total verified collections */
-        (
-          SELECT COUNT(*)
-          FROM collections col
-          WHERE col.collector_id = c.id
-            AND col.status = 'verified'
-        ) AS total_collections,
-
-        /* Total verified KG */
-        (
-          SELECT COALESCE(SUM(col.net_weight), 0)
-          FROM collections col
-          WHERE col.collector_id = c.id
-            AND col.status = 'verified'
-        ) AS total_kg,
-
-        /* Total verified value */
-        (
-          SELECT COALESCE(SUM(col.estimated_value), 0)
-          FROM collections col
-          WHERE col.collector_id = c.id
-            AND col.status = 'verified'
-        ) AS total_value,
-
-        /* Current month verified collections */
-        (
-          SELECT COUNT(*)
-          FROM collections col
-          WHERE col.collector_id = c.id
-            AND col.status = 'verified'
-            AND YEAR(col.collection_date) = YEAR(CURDATE())
-            AND MONTH(col.collection_date) = MONTH(CURDATE())
-        ) AS current_month_collections,
-
-        /* Current month verified KG */
-        (
-          SELECT COALESCE(SUM(col.net_weight), 0)
-          FROM collections col
-          WHERE col.collector_id = c.id
-            AND col.status = 'verified'
-            AND YEAR(col.collection_date) = YEAR(CURDATE())
-            AND MONTH(col.collection_date) = MONTH(CURDATE())
-        ) AS current_month_kg,
-
-        /* Current month verified value */
-        (
-          SELECT COALESCE(SUM(col.estimated_value), 0)
-          FROM collections col
-          WHERE col.collector_id = c.id
-            AND col.status = 'verified'
-            AND YEAR(col.collection_date) = YEAR(CURDATE())
-            AND MONTH(col.collection_date) = MONTH(CURDATE())
-        ) AS current_month_value
-
+        r.district
       FROM collectors c
-
       LEFT JOIN routes r
         ON c.route_id = r.id
-
       ORDER BY c.id DESC
     `);
 
-    return res.json({
+    return res.status(200).json({
       success: true,
-      collectors: rows,
+      collectors,
     });
   } catch (error) {
-    console.error("Get all collectors error:", error);
+    console.error(
+      "Get collectors error:",
+      error
+    );
 
     return res.status(500).json({
       success: false,
-      message: "Failed to fetch collectors",
-      error: error.message,
+      message: "Server error",
     });
   }
 };
 
-// ============================================================
-// GET SINGLE COLLECTOR
-// ============================================================
-exports.getCollectorById = async (req, res) => {
-  try {
-    const { collectorId } = req.params;
+/* =========================================================
+   GET SINGLE COLLECTOR
+========================================================= */
 
-    const [rows] = await db.query(
+exports.getCollectorById = async (req, res) => {
+  const { collectorId } = req.params;
+
+  try {
+    const [rows] = await pool.query(
       `
       SELECT
         c.id,
@@ -279,85 +339,13 @@ exports.getCollectorById = async (req, res) => {
         c.status,
         c.route_id,
         c.created_at,
-
         r.route_name,
         r.collection_center,
-        r.district,
-
-        /* ====================================================
-           TOTAL VERIFIED COLLECTIONS
-           collections.collector_id -> collectors.id
-           ==================================================== */
-        (
-          SELECT COUNT(*)
-          FROM collections col
-          WHERE col.collector_id = c.id
-            AND col.status = 'verified'
-        ) AS total_collections,
-
-        /* ====================================================
-           TOTAL VERIFIED KG
-           ==================================================== */
-        (
-          SELECT COALESCE(SUM(col.net_weight), 0)
-          FROM collections col
-          WHERE col.collector_id = c.id
-            AND col.status = 'verified'
-        ) AS total_kg,
-
-        /* ====================================================
-           TOTAL VERIFIED VALUE
-           ==================================================== */
-        (
-          SELECT COALESCE(SUM(col.estimated_value), 0)
-          FROM collections col
-          WHERE col.collector_id = c.id
-            AND col.status = 'verified'
-        ) AS total_value,
-
-        /* ====================================================
-           THIS MONTH - COLLECTION COUNT
-           ==================================================== */
-        (
-          SELECT COUNT(*)
-          FROM collections col
-          WHERE col.collector_id = c.id
-            AND col.status = 'verified'
-            AND YEAR(col.collection_date) = YEAR(CURDATE())
-            AND MONTH(col.collection_date) = MONTH(CURDATE())
-        ) AS current_month_collections,
-
-        /* ====================================================
-           THIS MONTH - KG
-           ==================================================== */
-        (
-          SELECT COALESCE(SUM(col.net_weight), 0)
-          FROM collections col
-          WHERE col.collector_id = c.id
-            AND col.status = 'verified'
-            AND YEAR(col.collection_date) = YEAR(CURDATE())
-            AND MONTH(col.collection_date) = MONTH(CURDATE())
-        ) AS current_month_kg,
-
-        /* ====================================================
-           THIS MONTH - VALUE
-           ==================================================== */
-        (
-          SELECT COALESCE(SUM(col.estimated_value), 0)
-          FROM collections col
-          WHERE col.collector_id = c.id
-            AND col.status = 'verified'
-            AND YEAR(col.collection_date) = YEAR(CURDATE())
-            AND MONTH(col.collection_date) = MONTH(CURDATE())
-        ) AS current_month_value
-
+        r.district
       FROM collectors c
-
       LEFT JOIN routes r
         ON c.route_id = r.id
-
       WHERE c.collector_id = ?
-
       LIMIT 1
       `,
       [collectorId]
@@ -370,27 +358,30 @@ exports.getCollectorById = async (req, res) => {
       });
     }
 
-    return res.json({
+    return res.status(200).json({
       success: true,
       collector: rows[0],
     });
   } catch (error) {
-    console.error("Get collector by ID error:", error);
+    console.error(
+      "Get collector error:",
+      error
+    );
 
     return res.status(500).json({
       success: false,
-      message: "Failed to fetch collector details",
-      error: error.message,
+      message: "Server error",
     });
   }
 };
 
-// ============================================================
-// GET ROUTES
-// ============================================================
+/* =========================================================
+   GET ALL ROUTES
+========================================================= */
+
 exports.getRoutes = async (req, res) => {
   try {
-    const [rows] = await db.query(`
+    const [routes] = await pool.query(`
       SELECT
         id,
         route_name,
@@ -400,44 +391,46 @@ exports.getRoutes = async (req, res) => {
       ORDER BY route_name ASC
     `);
 
-    return res.json({
+    return res.status(200).json({
       success: true,
-      routes: rows,
+      routes,
     });
   } catch (error) {
-    console.error("Get routes error:", error);
+    console.error(
+      "Get routes error:",
+      error
+    );
 
     return res.status(500).json({
       success: false,
-      message: "Failed to fetch routes",
-      error: error.message,
+      message: "Server error",
     });
   }
 };
 
-// ============================================================
-// ASSIGN / CHANGE COLLECTOR ROUTE
-// ============================================================
+/* =========================================================
+   ASSIGN / CHANGE COLLECTOR ROUTE
+========================================================= */
+
 exports.assignRoute = async (req, res) => {
+  const { collectorId } = req.params;
+  const { route_id } = req.body;
+
+  if (!route_id) {
+    return res.status(400).json({
+      success: false,
+      message: "Route is required",
+    });
+  }
+
   try {
-    const { collectorId } = req.params;
-    const { route_id } = req.body;
-
-    if (!route_id) {
-      return res.status(400).json({
-        success: false,
-        message: "Route ID is required",
-      });
-    }
-
     // Check route exists
-    const [routeRows] = await db.query(
+    const [routes] = await pool.query(
       `
       SELECT
         id,
         route_name,
-        collection_center,
-        district
+        collection_center
       FROM routes
       WHERE id = ?
       LIMIT 1
@@ -445,40 +438,47 @@ exports.assignRoute = async (req, res) => {
       [route_id]
     );
 
-    if (routeRows.length === 0) {
+    if (routes.length === 0) {
       return res.status(404).json({
         success: false,
         message: "Route not found",
       });
     }
 
-    // Check whether route is already assigned
-    const [existingRows] = await db.query(
-      `
-      SELECT collector_id
-      FROM collectors
-      WHERE route_id = ?
-        AND collector_id != ?
-      LIMIT 1
-      `,
-      [route_id, collectorId]
-    );
+    // One route = one collector
+    const [assignedCollectors] =
+      await pool.query(
+        `
+        SELECT collector_id
+        FROM collectors
+        WHERE route_id = ?
+          AND collector_id != ?
+        LIMIT 1
+        `,
+        [
+          route_id,
+          collectorId,
+        ]
+      );
 
-    if (existingRows.length > 0) {
+    if (assignedCollectors.length > 0) {
       return res.status(409).json({
         success: false,
-        message: "This route is already assigned to another collector",
+        message:
+          "This route is already assigned to another collector",
       });
     }
 
-    // Update route
-    const [result] = await db.query(
+    const [result] = await pool.query(
       `
       UPDATE collectors
       SET route_id = ?
       WHERE collector_id = ?
       `,
-      [route_id, collectorId]
+      [
+        route_id,
+        collectorId,
+      ]
     );
 
     if (result.affectedRows === 0) {
@@ -488,37 +488,36 @@ exports.assignRoute = async (req, res) => {
       });
     }
 
-    return res.json({
+    return res.status(200).json({
       success: true,
       message: "Route assigned successfully",
-      route: routeRows[0],
+      route: routes[0],
     });
   } catch (error) {
-    console.error("Assign route error:", error);
+    console.error(
+      "Assign route error:",
+      error
+    );
 
     return res.status(500).json({
       success: false,
-      message: "Failed to assign route",
-      error: error.message,
+      message: "Server error",
     });
   }
 };
 
-// ============================================================
-// GET FARMERS ASSIGNED TO COLLECTOR
-// ============================================================
-exports.getCollectorFarmers = async (req, res) => {
-  try {
-    const { collectorId } = req.params;
+/* =========================================================
+   GET FARMERS BELONGING TO COLLECTOR ROUTE
+========================================================= */
 
-    // --------------------------------------------------------
-    // Get collector's route
-    // --------------------------------------------------------
-    const [collectorRows] = await db.query(
+exports.getCollectorFarmers = async (req, res) => {
+  const { collectorId } = req.params;
+
+  try {
+    // Find collector route
+    const [collectors] = await pool.query(
       `
-      SELECT
-        id,
-        route_id
+      SELECT route_id
       FROM collectors
       WHERE collector_id = ?
       LIMIT 1
@@ -526,84 +525,55 @@ exports.getCollectorFarmers = async (req, res) => {
       [collectorId]
     );
 
-    if (collectorRows.length === 0) {
+    if (collectors.length === 0) {
       return res.status(404).json({
         success: false,
         message: "Collector not found",
       });
     }
 
-    const routeId = collectorRows[0].route_id;
+    const routeId =
+      collectors[0].route_id;
 
-    // Collector has no assigned route
+    // No route assigned yet
     if (!routeId) {
-      return res.json({
+      return res.status(200).json({
         success: true,
         farmers: [],
       });
     }
 
-    // --------------------------------------------------------
-    // Get active farmers + verified collection statistics
-    //
-    // IMPORTANT:
-    // collections.farmer_id references farmers.id
-    // --------------------------------------------------------
-    const [farmers] = await db.query(
+    // Get active farmers in same route
+    const [farmers] = await pool.query(
       `
       SELECT
-        f.farmer_id,
-        f.full_name,
-        f.nic_number,
-        f.phone_number,
-        f.district,
-        f.status,
-
-        /* Total verified collections */
-        (
-          SELECT COUNT(*)
-          FROM collections col
-          WHERE col.farmer_id = f.id
-            AND col.status = 'verified'
-        ) AS total_collections,
-
-        /* Total verified KG */
-        (
-          SELECT COALESCE(SUM(col.net_weight), 0)
-          FROM collections col
-          WHERE col.farmer_id = f.id
-            AND col.status = 'verified'
-        ) AS total_kg,
-
-        /* Total verified value */
-        (
-          SELECT COALESCE(SUM(col.estimated_value), 0)
-          FROM collections col
-          WHERE col.farmer_id = f.id
-            AND col.status = 'verified'
-        ) AS total_value
-
-      FROM farmers f
-
-      WHERE f.route_id = ?
-        AND f.status = 'active'
-
-      ORDER BY f.full_name ASC
+        farmer_id,
+        full_name,
+        nic_number,
+        phone_number,
+        district,
+        status
+      FROM farmers
+      WHERE route_id = ?
+        AND status = 'active'
+      ORDER BY full_name ASC
       `,
       [routeId]
     );
 
-    return res.json({
+    return res.status(200).json({
       success: true,
       farmers,
     });
   } catch (error) {
-    console.error("Get collector farmers error:", error);
+    console.error(
+      "Get collector farmers error:",
+      error
+    );
 
     return res.status(500).json({
       success: false,
-      message: "Failed to fetch assigned farmers",
-      error: error.message,
+      message: "Server error",
     });
   }
 };
