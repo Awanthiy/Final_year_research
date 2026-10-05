@@ -71,6 +71,9 @@ const Topbar = () => {
   const [searchOpen, setSearchOpen] =
     useState(false);
 
+  const [searchError, setSearchError] =
+    useState("");
+
   // ==========================================================
   // REFS
   // ==========================================================
@@ -83,6 +86,9 @@ const Topbar = () => {
 
   const searchRef =
     useRef(null);
+
+  const searchRequestRef =
+    useRef(0);
 
   // ==========================================================
   // GET TOKEN
@@ -255,11 +261,16 @@ const Topbar = () => {
       setSearchResults([]);
       setSearchLoading(false);
       setSearchOpen(false);
+      setSearchError("");
       return;
     }
 
     setSearchOpen(true);
     setSearchLoading(true);
+    setSearchError("");
+
+    const requestId =
+      ++searchRequestRef.current;
 
     const timer =
       setTimeout(
@@ -268,14 +279,24 @@ const Topbar = () => {
             const token =
               getToken();
 
+            const url =
+              `${API_BASE_URL}/api/admin/search?q=${encodeURIComponent(
+                query
+              )}`;
+
+            console.log(
+              "Global search request:",
+              url
+            );
+
             const response =
               await fetch(
-                `${API_BASE_URL}/api/admin/search?q=${encodeURIComponent(
-                  query
-                )}`,
+                url,
                 {
                   method: "GET",
                   headers: {
+                    Accept:
+                      "application/json",
                     "Content-Type":
                       "application/json",
                     ...(token
@@ -291,15 +312,49 @@ const Topbar = () => {
             const data =
               await response.json();
 
+            console.log(
+              "Global search response:",
+              data
+            );
+
+            /*
+              Ignore old requests.
+
+              Example:
+              User types "Amal"
+              then quickly types "Amila"
+
+              If the "Amal" request finishes
+              after "Amila", it should not
+              overwrite the newer result.
+            */
+            if (
+              requestId !==
+              searchRequestRef.current
+            ) {
+              return;
+            }
+
             if (
               response.ok &&
-              data.success
+              data?.success
             ) {
               setSearchResults(
-                data.results || []
+                Array.isArray(
+                  data.results
+                )
+                  ? data.results
+                  : []
               );
+
+              setSearchError("");
             } else {
               setSearchResults([]);
+
+              setSearchError(
+                data?.message ||
+                  "Search failed."
+              );
             }
           } catch (error) {
             console.error(
@@ -307,11 +362,27 @@ const Topbar = () => {
               error
             );
 
+            if (
+              requestId !==
+              searchRequestRef.current
+            ) {
+              return;
+            }
+
             setSearchResults([]);
-          } finally {
-            setSearchLoading(
-              false
+
+            setSearchError(
+              "Unable to connect to the search service."
             );
+          } finally {
+            if (
+              requestId ===
+              searchRequestRef.current
+            ) {
+              setSearchLoading(
+                false
+              );
+            }
           }
         },
         250
@@ -327,10 +398,13 @@ const Topbar = () => {
   // ==========================================================
 
   const clearSearch = () => {
+    searchRequestRef.current += 1;
+
     setSearchQuery("");
     setSearchResults([]);
     setSearchOpen(false);
     setSearchLoading(false);
+    setSearchError("");
   };
 
   // ==========================================================
@@ -343,22 +417,35 @@ const Topbar = () => {
         return;
       }
 
+      /*
+        Close search first.
+      */
       setSearchOpen(false);
       setSearchQuery("");
       setSearchResults([]);
+      setSearchError("");
+
+      /*
+        IMPORTANT:
+        Use the main management pages instead
+        of assuming /farmers/:id or
+        /collectors/:id detail routes exist.
+      */
 
       if (
         result.type ===
         "farmer"
       ) {
-        /*
-          Try farmer details route.
-          If your Farmers page uses a different
-          detail route, change only this line.
-        */
-
         navigate(
-          `/farmers/${result.code}`
+          "/farmers",
+          {
+            state: {
+              searchQuery:
+                result.code,
+              searchResult:
+                result,
+            },
+          }
         );
 
         return;
@@ -368,12 +455,16 @@ const Topbar = () => {
         result.type ===
         "collector"
       ) {
-        /*
-          Try collector details route.
-        */
-
         navigate(
-          `/collectors/${result.code}`
+          "/collectors",
+          {
+            state: {
+              searchQuery:
+                result.code,
+              searchResult:
+                result,
+            },
+          }
         );
 
         return;
@@ -384,10 +475,43 @@ const Topbar = () => {
         "collection"
       ) {
         navigate(
-          `/collections`
+          "/collections",
+          {
+            state: {
+              searchQuery:
+                result.code,
+              searchResult:
+                result,
+            },
+          }
         );
 
         return;
+      }
+    };
+
+  // ==========================================================
+  // ENTER SEARCH
+  // ==========================================================
+
+  const handleSearchKeyDown =
+    (event) => {
+      if (
+        event.key !==
+        "Enter"
+      ) {
+        return;
+      }
+
+      event.preventDefault();
+
+      if (
+        searchResults.length >
+        0
+      ) {
+        handleSearchResultClick(
+          searchResults[0]
+        );
       }
     };
 
@@ -882,12 +1006,17 @@ const Topbar = () => {
               type="text"
               value={searchQuery}
               onChange={(event) => {
+                const value =
+                  event.target.value;
+
                 setSearchQuery(
-                  event.target.value
+                  value
                 );
 
+                setSearchError("");
+
                 setSearchOpen(
-                  event.target.value.trim()
+                  value.trim()
                     .length > 0
                 );
               }}
@@ -900,6 +1029,9 @@ const Topbar = () => {
                   );
                 }
               }}
+              onKeyDown={
+                handleSearchKeyDown
+              }
               placeholder="Search farmers, collectors..."
               className="
                 w-full
@@ -1019,9 +1151,62 @@ const Topbar = () => {
                 </div>
               )}
 
+              {/* SEARCH ERROR */}
+
+              {!searchLoading &&
+                searchError && (
+                  <div
+                    className="
+                      px-5
+                      py-8
+                      text-center
+                    "
+                  >
+                    <div
+                      className="
+                        mx-auto
+                        flex
+                        h-10
+                        w-10
+                        items-center
+                        justify-center
+                        rounded-full
+                        bg-[#FFF1F0]
+                        text-[#D92D20]
+                      "
+                    >
+                      <X
+                        size={17}
+                      />
+                    </div>
+
+                    <p
+                      className="
+                        mt-3
+                        text-[11px]
+                        font-bold
+                        text-[#344054]
+                      "
+                    >
+                      Search unavailable
+                    </p>
+
+                    <p
+                      className="
+                        mt-1
+                        text-[9px]
+                        text-[#98A2B3]
+                      "
+                    >
+                      {searchError}
+                    </p>
+                  </div>
+                )}
+
               {/* NO RESULTS */}
 
               {!searchLoading &&
+                !searchError &&
                 searchQuery.trim() &&
                 searchResults.length ===
                   0 && (
@@ -1078,6 +1263,7 @@ const Topbar = () => {
               {/* RESULTS */}
 
               {!searchLoading &&
+                !searchError &&
                 searchResults.length >
                   0 && (
                   <div
@@ -1236,6 +1422,7 @@ const Topbar = () => {
               {/* FOOTER */}
 
               {!searchLoading &&
+                !searchError &&
                 searchResults.length >
                   0 && (
                   <div
