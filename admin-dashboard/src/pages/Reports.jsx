@@ -35,48 +35,55 @@ import { useEffect, useState } from "react";
 const API_BASE_URL = "https://final-year-research-rust.vercel.app";
 
 /* =========================================================
+   DEFAULT PERIOD (LAST 1 YEAR)
+========================================================= */
+
+const formatDateInput = (date) => {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+};
+
+const getDefaultPeriod = () => {
+  const to = new Date();
+  const from = new Date();
+  from.setFullYear(to.getFullYear() - 1);
+  from.setDate(from.getDate() + 1);
+
+  return {
+    from: formatDateInput(from),
+    to: formatDateInput(to),
+  };
+};
+
+const DEFAULT_PERIOD = getDefaultPeriod();
+
+const DEFAULT_VERIFICATION = [
+  { name: "Verified", value: 0, color: "#0B6B2D" },
+  { name: "Pending", value: 0, color: "#D99A2B" },
+  { name: "Rejected", value: 0, color: "#D96565" },
+];
+
+/* =========================================================
    SUMMARY CARD
 ========================================================= */
 
-const SummaryCard = ({
-  title,
-  value,
-  subtitle,
-  icon: Icon,
-}) => {
+const SummaryCard = ({ title, value, subtitle, icon: Icon }) => {
   return (
-    <div
-      className="
-        rounded-2xl
-        border border-[#E5EBE7]
-        bg-white
-        p-5
-        shadow-[0_2px_8px_rgba(16,24,40,0.035)]
-      "
-    >
+    <div className="rounded-2xl border border-[#E5EBE7] bg-white p-5 shadow-[0_2px_8px_rgba(16,24,40,0.035)]">
       <div className="flex items-start justify-between">
         <div>
-          <p className="text-[10px] font-medium text-[#667085]">
-            {title}
-          </p>
+          <p className="text-[10px] font-medium text-[#667085]">{title}</p>
 
           <p className="mt-2 text-[22px] font-bold tracking-[-0.03em] text-[#18211D]">
             {value}
           </p>
 
-          <p className="mt-1 text-[9px] text-[#98A2B3]">
-            {subtitle}
-          </p>
+          <p className="mt-1 text-[9px] text-[#98A2B3]">{subtitle}</p>
         </div>
 
-        <div
-          className="
-            flex h-10 w-10 items-center justify-center
-            rounded-xl
-            bg-[#EDF6F0]
-            text-[#0B6B2D]
-          "
-        >
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EDF6F0] text-[#0B6B2D]">
           <Icon size={18} />
         </div>
       </div>
@@ -88,30 +95,15 @@ const SummaryCard = ({
    CHART TOOLTIP
 ========================================================= */
 
-const ChartTooltip = ({
-  active,
-  payload,
-  label,
-  suffix = "",
-}) => {
+const ChartTooltip = ({ active, payload, label, suffix = "" }) => {
   if (!active || !payload?.length) {
     return null;
   }
 
   return (
-    <div
-      className="
-        rounded-xl
-        border border-[#E2E8E4]
-        bg-white
-        px-3 py-2.5
-        shadow-[0_10px_30px_rgba(16,24,40,0.10)]
-      "
-    >
+    <div className="rounded-xl border border-[#E2E8E4] bg-white px-3 py-2.5 shadow-[0_10px_30px_rgba(16,24,40,0.10)]">
       {label && (
-        <p className="mb-1 text-[9px] font-medium text-[#98A2B3]">
-          {label}
-        </p>
+        <p className="mb-1 text-[9px] font-medium text-[#98A2B3]">{label}</p>
       )}
 
       <p className="text-[11px] font-bold text-[#18211D]">
@@ -131,71 +123,33 @@ const Reports = () => {
      STATE
   ======================================================= */
 
-  const [fromDate, setFromDate] =
-    useState("2026-05-01");
+  const [fromDate, setFromDate] = useState(DEFAULT_PERIOD.from);
+  const [toDate, setToDate] = useState(DEFAULT_PERIOD.to);
 
-  const [toDate, setToDate] =
-    useState("2026-05-23");
+  const [appliedFromDate, setAppliedFromDate] = useState(DEFAULT_PERIOD.from);
+  const [appliedToDate, setAppliedToDate] = useState(DEFAULT_PERIOD.to);
 
-  const [appliedFromDate, setAppliedFromDate] =
-    useState("2026-05-01");
+  const [monthlyData, setMonthlyData] = useState([]);
+  const [verificationData, setVerificationData] = useState(DEFAULT_VERIFICATION);
+  const [collectorPerformanceData, setCollectorPerformanceData] = useState([]);
+  const [recentReports, setRecentReports] = useState([]);
 
-  const [appliedToDate, setAppliedToDate] =
-    useState("2026-05-23");
+  const [summary, setSummary] = useState({
+    total_collections: 0,
+    total_net_weight: 0,
+    farmers_served: 0,
+    verified_records: 0,
+  });
 
-  const [monthlyData, setMonthlyData] =
-    useState([]);
-
-  const [verificationData, setVerificationData] =
-    useState([
-      {
-        name: "Verified",
-        value: 0,
-        color: "#0B6B2D",
-      },
-      {
-        name: "Pending",
-        value: 0,
-        color: "#D99A2B",
-      },
-      {
-        name: "Rejected",
-        value: 0,
-        color: "#D96565",
-      },
-    ]);
-
-  const [collectorPerformanceData, setCollectorPerformanceData] =
-    useState([]);
-
-  const [recentReports, setRecentReports] =
-    useState([]);
-
-  const [summary, setSummary] =
-    useState({
-      total_collections: 0,
-      total_net_weight: 0,
-      farmers_served: 0,
-      verified_records: 0,
-    });
-
-  const [loading, setLoading] =
-    useState(false);
-
-  const [pdfLoading, setPdfLoading] =
-    useState("");
-
-  const [error, setError] =
-    useState("");
+  const [loading, setLoading] = useState(false);
+  const [pdfLoading, setPdfLoading] = useState("");
+  const [error, setError] = useState("");
 
   /* =======================================================
      LOAD REPORT DATA
   ======================================================= */
 
-  const loadReportData = async (
-    from = appliedFromDate,
-    to = appliedToDate
-  ) => {
+  const loadReportData = async (from = appliedFromDate, to = appliedToDate) => {
     try {
       setLoading(true);
       setError("");
@@ -207,109 +161,42 @@ const Reports = () => {
       );
 
       if (!response.ok) {
-        throw new Error(
-          `Server returned ${response.status}`
-        );
+        throw new Error(`Server returned ${response.status}`);
       }
 
       const data = await response.json();
 
       if (!data.success) {
-        throw new Error(
-          data.message ||
-            "Failed to load report data"
-        );
+        throw new Error(data.message || "Failed to load report data");
       }
 
-      /* ---------------------------------------------------
-         SUMMARY
-      --------------------------------------------------- */
-
       setSummary({
-        total_collections: Number(
-          data.summary?.total_collections || 0
-        ),
-
-        total_net_weight: Number(
-          data.summary?.total_net_weight || 0
-        ),
-
-        farmers_served: Number(
-          data.summary?.farmers_served || 0
-        ),
-
-        verified_records: Number(
-          data.summary?.verified_records || 0
-        ),
+        total_collections: Number(data.summary?.total_collections || 0),
+        total_net_weight: Number(data.summary?.total_net_weight || 0),
+        farmers_served: Number(data.summary?.farmers_served || 0),
+        verified_records: Number(data.summary?.verified_records || 0),
       });
 
-      /* ---------------------------------------------------
-         MONTHLY DATA
-      --------------------------------------------------- */
-
-      setMonthlyData(
-        Array.isArray(data.monthlyData)
-          ? data.monthlyData
-          : []
-      );
-
-      /* ---------------------------------------------------
-         VERIFICATION DATA
-      --------------------------------------------------- */
+      setMonthlyData(Array.isArray(data.monthlyData) ? data.monthlyData : []);
 
       setVerificationData(
         Array.isArray(data.verificationData)
           ? data.verificationData
-          : [
-              {
-                name: "Verified",
-                value: 0,
-                color: "#0B6B2D",
-              },
-              {
-                name: "Pending",
-                value: 0,
-                color: "#D99A2B",
-              },
-              {
-                name: "Rejected",
-                value: 0,
-                color: "#D96565",
-              },
-            ]
+          : DEFAULT_VERIFICATION
       );
 
-      /* ---------------------------------------------------
-         COLLECTOR PERFORMANCE
-      --------------------------------------------------- */
-
       setCollectorPerformanceData(
-        Array.isArray(
-          data.collectorPerformanceData
-        )
+        Array.isArray(data.collectorPerformanceData)
           ? data.collectorPerformanceData
           : []
       );
 
-      /* ---------------------------------------------------
-         RECENT REPORTS
-      --------------------------------------------------- */
-
       setRecentReports(
-        Array.isArray(data.recentReports)
-          ? data.recentReports
-          : []
+        Array.isArray(data.recentReports) ? data.recentReports : []
       );
     } catch (err) {
-      console.error(
-        "REPORT DATA ERROR:",
-        err
-      );
-
-      setError(
-        err.message ||
-          "Failed to fetch report data"
-      );
+      console.error("REPORT DATA ERROR:", err);
+      setError(err.message || "Failed to fetch report data");
     } finally {
       setLoading(false);
     }
@@ -321,6 +208,7 @@ const Reports = () => {
 
   useEffect(() => {
     loadReportData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   /* =======================================================
@@ -329,54 +217,44 @@ const Reports = () => {
 
   const handleApplyPeriod = () => {
     if (!fromDate || !toDate) {
-      setError(
-        "Please select both dates"
-      );
-
+      setError("Please select both dates");
       return;
     }
 
     if (fromDate > toDate) {
-      setError(
-        "From date cannot be after To date"
-      );
+      setError("From date cannot be after To date");
+      return;
+    }
 
+    const diffDays =
+      (new Date(toDate) - new Date(fromDate)) / (1000 * 60 * 60 * 24);
+
+    if (diffDays > 366) {
+      setError("Report period cannot be more than 1 year");
       return;
     }
 
     setAppliedFromDate(fromDate);
     setAppliedToDate(toDate);
 
-    loadReportData(
-      fromDate,
-      toDate
-    );
+    loadReportData(fromDate, toDate);
   };
 
   /* =======================================================
      VERIFICATION TOTAL
   ======================================================= */
 
-  const verificationTotal =
-    verificationData.reduce(
-      (total, item) =>
-        total + Number(item.value || 0),
-      0
-    );
+  const verificationTotal = verificationData.reduce(
+    (total, item) => total + Number(item.value || 0),
+    0
+  );
 
   const verifiedCount =
-    verificationData.find(
-      (item) =>
-        item.name === "Verified"
-    )?.value || 0;
+    verificationData.find((item) => item.name === "Verified")?.value || 0;
 
   const verifiedPercentage =
     verificationTotal > 0
-      ? (
-          (Number(verifiedCount) /
-            verificationTotal) *
-          100
-        ).toFixed(1)
+      ? ((Number(verifiedCount) / verificationTotal) * 100).toFixed(1)
       : "0.0";
 
   /* =======================================================
@@ -384,12 +262,9 @@ const Reports = () => {
   ======================================================= */
 
   const formatNumber = (value) => {
-    return Number(value || 0).toLocaleString(
-      undefined,
-      {
-        maximumFractionDigits: 2,
-      }
-    );
+    return Number(value || 0).toLocaleString(undefined, {
+      maximumFractionDigits: 2,
+    });
   };
 
   /* =======================================================
@@ -431,111 +306,76 @@ const Reports = () => {
      GENERATE PDF
   ======================================================= */
 
-  const handleGeneratePDF = async (
-    report
-  ) => {
+  const handleGeneratePDF = async (report) => {
     try {
       setPdfLoading(report.type);
       setError("");
 
       const url =
         `${API_BASE_URL}/api/reports/pdf` +
-        `?from=${encodeURIComponent(
-          appliedFromDate
-        )}` +
-        `&to=${encodeURIComponent(
-          appliedToDate
-        )}` +
-        `&type=${encodeURIComponent(
-          report.type
-        )}`;
+        `?from=${encodeURIComponent(appliedFromDate)}` +
+        `&to=${encodeURIComponent(appliedToDate)}` +
+        `&type=${encodeURIComponent(report.type)}`;
 
       const response = await fetch(url);
 
       if (!response.ok) {
-        let message =
-          `Failed to generate ${report.title}`;
+        let message = `Failed to generate ${report.title} (${response.status})`;
 
         try {
-          const data =
-            await response.json();
-
-          if (data?.message) {
-            message = data.message;
-          }
+          const data = await response.clone().json();
+          if (data?.message) message = data.message;
         } catch {
-          // Ignore JSON parsing error
+          try {
+            const text = await response.text();
+            if (text) message = text.slice(0, 200);
+          } catch {
+            // ignore
+          }
         }
 
         throw new Error(message);
       }
 
-      const blob =
-        await response.blob();
+      const blob = await response.blob();
 
       if (blob.size === 0) {
-        throw new Error(
-          "Generated PDF is empty"
-        );
+        throw new Error("Generated PDF is empty");
       }
 
-      /* -------------------------------------------------
-         FILE NAME
-      ------------------------------------------------- */
+      if (blob.type.includes("json") || blob.type.includes("html")) {
+        throw new Error("Server did not return a PDF file");
+      }
 
-      let filename =
-        `${report.type}-report-${appliedFromDate}-to-${appliedToDate}.pdf`;
+      /* FILE NAME */
 
-      const contentDisposition =
-        response.headers.get(
-          "Content-Disposition"
-        );
+      let filename = `${report.type}-report-${appliedFromDate}-to-${appliedToDate}.pdf`;
+
+      const contentDisposition = response.headers.get("Content-Disposition");
 
       if (contentDisposition) {
-        const match =
-          contentDisposition.match(
-            /filename="?([^"]+)"?/i
-          );
-
+        const match = contentDisposition.match(/filename="?([^"]+)"?/i);
         if (match?.[1]) {
           filename = match[1];
         }
       }
 
-      /* -------------------------------------------------
-         DOWNLOAD
-      ------------------------------------------------- */
+      /* DOWNLOAD */
 
-      const blobUrl =
-        window.URL.createObjectURL(
-          blob
-        );
-
-      const link =
-        document.createElement("a");
+      const blobUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
 
       link.href = blobUrl;
       link.download = filename;
 
       document.body.appendChild(link);
-
       link.click();
-
       link.remove();
 
-      window.URL.revokeObjectURL(
-        blobUrl
-      );
+      window.URL.revokeObjectURL(blobUrl);
     } catch (err) {
-      console.error(
-        "PDF GENERATION ERROR:",
-        err
-      );
-
-      setError(
-        err.message ||
-          "Failed to generate PDF"
-      );
+      console.error("PDF GENERATION ERROR:", err);
+      setError(err.message || "Failed to generate PDF");
     } finally {
       setPdfLoading("");
     }
@@ -547,75 +387,37 @@ const Reports = () => {
 
   return (
     <div className="w-full">
+      {/* REPORT PERIOD */}
 
-      {/* =====================================================
-          REPORT PERIOD
-      ===================================================== */}
-
-      <section
-        className="
-          rounded-2xl
-          border border-[#E5EBE7]
-          bg-white
-          p-5
-          shadow-[0_2px_8px_rgba(16,24,40,0.035)]
-        "
-      >
+      <section className="rounded-2xl border border-[#E5EBE7] bg-white p-5 shadow-[0_2px_8px_rgba(16,24,40,0.035)]">
         <div className="flex flex-col justify-between gap-4 xl:flex-row xl:items-end">
-
           <div>
             <h2 className="text-[14px] font-bold text-[#18211D]">
               Report Period
             </h2>
 
             <p className="mt-1 text-[9px] text-[#667085]">
-              Select the date range used for report summaries and PDF reports.
+              Select the date range used for report summaries and PDF reports
+              (maximum 1 year).
             </p>
           </div>
 
           <div className="flex flex-wrap items-end gap-3">
-
             {/* FROM */}
 
             <div>
-              <label
-                className="
-                  mb-1.5 block
-                  text-[9px] font-semibold
-                  uppercase tracking-wide
-                  text-[#98A2B3]
-                "
-              >
+              <label className="mb-1.5 block text-[9px] font-semibold uppercase tracking-wide text-[#98A2B3]">
                 From
               </label>
 
-              <div
-                className="
-                  flex h-10 items-center gap-2
-                  rounded-xl
-                  border border-[#E5EBE7]
-                  bg-white px-3
-                "
-              >
-                <CalendarDays
-                  size={14}
-                  className="text-[#667085]"
-                />
+              <div className="flex h-10 items-center gap-2 rounded-xl border border-[#E5EBE7] bg-white px-3">
+                <CalendarDays size={14} className="text-[#667085]" />
 
                 <input
                   type="date"
                   value={fromDate}
-                  onChange={(e) =>
-                    setFromDate(
-                      e.target.value
-                    )
-                  }
-                  className="
-                    bg-transparent
-                    text-[10px]
-                    text-[#475467]
-                    outline-none
-                  "
+                  onChange={(e) => setFromDate(e.target.value)}
+                  className="bg-transparent text-[10px] text-[#475467] outline-none"
                 />
               </div>
             </div>
@@ -623,44 +425,18 @@ const Reports = () => {
             {/* TO */}
 
             <div>
-              <label
-                className="
-                  mb-1.5 block
-                  text-[9px] font-semibold
-                  uppercase tracking-wide
-                  text-[#98A2B3]
-                "
-              >
+              <label className="mb-1.5 block text-[9px] font-semibold uppercase tracking-wide text-[#98A2B3]">
                 To
               </label>
 
-              <div
-                className="
-                  flex h-10 items-center gap-2
-                  rounded-xl
-                  border border-[#E5EBE7]
-                  bg-white px-3
-                "
-              >
-                <CalendarDays
-                  size={14}
-                  className="text-[#667085]"
-                />
+              <div className="flex h-10 items-center gap-2 rounded-xl border border-[#E5EBE7] bg-white px-3">
+                <CalendarDays size={14} className="text-[#667085]" />
 
                 <input
                   type="date"
                   value={toDate}
-                  onChange={(e) =>
-                    setToDate(
-                      e.target.value
-                    )
-                  }
-                  className="
-                    bg-transparent
-                    text-[10px]
-                    text-[#475467]
-                    outline-none
-                  "
+                  onChange={(e) => setToDate(e.target.value)}
+                  className="bg-transparent text-[10px] text-[#475467] outline-none"
                 />
               </div>
             </div>
@@ -671,30 +447,11 @@ const Reports = () => {
               type="button"
               onClick={handleApplyPeriod}
               disabled={loading}
-              className="
-                flex h-10 items-center gap-2
-                rounded-xl
-                bg-[#0B6B2D]
-                px-5
-                text-[10px]
-                font-semibold
-                text-white
-                transition
-                hover:bg-[#095A26]
-                disabled:cursor-not-allowed
-                disabled:opacity-60
-              "
+              className="flex h-10 items-center gap-2 rounded-xl bg-[#0B6B2D] px-5 text-[10px] font-semibold text-white transition hover:bg-[#095A26] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {loading && (
-                <RefreshCw
-                  size={13}
-                  className="animate-spin"
-                />
-              )}
+              {loading && <RefreshCw size={13} className="animate-spin" />}
 
-              {loading
-                ? "Loading..."
-                : "Apply Period"}
+              {loading ? "Loading..." : "Apply Period"}
             </button>
           </div>
         </div>
@@ -702,97 +459,51 @@ const Reports = () => {
         {/* ERROR */}
 
         {error && (
-          <div
-            className="
-              mt-4
-              rounded-xl
-              border border-[#F3D0D0]
-              bg-[#FFF7F7]
-              px-4 py-3
-              text-[9px]
-              font-medium
-              text-[#B42318]
-            "
-          >
+          <div className="mt-4 rounded-xl border border-[#F3D0D0] bg-[#FFF7F7] px-4 py-3 text-[9px] font-medium text-[#B42318]">
             {error}
           </div>
         )}
       </section>
 
-      {/* =====================================================
-          SUMMARY CARDS
-      ===================================================== */}
+      {/* SUMMARY CARDS */}
 
-      <section
-        className="
-          mt-5
-          grid grid-cols-1 gap-4
-          sm:grid-cols-2
-          xl:grid-cols-4
-        "
-      >
+      <section className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <SummaryCard
           title="Total Collections"
-          value={formatNumber(
-            summary.total_collections
-          )}
+          value={formatNumber(summary.total_collections)}
           subtitle={`${appliedFromDate} – ${appliedToDate}`}
           icon={ClipboardList}
         />
 
         <SummaryCard
           title="Total Net Weight"
-          value={`${formatNumber(
-            summary.total_net_weight
-          )} kg`}
+          value={`${formatNumber(summary.total_net_weight)} kg`}
           subtitle="Verified collection weight"
           icon={Scale}
         />
 
         <SummaryCard
           title="Farmers Served"
-          value={formatNumber(
-            summary.farmers_served
-          )}
+          value={formatNumber(summary.farmers_served)}
           subtitle="Unique farmers"
           icon={Users}
         />
 
         <SummaryCard
           title="Verified Records"
-          value={formatNumber(
-            summary.verified_records
-          )}
+          value={formatNumber(summary.verified_records)}
           subtitle={`${verifiedPercentage}% of collections`}
           icon={BadgeCheck}
         />
       </section>
 
-      {/* =====================================================
-          CHART ROW
-      ===================================================== */}
+      {/* CHART ROW */}
 
-      <section
-        className="
-          mt-5
-          grid grid-cols-1 gap-5
-          xl:grid-cols-[1.55fr_0.75fr]
-        "
-      >
-
+      <section className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[1.55fr_0.75fr]">
         {/* COLLECTION OVERVIEW */}
 
-        <div
-          className="
-            rounded-2xl
-            border border-[#E5EBE7]
-            bg-white
-            p-5
-            shadow-[0_2px_8px_rgba(16,24,40,0.035)]
-          "
-        >
+        <div className="rounded-2xl border border-[#E5EBE7] bg-white p-5 shadow-[0_2px_8px_rgba(16,24,40,0.035)]">
           <div className="flex items-start justify-between">
-
             <div>
               <h2 className="text-[14px] font-bold text-[#18211D]">
                 Collection Overview
@@ -803,39 +514,21 @@ const Reports = () => {
               </p>
             </div>
 
-            <div
-              className="
-                rounded-lg
-                bg-[#EDF6F0]
-                px-2.5 py-1.5
-                text-[9px]
-                font-semibold
-                text-[#0B6B2D]
-              "
-            >
+            <div className="rounded-lg bg-[#EDF6F0] px-2.5 py-1.5 text-[9px] font-semibold text-[#0B6B2D]">
               Net Weight
             </div>
           </div>
 
           <div className="mt-6 h-[260px]">
-
             {monthlyData.length === 0 ? (
               <div className="flex h-full items-center justify-center text-[10px] text-[#98A2B3]">
                 No collection data available for this period.
               </div>
             ) : (
-              <ResponsiveContainer
-                width="100%"
-                height="100%"
-              >
+              <ResponsiveContainer width="100%" height="100%">
                 <AreaChart
                   data={monthlyData}
-                  margin={{
-                    top: 8,
-                    right: 5,
-                    left: -15,
-                    bottom: 0,
-                  }}
+                  margin={{ top: 8, right: 5, left: -15, bottom: 0 }}
                 >
                   <defs>
                     <linearGradient
@@ -845,17 +538,8 @@ const Reports = () => {
                       x2="0"
                       y2="1"
                     >
-                      <stop
-                        offset="0%"
-                        stopColor="#0B6B2D"
-                        stopOpacity={0.12}
-                      />
-
-                      <stop
-                        offset="100%"
-                        stopColor="#0B6B2D"
-                        stopOpacity={0}
-                      />
+                      <stop offset="0%" stopColor="#0B6B2D" stopOpacity={0.12} />
+                      <stop offset="100%" stopColor="#0B6B2D" stopOpacity={0} />
                     </linearGradient>
                   </defs>
 
@@ -869,38 +553,20 @@ const Reports = () => {
                     dataKey="month"
                     axisLine={false}
                     tickLine={false}
-                    tick={{
-                      fontSize: 9,
-                      fill: "#98A2B3",
-                    }}
+                    tick={{ fontSize: 9, fill: "#98A2B3" }}
                     dy={8}
                   />
 
                   <YAxis
                     axisLine={false}
                     tickLine={false}
-                    tick={{
-                      fontSize: 9,
-                      fill: "#98A2B3",
-                    }}
-                    tickFormatter={(value) =>
-                      `${Math.round(
-                        value / 1000
-                      )}k`
-                    }
+                    tick={{ fontSize: 9, fill: "#98A2B3" }}
+                    tickFormatter={(value) => `${Math.round(value / 1000)}k`}
                   />
 
                   <Tooltip
-                    cursor={{
-                      stroke: "#D9E5DC",
-                      strokeDasharray:
-                        "4 4",
-                    }}
-                    content={
-                      <ChartTooltip
-                        suffix=" kg"
-                      />
-                    }
+                    cursor={{ stroke: "#D9E5DC", strokeDasharray: "4 4" }}
+                    content={<ChartTooltip suffix=" kg" />}
                   />
 
                   <Area
@@ -925,15 +591,7 @@ const Reports = () => {
 
         {/* VERIFICATION STATUS */}
 
-        <div
-          className="
-            rounded-2xl
-            border border-[#E5EBE7]
-            bg-white
-            p-5
-            shadow-[0_2px_8px_rgba(16,24,40,0.035)]
-          "
-        >
+        <div className="rounded-2xl border border-[#E5EBE7] bg-white p-5 shadow-[0_2px_8px_rgba(16,24,40,0.035)]">
           <div>
             <h2 className="text-[14px] font-bold text-[#18211D]">
               Verification Status
@@ -945,11 +603,7 @@ const Reports = () => {
           </div>
 
           <div className="relative mt-3 h-[190px]">
-
-            <ResponsiveContainer
-              width="100%"
-              height="100%"
-            >
+            <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
                   data={verificationData}
@@ -963,42 +617,18 @@ const Reports = () => {
                   cornerRadius={5}
                   stroke="none"
                 >
-                  {verificationData.map(
-                    (item) => (
-                      <Cell
-                        key={item.name}
-                        fill={item.color}
-                      />
-                    )
-                  )}
+                  {verificationData.map((item) => (
+                    <Cell key={item.name} fill={item.color} />
+                  ))}
                 </Pie>
 
-                <Tooltip
-                  content={
-                    <ChartTooltip />
-                  }
-                />
+                <Tooltip content={<ChartTooltip />} />
               </PieChart>
             </ResponsiveContainer>
 
-            <div
-              className="
-                pointer-events-none
-                absolute inset-0
-                flex items-center
-                justify-center
-              "
-            >
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
               <div className="text-center">
-
-                <p
-                  className="
-                    text-[24px]
-                    font-bold
-                    tracking-[-0.04em]
-                    text-[#18211D]
-                  "
-                >
+                <p className="text-[24px] font-bold tracking-[-0.04em] text-[#18211D]">
                   {verifiedPercentage}%
                 </p>
 
@@ -1012,76 +642,51 @@ const Reports = () => {
           {/* LEGEND */}
 
           <div className="mt-2 space-y-2.5">
+            {verificationData.map((item) => {
+              const percent =
+                verificationTotal > 0
+                  ? (
+                      (Number(item.value) / verificationTotal) *
+                      100
+                    ).toFixed(1)
+                  : "0.0";
 
-            {verificationData.map(
-              (item) => {
-                const percent =
-                  verificationTotal > 0
-                    ? (
-                        (Number(
-                          item.value
-                        ) /
-                          verificationTotal) *
-                        100
-                      ).toFixed(1)
-                    : "0.0";
+              return (
+                <div
+                  key={item.name}
+                  className="flex items-center justify-between"
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: item.color }}
+                    />
 
-                return (
-                  <div
-                    key={item.name}
-                    className="flex items-center justify-between"
-                  >
-                    <div className="flex items-center gap-2">
-
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{
-                          backgroundColor:
-                            item.color,
-                        }}
-                      />
-
-                      <span className="text-[9px] text-[#667085]">
-                        {item.name}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-
-                      <span className="text-[8px] text-[#98A2B3]">
-                        {Number(
-                          item.value
-                        ).toLocaleString()}
-                      </span>
-
-                      <span className="w-[36px] text-right text-[9px] font-semibold text-[#344054]">
-                        {percent}%
-                      </span>
-                    </div>
+                    <span className="text-[9px] text-[#667085]">
+                      {item.name}
+                    </span>
                   </div>
-                );
-              }
-            )}
+
+                  <div className="flex items-center gap-3">
+                    <span className="text-[8px] text-[#98A2B3]">
+                      {Number(item.value).toLocaleString()}
+                    </span>
+
+                    <span className="w-[36px] text-right text-[9px] font-semibold text-[#344054]">
+                      {percent}%
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* =====================================================
-          COLLECTOR PERFORMANCE
-      ===================================================== */}
+      {/* COLLECTOR PERFORMANCE */}
 
-      <section
-        className="
-          mt-5
-          rounded-2xl
-          border border-[#E5EBE7]
-          bg-white
-          p-5
-          shadow-[0_2px_8px_rgba(16,24,40,0.035)]
-        "
-      >
+      <section className="mt-5 rounded-2xl border border-[#E5EBE7] bg-white p-5 shadow-[0_2px_8px_rgba(16,24,40,0.035)]">
         <div className="flex items-start justify-between">
-
           <div>
             <h2 className="text-[14px] font-bold text-[#18211D]">
               Collector Performance
@@ -1092,43 +697,23 @@ const Reports = () => {
             </p>
           </div>
 
-          <div
-            className="
-              flex items-center gap-1.5
-              rounded-lg
-              bg-[#EDF6F0]
-              px-2.5 py-1.5
-              text-[#0B6B2D]
-            "
-          >
+          <div className="flex items-center gap-1.5 rounded-lg bg-[#EDF6F0] px-2.5 py-1.5 text-[#0B6B2D]">
             <TrendingUp size={12} />
-
-            <span className="text-[9px] font-semibold">
-              Top 5
-            </span>
+            <span className="text-[9px] font-semibold">Top 5</span>
           </div>
         </div>
 
         <div className="mt-6 h-[265px]">
-
           {collectorPerformanceData.length === 0 ? (
             <div className="flex h-full items-center justify-center text-[10px] text-[#98A2B3]">
               No collector data available for this period.
             </div>
           ) : (
-            <ResponsiveContainer
-              width="100%"
-              height="100%"
-            >
+            <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={collectorPerformanceData}
                 layout="vertical"
-                margin={{
-                  top: 0,
-                  right: 25,
-                  left: 25,
-                  bottom: 0,
-                }}
+                margin={{ top: 0, right: 25, left: 25, bottom: 0 }}
               >
                 <CartesianGrid
                   horizontal={false}
@@ -1140,15 +725,8 @@ const Reports = () => {
                   type="number"
                   axisLine={false}
                   tickLine={false}
-                  tick={{
-                    fontSize: 8,
-                    fill: "#98A2B3",
-                  }}
-                  tickFormatter={(value) =>
-                    `${Math.round(
-                      value / 1000
-                    )}k`
-                  }
+                  tick={{ fontSize: 8, fill: "#98A2B3" }}
+                  tickFormatter={(value) => `${Math.round(value / 1000)}k`}
                 />
 
                 <YAxis
@@ -1157,33 +735,18 @@ const Reports = () => {
                   axisLine={false}
                   tickLine={false}
                   width={95}
-                  tick={{
-                    fontSize: 9,
-                    fill: "#475467",
-                    fontWeight: 500,
-                  }}
+                  tick={{ fontSize: 9, fill: "#475467", fontWeight: 500 }}
                 />
 
                 <Tooltip
-                  cursor={{
-                    fill: "#F7FAF8",
-                  }}
-                  content={
-                    <ChartTooltip
-                      suffix=" kg"
-                    />
-                  }
+                  cursor={{ fill: "#F7FAF8" }}
+                  content={<ChartTooltip suffix=" kg" />}
                 />
 
                 <Bar
                   dataKey="weight"
                   fill="#0B6B2D"
-                  radius={[
-                    0,
-                    7,
-                    7,
-                    0,
-                  ]}
+                  radius={[0, 7, 7, 0]}
                   barSize={18}
                 />
               </BarChart>
@@ -1192,14 +755,10 @@ const Reports = () => {
         </div>
       </section>
 
-      {/* =====================================================
-          GENERATE REPORTS
-      ===================================================== */}
+      {/* GENERATE REPORTS */}
 
       <section className="mt-5">
-
         <div className="mb-3">
-
           <h2 className="text-[14px] font-bold text-[#18211D]">
             Generate Reports
           </h2>
@@ -1210,146 +769,66 @@ const Reports = () => {
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {reportTypes.map((report) => {
+            const Icon = report.icon;
+            const isGenerating = pdfLoading === report.type;
 
-          {reportTypes.map(
-            (report) => {
-              const Icon = report.icon;
-
-              const isGenerating =
-                pdfLoading ===
-                report.type;
-
-              return (
-                <div
-                  key={report.title}
-                  className="
-                    group
-                    rounded-2xl
-                    border border-[#E5EBE7]
-                    bg-white
-                    p-5
-                    transition
-                    hover:border-[#CFE1D4]
-                    hover:shadow-[0_4px_12px_rgba(16,24,40,0.045)]
-                  "
-                >
-
-                  <div className="flex items-start justify-between gap-4">
-
-                    <div className="flex gap-3">
-
-                      <div
-                        className="
-                          flex h-10 w-10
-                          shrink-0
-                          items-center justify-center
-                          rounded-xl
-                          bg-[#EDF6F0]
-                          text-[#0B6B2D]
-                        "
-                      >
-                        <Icon size={18} />
-                      </div>
-
-                      <div>
-
-                        <h3 className="text-[12px] font-bold text-[#18211D]">
-                          {report.title}
-                        </h3>
-
-                        <p className="mt-1 max-w-[430px] text-[9px] leading-4 text-[#667085]">
-                          {report.description}
-                        </p>
-
-                      </div>
+            return (
+              <div
+                key={report.title}
+                className="group rounded-2xl border border-[#E5EBE7] bg-white p-5 transition hover:border-[#CFE1D4] hover:shadow-[0_4px_12px_rgba(16,24,40,0.045)]"
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EDF6F0] text-[#0B6B2D]">
+                      <Icon size={18} />
                     </div>
 
-                    <ChevronRight
-                      size={16}
-                      className="
-                        mt-1
-                        shrink-0
-                        text-[#98A2B3]
-                        transition
-                        group-hover:translate-x-0.5
-                        group-hover:text-[#0B6B2D]
-                      "
-                    />
+                    <div>
+                      <h3 className="text-[12px] font-bold text-[#18211D]">
+                        {report.title}
+                      </h3>
+
+                      <p className="mt-1 max-w-[430px] text-[9px] leading-4 text-[#667085]">
+                        {report.description}
+                      </p>
+                    </div>
                   </div>
 
-                  {/* PDF ONLY */}
-
-                  <div
-                    className="
-                      mt-5
-                      flex items-center
-                      border-t
-                      border-[#EEF1EF]
-                      pt-4
-                    "
-                  >
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleGeneratePDF(
-                          report
-                        )
-                      }
-                      disabled={
-                        isGenerating
-                      }
-                      className="
-                        flex items-center gap-2
-                        rounded-lg
-                        bg-[#0B6B2D]
-                        px-3 py-2
-                        text-[9px]
-                        font-semibold
-                        text-white
-                        transition
-                        hover:bg-[#095A26]
-                        disabled:cursor-not-allowed
-                        disabled:opacity-60
-                      "
-                    >
-                      {isGenerating ? (
-                        <RefreshCw
-                          size={13}
-                          className="animate-spin"
-                        />
-                      ) : (
-                        <FileText size={13} />
-                      )}
-
-                      {isGenerating
-                        ? "Generating..."
-                        : "Generate PDF"}
-                    </button>
-                  </div>
+                  <ChevronRight
+                    size={16}
+                    className="mt-1 shrink-0 text-[#98A2B3] transition group-hover:translate-x-0.5 group-hover:text-[#0B6B2D]"
+                  />
                 </div>
-              );
-            }
-          )}
+
+                {/* PDF ONLY */}
+
+                <div className="mt-5 flex items-center border-t border-[#EEF1EF] pt-4">
+                  <button
+                    type="button"
+                    onClick={() => handleGeneratePDF(report)}
+                    disabled={isGenerating}
+                    className="flex items-center gap-2 rounded-lg bg-[#0B6B2D] px-3 py-2 text-[9px] font-semibold text-white transition hover:bg-[#095A26] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {isGenerating ? (
+                      <RefreshCw size={13} className="animate-spin" />
+                    ) : (
+                      <FileText size={13} />
+                    )}
+
+                    {isGenerating ? "Generating..." : "Generate PDF"}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </section>
 
-      {/* =====================================================
-          RECENT REPORTS
-      ===================================================== */}
+      {/* RECENT REPORTS */}
 
-      <section
-        className="
-          mt-5
-          overflow-hidden
-          rounded-2xl
-          border border-[#E5EBE7]
-          bg-white
-          shadow-[0_2px_8px_rgba(16,24,40,0.035)]
-        "
-      >
-
+      <section className="mt-5 overflow-hidden rounded-2xl border border-[#E5EBE7] bg-white shadow-[0_2px_8px_rgba(16,24,40,0.035)]">
         <div className="border-b border-[#EEF1EF] px-5 py-4">
-
           <h2 className="text-[14px] font-bold text-[#18211D]">
             Recent Reports
           </h2>
@@ -1360,34 +839,14 @@ const Reports = () => {
         </div>
 
         <div className="overflow-x-auto">
-
           <table className="w-full min-w-[850px] border-collapse">
-
             <thead>
-
               <tr className="bg-[#FAFBFA]">
-
-                {[
-                  "Report",
-                  "Report Period",
-                  "Generated",
-                  "Format",
-                  "Action",
-                ].map(
+                {["Report", "Report Period", "Generated", "Format", "Action"].map(
                   (heading) => (
                     <th
                       key={heading}
-                      className="
-                        border-b
-                        border-[#EEF1EF]
-                        px-5 py-3
-                        text-left
-                        text-[9px]
-                        font-semibold
-                        uppercase
-                        tracking-[0.04em]
-                        text-[#98A2B3]
-                      "
+                      className="border-b border-[#EEF1EF] px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]"
                     >
                       {heading}
                     </th>
@@ -1397,98 +856,67 @@ const Reports = () => {
             </thead>
 
             <tbody>
-
               {recentReports.length === 0 ? (
                 <tr>
-
                   <td
                     colSpan={5}
-                    className="
-                      px-5 py-8
-                      text-center
-                      text-[10px]
-                      text-[#98A2B3]
-                    "
+                    className="px-5 py-8 text-center text-[10px] text-[#98A2B3]"
                   >
                     No recent reports available.
                   </td>
                 </tr>
               ) : (
-                recentReports.map(
-                  (report) => (
-                    <tr
-                      key={`${report.name}-${report.generated}`}
-                      className="transition hover:bg-[#FBFCFB]"
-                    >
-
-                      <td className="border-b border-[#F0F2F1] px-5 py-4">
-
-                        <div className="flex items-center gap-3">
-
-                          <div
-                            className="
-                              flex h-8 w-8
-                              items-center justify-center
-                              rounded-lg
-                              bg-[#EDF6F0]
-                              text-[#0B6B2D]
-                            "
-                          >
-                            <FileText size={14} />
-                          </div>
-
-                          <span className="text-[10px] font-semibold text-[#18211D]">
-                            {report.name}
-                          </span>
+                recentReports.map((report) => (
+                  <tr
+                    key={`${report.name}-${report.generated}`}
+                    className="transition hover:bg-[#FBFCFB]"
+                  >
+                    <td className="border-b border-[#F0F2F1] px-5 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EDF6F0] text-[#0B6B2D]">
+                          <FileText size={14} />
                         </div>
-                      </td>
 
-                      <td className="border-b border-[#F0F2F1] px-5 py-4 text-[10px] text-[#667085]">
-                        {report.period}
-                      </td>
-
-                      <td className="border-b border-[#F0F2F1] px-5 py-4 text-[10px] text-[#667085]">
-                        {report.generated}
-                      </td>
-
-                      <td className="border-b border-[#F0F2F1] px-5 py-4">
-
-                        <span className="rounded-md bg-[#F2F4F7] px-2 py-1 text-[9px] font-semibold text-[#475467]">
-                          {report.type}
+                        <span className="text-[10px] font-semibold text-[#18211D]">
+                          {report.name}
                         </span>
-                      </td>
+                      </div>
+                    </td>
 
-                      <td className="border-b border-[#F0F2F1] px-5 py-4">
+                    <td className="border-b border-[#F0F2F1] px-5 py-4 text-[10px] text-[#667085]">
+                      {report.period}
+                    </td>
 
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleGeneratePDF({
-                              title:
-                                report.name ||
-                                "Report",
-                              type:
-                                report.report_type ||
-                                "collection",
-                            })
-                          }
-                          className="
-                            flex h-8 w-8
-                            items-center justify-center
-                            rounded-lg
-                            text-[#667085]
-                            transition
-                            hover:bg-[#EDF6F0]
-                            hover:text-[#0B6B2D]
-                          "
-                          title="Download report"
-                        >
-                          <Download size={14} />
-                        </button>
-                      </td>
-                    </tr>
-                  )
-                )
+                    <td className="border-b border-[#F0F2F1] px-5 py-4 text-[10px] text-[#667085]">
+                      {report.generated}
+                    </td>
+
+                    <td className="border-b border-[#F0F2F1] px-5 py-4">
+                      <span className="rounded-md bg-[#F2F4F7] px-2 py-1 text-[9px] font-semibold text-[#475467]">
+                        {report.type}
+                      </span>
+                    </td>
+
+                    <td className="border-b border-[#F0F2F1] px-5 py-4">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleGeneratePDF({
+                            title: report.name || "Report",
+                            type:
+                              report.report_type ||
+                              report.type?.toLowerCase() ||
+                              "collection",
+                          })
+                        }
+                        className="flex h-8 w-8 items-center justify-center rounded-lg text-[#667085] transition hover:bg-[#EDF6F0] hover:text-[#0B6B2D]"
+                        title="Download report"
+                      >
+                        <Download size={14} />
+                      </button>
+                    </td>
+                  </tr>
+                ))
               )}
             </tbody>
           </table>
