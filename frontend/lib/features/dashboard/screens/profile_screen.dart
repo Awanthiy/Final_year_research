@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:image_picker/image_picker.dart';
 
 import '../../auth/screens/personal_info_screen.dart';
 import '../../../core/services/storage_service.dart';
@@ -75,55 +74,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (!mounted) return;
 
     setState(() {});
-  }
-
-  // ============================================================
-  // PROFILE PHOTO
-  // ============================================================
-
-  Future<void> _changeProfilePhoto() async {
-    try {
-      final picker = ImagePicker();
-
-      final XFile? image = await picker.pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 85,
-        maxWidth: 1000,
-      );
-
-      if (image == null) return;
-
-      ProfileImageNotifier.instance.value = image.path;
-
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            isSinhala
-                ? 'පැතිකඩ ඡායාරූපය යාවත්කාලීන කරන ලදී'
-                : 'Profile photo updated',
-          ),
-          backgroundColor: ProfileScreen.primaryGreen,
-          duration: const Duration(seconds: 2),
-        ),
-      );
-    } catch (error) {
-      debugPrint('Profile photo error: $error');
-
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            isSinhala
-                ? 'පැතිකඩ ඡායාරූපය යාවත්කාලීන කළ නොහැක'
-                : 'Could not update profile photo',
-          ),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
   }
 
   // ============================================================
@@ -692,72 +642,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       child: Row(
         children: [
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              ValueListenableBuilder<String?>(
-                valueListenable:
-                    ProfileImageNotifier.instance,
-                builder: (
-                  context,
-                  imagePath,
-                  child,
-                ) {
-                  return Container(
-                    width: 68,
-                    height: 68,
-                    decoration: BoxDecoration(
-                      color: ProfileScreen.lightGreen,
-                      shape: BoxShape.circle,
-                      image: imagePath != null &&
-                              imagePath.isNotEmpty
-                          ? DecorationImage(
-                              image: FileImage(
-                                File(imagePath),
-                              ),
-                              fit: BoxFit.cover,
-                            )
-                          : null,
-                    ),
-                    child: imagePath == null ||
-                            imagePath.isEmpty
-                        ? const Icon(
-                            Icons.person_rounded,
-                            color:
-                                ProfileScreen.primaryGreen,
-                            size: 42,
-                          )
-                        : null,
-                  );
-                },
-              ),
-
-              Positioned(
-                right: -3,
-                bottom: -2,
-                child: GestureDetector(
-                  onTap: _changeProfilePhoto,
-                  child: Container(
-                    width: 30,
-                    height: 30,
-                    decoration: BoxDecoration(
-                      color:
-                          ProfileScreen.primaryGreen,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Colors.white,
-                        width: 2,
-                      ),
-                    ),
-                    child: const Icon(
-                      Icons.camera_alt_rounded,
-                      color: Colors.white,
-                      size: 15,
-                    ),
-                  ),
+          ValueListenableBuilder<String?>(
+            valueListenable: ProfileImageNotifier.instance,
+            builder: (
+              context,
+              imagePath,
+              child,
+            ) {
+              return Container(
+                width: 68,
+                height: 68,
+                decoration: BoxDecoration(
+                  color: ProfileScreen.lightGreen,
+                  shape: BoxShape.circle,
+                  image: imagePath != null &&
+                          imagePath.isNotEmpty
+                      ? DecorationImage(
+                          image: FileImage(
+                            File(imagePath),
+                          ),
+                          fit: BoxFit.cover,
+                        )
+                      : null,
                 ),
-              ),
-            ],
+                child: imagePath == null ||
+                        imagePath.isEmpty
+                    ? const Icon(
+                        Icons.person_rounded,
+                        color: ProfileScreen.primaryGreen,
+                        size: 42,
+                      )
+                    : null,
+              );
+            },
           ),
 
           const SizedBox(width: 16),

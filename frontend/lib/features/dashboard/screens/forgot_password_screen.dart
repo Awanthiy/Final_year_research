@@ -1,8 +1,10 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/services/auth_service.dart';
+import '../../../core/services/language_service.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   final String initialPhone;
@@ -24,20 +26,15 @@ class _ForgotPasswordScreenState
   // ==========================================================
 
   static const Color primaryGreen = Color(0xFF1E7A3A);
-  static const Color darkGreen = Color(0xFF163D22);
+  static const Color darkText = Color(0xff18211D);
 
   // ==========================================================
   // CONTROLLERS
   // ==========================================================
 
   late final TextEditingController phoneController;
-
-  final TextEditingController otpController =
-      TextEditingController();
-
-  final TextEditingController passwordController =
-      TextEditingController();
-
+  final TextEditingController otpController = TextEditingController();
+  final TextEditingController passwordController = TextEditingController();
   final TextEditingController confirmPasswordController =
       TextEditingController();
 
@@ -46,73 +43,120 @@ class _ForgotPasswordScreenState
   // ==========================================================
 
   bool isLoading = false;
-
   bool obscurePassword = true;
   bool obscureConfirmPassword = true;
 
   int currentStep = 1;
-
   String? resetToken;
 
   // ==========================================================
-  // INIT
+  // LANGUAGE
   // ==========================================================
+
+  LanguageService get languageService => LanguageService.instance;
+
+  bool get isSinhala => languageService.isSinhala;
+
+  /// Short helper: t(sinhala, english)
+  String t(String si, String en) => isSinhala ? si : en;
 
   @override
   void initState() {
     super.initState();
 
+    // Rebuild whenever the language changes
+    languageService.addListener(_onLanguageChanged);
+
+    // Use the phone that was already typed on the login screen
     phoneController = TextEditingController(
-      text: widget.initialPhone,
+      text: widget.initialPhone.trim(),
     );
+  }
+
+  void _onLanguageChanged() {
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  @override
+  void dispose() {
+    languageService.removeListener(_onLanguageChanged);
+
+    phoneController.dispose();
+    otpController.dispose();
+    passwordController.dispose();
+    confirmPasswordController.dispose();
+
+    super.dispose();
   }
 
   // ==========================================================
   // TEXT
   // ==========================================================
 
-  String get title => 'Forgot Password?';
+  String get title => t('මුරපදය අමතකද?', 'Forgot Password?');
 
-  String get subtitle =>
-      'Reset your farmer account password';
+  String get subtitle => t(
+        'ඔබගේ ගොවි ගිණුමේ මුරපදය නැවත සකසන්න',
+        'Reset your farmer account password',
+      );
 
-  String get phoneTitle => 'Phone Number';
+  String get phoneTitle => t('දුරකථන අංකය', 'Phone Number');
 
-  String get phoneDescription =>
-      'Enter your registered phone number. We will send you a verification OTP.';
+  String get phoneDescription => t(
+        'ඔබගේ ලියාපදිංචි දුරකථන අංකය ඇතුළත් කරන්න. අපි ඔබට OTP එකක් එවන්නෙමු.',
+        'Enter your registered phone number. We will send you a verification OTP.',
+      );
 
-  String get phoneHint => 'Phone Number';
+  String get phoneHint => t('දුරකථන අංකය', 'Phone Number');
 
-  String get sendOtpText => 'Send OTP';
+  String get sendOtpText => t('OTP යවන්න', 'Send OTP');
 
-  String get otpTitle => 'Verify OTP';
+  String get otpTitle => t('OTP තහවුරු කරන්න', 'Verify OTP');
 
-  String get otpDescription =>
-      'Enter the 6-digit OTP sent to your registered phone number.';
+  String get otpDescription => t(
+        'ඔබගේ දුරකථනයට එවූ ඉලක්කම් 6ක OTP එක ඇතුළත් කරන්න.',
+        'Enter the 6-digit OTP sent to your registered phone number.',
+      );
 
-  String get otpHint => 'Enter OTP';
+  String get otpHint => t('OTP ඇතුළත් කරන්න', 'Enter OTP');
 
-  String get verifyOtpText => 'Verify OTP';
+  String get verifyOtpText => t('OTP තහවුරු කරන්න', 'Verify OTP');
 
-  String get resendOtpText => 'Resend OTP';
+  String get resendOtpText => t('OTP නැවත යවන්න', 'Resend OTP');
 
-  String get passwordTitle => 'Create New Password';
+  String get passwordTitle =>
+      t('නව මුරපදයක් සාදන්න', 'Create New Password');
 
-  String get passwordDescription =>
-      'Create a strong new password for your farmer account.';
+  String get passwordDescription => t(
+        'ඔබගේ ගිණුම සඳහා ශක්තිමත් නව මුරපදයක් ඇතුළත් කරන්න.',
+        'Create a strong new password for your farmer account.',
+      );
 
-  String get passwordHint => 'New Password';
+  String get passwordHint => t('නව මුරපදය', 'New Password');
 
-  String get confirmPasswordHint => 'Confirm Password';
+  String get confirmPasswordHint =>
+      t('මුරපදය තහවුරු කරන්න', 'Confirm Password');
 
-  String get resetPasswordText => 'Reset Password';
+  String get resetPasswordText =>
+      t('මුරපදය යාවත්කාලීන කරන්න', 'Reset Password');
 
-  String get backToLoginText => 'Back to Login';
+  String get backToLoginText =>
+      t('පිවිසුම වෙත ආපසු යන්න', 'Back to Login');
 
-  String get successTitle => 'Password Reset Successful!';
+  String get successTitle => t(
+        'මුරපදය සාර්ථකව වෙනස් කරන ලදී!',
+        'Password Reset Successful!',
+      );
 
-  String get successDescription =>
-      'Your farmer account password has been successfully updated. You can now login with your new password.';
+  String get successDescription => t(
+        'ඔබගේ ගොවි ගිණුමේ මුරපදය සාර්ථකව යාවත්කාලීන කර ඇත. දැන් නව මුරපදයෙන් පිවිසිය හැක.',
+        'Your farmer account password has been successfully updated. You can now login with your new password.',
+      );
+
+  String get stepPhoneLabel => t('දුරකථනය', 'Phone');
+  String get stepOtpLabel => 'OTP';
+  String get stepPasswordLabel => t('මුරපදය', 'Password');
 
   // ==========================================================
   // SNACKBAR
@@ -132,10 +176,10 @@ class _ForgotPasswordScreenState
           message,
           style: const TextStyle(
             fontWeight: FontWeight.w500,
+            height: 1.4,
           ),
         ),
-        backgroundColor:
-            isError ? Colors.red : primaryGreen,
+        backgroundColor: isError ? Colors.red : primaryGreen,
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.all(16),
         duration: const Duration(seconds: 3),
@@ -167,7 +211,8 @@ class _ForgotPasswordScreenState
 
     if (phone.isEmpty) {
       _showMessage(
-        'Please enter your phone number',
+        t('කරුණාකර දුරකථන අංකය ඇතුළත් කරන්න',
+            'Please enter your phone number'),
         isError: true,
       );
       return;
@@ -175,7 +220,8 @@ class _ForgotPasswordScreenState
 
     if (!_isValidPhone(phone)) {
       _showMessage(
-        'Please enter a valid phone number',
+        t('කරුණාකර වලංගු දුරකථන අංකයක් ඇතුළත් කරන්න',
+            'Please enter a valid phone number'),
         isError: true,
       );
       return;
@@ -201,12 +247,12 @@ class _ForgotPasswordScreenState
 
         _showMessage(
           result['message']?.toString() ??
-              'OTP sent successfully',
+              t('OTP එක සාර්ථකව යවන ලදී', 'OTP sent successfully'),
         );
       } else {
         _showMessage(
           result['message']?.toString() ??
-              'Failed to send OTP',
+              t('OTP යැවීමට නොහැකි විය', 'Failed to send OTP'),
           isError: true,
         );
       }
@@ -216,7 +262,8 @@ class _ForgotPasswordScreenState
       if (!mounted) return;
 
       _showMessage(
-        'Unable to send OTP. Please try again.',
+        t('OTP යැවීමට නොහැකි විය. නැවත උත්සාහ කරන්න.',
+            'Unable to send OTP. Please try again.'),
         isError: true,
       );
     } finally {
@@ -238,7 +285,7 @@ class _ForgotPasswordScreenState
 
     if (otp.isEmpty) {
       _showMessage(
-        'Please enter the OTP',
+        t('කරුණාකර OTP එක ඇතුළත් කරන්න', 'Please enter the OTP'),
         isError: true,
       );
       return;
@@ -246,7 +293,8 @@ class _ForgotPasswordScreenState
 
     if (!RegExp(r'^\d{6}$').hasMatch(otp)) {
       _showMessage(
-        'OTP must contain exactly 6 digits',
+        t('OTP එකේ ඉලක්කම් 6ක් තිබිය යුතුය',
+            'OTP must contain exactly 6 digits'),
         isError: true,
       );
       return;
@@ -265,28 +313,30 @@ class _ForgotPasswordScreenState
       if (!mounted) return;
 
       if (result['success'] == true) {
-        final token = result['reset_token']?.toString();
+        final token = result['reset_token']?.toString().trim();
 
-        if (token == null || token.trim().isEmpty) {
+        if (token == null || token.isEmpty) {
           _showMessage(
-            'Reset session could not be created. Please request a new OTP.',
+            t('Reset session එක සෑදීමට නොහැකි විය. නව OTP එකක් ඉල්ලන්න.',
+                'Reset session could not be created. Please request a new OTP.'),
             isError: true,
           );
           return;
         }
 
         setState(() {
-          resetToken = token.trim();
+          resetToken = token;
           currentStep = 3;
         });
 
         _showMessage(
           result['message']?.toString() ??
-              'OTP verified successfully',
+              t('OTP සාර්ථකව තහවුරු කරන ලදී', 'OTP verified successfully'),
         );
       } else {
         _showMessage(
-          result['message']?.toString() ?? 'Invalid OTP',
+          result['message']?.toString() ??
+              t('OTP එක වැරදියි', 'Invalid OTP'),
           isError: true,
         );
       }
@@ -296,7 +346,8 @@ class _ForgotPasswordScreenState
       if (!mounted) return;
 
       _showMessage(
-        'Unable to verify OTP. Please try again.',
+        t('OTP තහවුරු කිරීමට නොහැකි විය. නැවත උත්සාහ කරන්න.',
+            'Unable to verify OTP. Please try again.'),
         isError: true,
       );
     } finally {
@@ -320,7 +371,8 @@ class _ForgotPasswordScreenState
 
     if (token == null || token.isEmpty) {
       _showMessage(
-        'Reset session is invalid. Please start again.',
+        t('Reset session එක අවලංගුයි. නැවත ආරම්භ කරන්න.',
+            'Reset session is invalid. Please start again.'),
         isError: true,
       );
       return;
@@ -328,7 +380,8 @@ class _ForgotPasswordScreenState
 
     if (password.isEmpty || confirmPassword.isEmpty) {
       _showMessage(
-        'Please enter both passwords',
+        t('කරුණාකර මුරපද දෙකම ඇතුළත් කරන්න',
+            'Please enter both passwords'),
         isError: true,
       );
       return;
@@ -336,7 +389,8 @@ class _ForgotPasswordScreenState
 
     if (password.length < 6) {
       _showMessage(
-        'Password must be at least 6 characters',
+        t('මුරපදය අවම වශයෙන් අක්ෂර 6ක් විය යුතුය',
+            'Password must be at least 6 characters'),
         isError: true,
       );
       return;
@@ -344,7 +398,7 @@ class _ForgotPasswordScreenState
 
     if (password != confirmPassword) {
       _showMessage(
-        'Passwords do not match',
+        t('මුරපද දෙක එකිනෙකට ගැලපෙන්නේ නැත', 'Passwords do not match'),
         isError: true,
       );
       return;
@@ -371,12 +425,14 @@ class _ForgotPasswordScreenState
 
         _showMessage(
           result['message']?.toString() ??
-              'Password reset successfully',
+              t('මුරපදය සාර්ථකව යාවත්කාලීන කරන ලදී',
+                  'Password reset successfully'),
         );
       } else {
         _showMessage(
           result['message']?.toString() ??
-              'Failed to reset password',
+              t('මුරපදය යාවත්කාලීන කිරීමට නොහැකි විය',
+                  'Failed to reset password'),
           isError: true,
         );
       }
@@ -386,7 +442,8 @@ class _ForgotPasswordScreenState
       if (!mounted) return;
 
       _showMessage(
-        'Unable to reset password. Please try again.',
+        t('මුරපදය යාවත්කාලීන කිරීමට නොහැකි විය. නැවත උත්සාහ කරන්න.',
+            'Unable to reset password. Please try again.'),
         isError: true,
       );
     } finally {
@@ -399,7 +456,7 @@ class _ForgotPasswordScreenState
   }
 
   // ==========================================================
-  // BACK
+  // NAVIGATION
   // ==========================================================
 
   void _goBack() {
@@ -414,10 +471,6 @@ class _ForgotPasswordScreenState
 
     Navigator.pop(context);
   }
-
-  // ==========================================================
-  // BACK TO LOGIN
-  // ==========================================================
 
   void _backToLogin() {
     if (isLoading) return;
@@ -485,8 +538,7 @@ class _ForgotPasswordScreenState
         onPressed: loading ? null : onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: primaryGreen,
-          disabledBackgroundColor:
-              primaryGreen.withOpacity(.60),
+          disabledBackgroundColor: primaryGreen.withOpacity(.60),
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(15),
@@ -503,6 +555,7 @@ class _ForgotPasswordScreenState
               )
             : Text(
                 text,
+                textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.bold,
@@ -520,11 +573,11 @@ class _ForgotPasswordScreenState
   Widget _buildStepIndicator() {
     return Row(
       children: [
-        _buildStepCircle(number: 1, label: 'Phone'),
+        _buildStepCircle(number: 1, label: stepPhoneLabel),
         _buildStepLine(active: currentStep >= 2),
-        _buildStepCircle(number: 2, label: 'OTP'),
+        _buildStepCircle(number: 2, label: stepOtpLabel),
         _buildStepLine(active: currentStep >= 3),
-        _buildStepCircle(number: 3, label: 'Password'),
+        _buildStepCircle(number: 3, label: stepPasswordLabel),
       ],
     );
   }
@@ -545,9 +598,7 @@ class _ForgotPasswordScreenState
           width: 36,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: completed || active
-                ? primaryGreen
-                : Colors.grey.shade300,
+            color: completed || active ? primaryGreen : Colors.grey.shade300,
           ),
           alignment: Alignment.center,
           child: completed
@@ -559,9 +610,7 @@ class _ForgotPasswordScreenState
               : Text(
                   number.toString(),
                   style: TextStyle(
-                    color: active
-                        ? Colors.white
-                        : Colors.black54,
+                    color: active ? Colors.white : Colors.black54,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -571,19 +620,18 @@ class _ForgotPasswordScreenState
           label,
           style: TextStyle(
             fontSize: 10,
-            fontWeight: active || completed
-                ? FontWeight.bold
-                : FontWeight.w500,
-            color: active || completed
-                ? primaryGreen
-                : Colors.black54,
+            fontWeight:
+                active || completed ? FontWeight.bold : FontWeight.w500,
+            color: active || completed ? primaryGreen : Colors.black54,
           ),
         ),
       ],
     );
   }
 
-  Widget _buildStepLine({required bool active}) {
+  Widget _buildStepLine({
+    required bool active,
+  }) {
     return Expanded(
       child: Container(
         height: 2,
@@ -598,36 +646,52 @@ class _ForgotPasswordScreenState
   }
 
   // ==========================================================
-  // STEP 1 — PHONE
+  // SHARED HEADING
   // ==========================================================
 
-  Widget _buildPhoneStep() {
+  Widget _stepHeading(String heading, String description) {
     return Column(
-      key: const ValueKey('phone'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          phoneTitle,
+          heading,
           style: const TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.bold,
-            color: Color(0xff18211D),
+            color: darkText,
+            height: 1.3,
           ),
         ),
         const SizedBox(height: 8),
         Text(
-          phoneDescription,
+          description,
           style: const TextStyle(
             fontSize: 13,
-            height: 1.5,
+            height: 1.6,
             color: Colors.black54,
           ),
         ),
         const SizedBox(height: 24),
+      ],
+    );
+  }
+
+  // ==========================================================
+  // STEP 1 - PHONE
+  // ==========================================================
+
+  Widget _buildPhoneStep() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _stepHeading(phoneTitle, phoneDescription),
         TextFormField(
           controller: phoneController,
           keyboardType: TextInputType.phone,
           enabled: !isLoading,
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(r'[0-9+\s-]')),
+          ],
           decoration: _inputDecoration(
             hintText: phoneHint,
             prefixIcon: Icons.phone_outlined,
@@ -644,47 +708,28 @@ class _ForgotPasswordScreenState
   }
 
   // ==========================================================
-  // STEP 2 — OTP
+  // STEP 2 - OTP
   // ==========================================================
 
   Widget _buildOtpStep() {
     return Column(
-      key: const ValueKey('otp'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          otpTitle,
-          style: const TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: Color(0xff18211D),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          otpDescription,
-          style: const TextStyle(
-            fontSize: 13,
-            height: 1.5,
-            color: Colors.black54,
-          ),
-        ),
-        const SizedBox(height: 24),
+        _stepHeading(otpTitle, otpDescription),
         TextFormField(
           controller: otpController,
           keyboardType: TextInputType.number,
           maxLength: 6,
           enabled: !isLoading,
           textAlign: TextAlign.center,
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+          ],
           decoration: _inputDecoration(
             hintText: otpHint,
             prefixIcon: Icons.lock_outline,
           ).copyWith(
             counterText: '',
-            hintStyle: const TextStyle(
-              color: Colors.grey,
-              fontSize: 14,
-            ),
           ),
           style: const TextStyle(
             fontSize: 21,
@@ -718,32 +763,14 @@ class _ForgotPasswordScreenState
   }
 
   // ==========================================================
-  // STEP 3 — PASSWORD
+  // STEP 3 - NEW PASSWORD
   // ==========================================================
 
   Widget _buildPasswordStep() {
     return Column(
-      key: const ValueKey('password'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          passwordTitle,
-          style: const TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: Color(0xff18211D),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          passwordDescription,
-          style: const TextStyle(
-            fontSize: 13,
-            height: 1.5,
-            color: Colors.black54,
-          ),
-        ),
-        const SizedBox(height: 24),
+        _stepHeading(passwordTitle, passwordDescription),
         TextFormField(
           controller: passwordController,
           obscureText: obscurePassword,
@@ -781,8 +808,7 @@ class _ForgotPasswordScreenState
                   ? null
                   : () {
                       setState(() {
-                        obscureConfirmPassword =
-                            !obscureConfirmPassword;
+                        obscureConfirmPassword = !obscureConfirmPassword;
                       });
                     },
               icon: Icon(
@@ -805,12 +831,11 @@ class _ForgotPasswordScreenState
   }
 
   // ==========================================================
-  // SUCCESS
+  // STEP 4 - SUCCESS
   // ==========================================================
 
   Widget _buildSuccessStep() {
     return Column(
-      key: const ValueKey('success'),
       children: [
         Container(
           height: 82,
@@ -835,7 +860,8 @@ class _ForgotPasswordScreenState
           style: const TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.bold,
-            color: Color(0xff18211D),
+            color: darkText,
+            height: 1.3,
           ),
         ),
         const SizedBox(height: 12),
@@ -844,7 +870,7 @@ class _ForgotPasswordScreenState
           textAlign: TextAlign.center,
           style: const TextStyle(
             fontSize: 13,
-            height: 1.6,
+            height: 1.7,
             color: Colors.black54,
           ),
         ),
@@ -878,20 +904,6 @@ class _ForgotPasswordScreenState
   }
 
   // ==========================================================
-  // DISPOSE
-  // ==========================================================
-
-  @override
-  void dispose() {
-    phoneController.dispose();
-    otpController.dispose();
-    passwordController.dispose();
-    confirmPasswordController.dispose();
-
-    super.dispose();
-  }
-
-  // ==========================================================
   // BUILD
   // ==========================================================
 
@@ -903,10 +915,7 @@ class _ForgotPasswordScreenState
       resizeToAvoidBottomInset: true,
       body: Stack(
         children: [
-          // ======================================================
           // BACKGROUND
-          // ======================================================
-
           SizedBox(
             height: size.height,
             width: size.width,
@@ -916,18 +925,12 @@ class _ForgotPasswordScreenState
             ),
           ),
 
-          // ======================================================
           // DARK OVERLAY
-          // ======================================================
-
           Container(
             color: Colors.black.withOpacity(.35),
           ),
 
-          // ======================================================
           // CONTENT
-          // ======================================================
-
           SafeArea(
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
@@ -939,10 +942,7 @@ class _ForgotPasswordScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // ==================================================
                     // BACK BUTTON
-                    // ==================================================
-
                     InkWell(
                       borderRadius: BorderRadius.circular(50),
                       onTap: _goBack,
@@ -962,16 +962,14 @@ class _ForgotPasswordScreenState
 
                     const SizedBox(height: 35),
 
-                    // ==================================================
                     // TITLE
-                    // ==================================================
-
                     Text(
                       title,
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 31,
                         fontWeight: FontWeight.bold,
+                        height: 1.3,
                       ),
                     ),
 
@@ -982,15 +980,13 @@ class _ForgotPasswordScreenState
                       style: const TextStyle(
                         color: Colors.white70,
                         fontSize: 15,
+                        height: 1.5,
                       ),
                     ),
 
                     const SizedBox(height: 30),
 
-                    // ==================================================
                     // CARD
-                    // ==================================================
-
                     ClipRRect(
                       borderRadius: BorderRadius.circular(26),
                       child: BackdropFilter(
@@ -1000,12 +996,7 @@ class _ForgotPasswordScreenState
                         ),
                         child: Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.fromLTRB(
-                            24,
-                            24,
-                            24,
-                            24,
-                          ),
+                          padding: const EdgeInsets.all(24),
                           decoration: BoxDecoration(
                             color: Colors.white.withOpacity(.84),
                             borderRadius: BorderRadius.circular(26),
@@ -1015,26 +1006,11 @@ class _ForgotPasswordScreenState
                           ),
                           child: Column(
                             children: [
-                              // ========================================
-                              // STEP INDICATOR
-                              // ========================================
-
-                              if (currentStep < 4)
+                              if (currentStep < 4) ...[
                                 _buildStepIndicator(),
-
-                              if (currentStep < 4)
                                 const SizedBox(height: 30),
-
-                              // ========================================
-                              // STEP CONTENT
-                              // ========================================
-
-                              AnimatedSwitcher(
-                                duration: const Duration(
-                                  milliseconds: 250,
-                                ),
-                                child: _buildCurrentStep(),
-                              ),
+                              ],
+                              _buildCurrentStep(),
                             ],
                           ),
                         ),
@@ -1043,10 +1019,7 @@ class _ForgotPasswordScreenState
 
                     const SizedBox(height: 22),
 
-                    // ==================================================
                     // FOOTER
-                    // ==================================================
-
                     if (currentStep < 4)
                       Center(
                         child: TextButton(
