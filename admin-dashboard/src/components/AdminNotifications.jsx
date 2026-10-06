@@ -93,8 +93,8 @@ const AdminNotifications = ({ onClose }) => {
 
   // ==========================================================
   // CLOSE WHEN CLICKING OUTSIDE
-  // (add data-notification-toggle to your bell button so
-  //  tapping the bell doesn't close + reopen the panel)
+  // (bell button has data-notification-toggle so tapping the
+  //  bell doesn't close + reopen the panel)
   // ==========================================================
 
   useEffect(() => {
@@ -263,6 +263,9 @@ const AdminNotifications = ({ onClose }) => {
   // header transforms, overflow and z-index can never clip or
   // cover it.
   //
+  // data-admin-notification-panel lets Topbar know that clicks
+  // inside this portal are NOT "outside" clicks.
+  //
   // Mobile : fixed, full width with 12px side margins.
   // Desktop: fixed, top-right, 380px wide.
   // ==========================================================
@@ -270,6 +273,7 @@ const AdminNotifications = ({ onClose }) => {
   return createPortal(
     <div
       ref={dropdownRef}
+      data-admin-notification-panel
       className="
         fixed z-[99999]
         top-[64px] left-3 right-3
