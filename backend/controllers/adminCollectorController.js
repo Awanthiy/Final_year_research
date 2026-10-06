@@ -7,7 +7,7 @@ const bcrypt = require("bcryptjs");
 const sendTextLkSms = async (phoneNumber, message) => {
   try {
     const token = process.env.TEXTLK_API_TOKEN;
-    const senderId = process.env.TEXTLK_SENDER_ID || "TextLKDemo";
+    const senderId = process.env.TEXTLK_SENDER_ID || "TEA ZONE";
 
     if (!token) {
       console.log("TEXTLK_API_TOKEN not configured. SMS skipped.");
