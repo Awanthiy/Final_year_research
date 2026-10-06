@@ -62,21 +62,31 @@ router.put(
 
 // ==========================================================
 // COLLECTOR FORGOT PASSWORD
+// Both URL styles are supported so the Flutter app works
+// with either one.
 // ==========================================================
 
 // Send OTP
 // POST /api/collector-auth/forgot-password/send-otp
+// POST /api/collector-auth/forgot-password/otp/send
 
 router.post(
-  '/forgot-password/send-otp',
+  [
+    '/forgot-password/send-otp',
+    '/forgot-password/otp/send',
+  ],
   sendCollectorForgotPasswordOtp
 );
 
 // Verify OTP
 // POST /api/collector-auth/forgot-password/verify-otp
+// POST /api/collector-auth/forgot-password/otp/verify
 
 router.post(
-  '/forgot-password/verify-otp',
+  [
+    '/forgot-password/verify-otp',
+    '/forgot-password/otp/verify',
+  ],
   verifyCollectorForgotPasswordOtp
 );
 
