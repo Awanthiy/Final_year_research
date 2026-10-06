@@ -7,44 +7,29 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/services/collector_storage_service.dart';
 import '../../../core/services/language_service.dart';
 import '../../auth/screens/collector_login_screen.dart';
+import '../../auth/screens/welcome_screen.dart';
 import 'collector_change_password_screen.dart';
 
 class CollectorProfileScreen extends StatefulWidget {
   const CollectorProfileScreen({super.key});
 
   @override
-  State<CollectorProfileScreen> createState() =>
-      _CollectorProfileScreenState();
+  State<CollectorProfileScreen> createState() => _CollectorProfileScreenState();
 }
 
-class _CollectorProfileScreenState
-    extends State<CollectorProfileScreen> {
-  static const Color primaryGreen =
-      Color(0xFF0B6B2D);
+class _CollectorProfileScreenState extends State<CollectorProfileScreen> {
+  static const Color primaryGreen = Color(0xFF0B6B2D);
+  static const Color pageBg = Color(0xFFF7F9F7);
+  static const Color textDark = Color(0xFF252B28);
+  static const Color textGrey = Color(0xFF667085);
+  static const Color borderColor = Color(0xFFE7ECE8);
+  static const Color lightGreen = Color(0xFFEEF7F0);
 
-  static const Color pageBg =
-      Color(0xFFF7F9F7);
+  static const String _photoStorageKey = 'collector_profile_photo';
 
-  static const Color textDark =
-      Color(0xFF252B28);
+  LanguageService get languageService => LanguageService.instance;
 
-  static const Color textGrey =
-      Color(0xFF667085);
-
-  static const Color borderColor =
-      Color(0xFFE7ECE8);
-
-  static const Color lightGreen =
-      Color(0xFFEEF7F0);
-
-  static const String _photoStorageKey =
-      'collector_profile_photo';
-
-  LanguageService get languageService =>
-      LanguageService.instance;
-
-  bool get isSinhala =>
-      languageService.isSinhala;
+  bool get isSinhala => languageService.isSinhala;
 
   bool _isLoading = true;
 
@@ -59,25 +44,20 @@ class _CollectorProfileScreenState
 
   String? _profilePhotoPath;
 
-  final ImagePicker _imagePicker =
-      ImagePicker();
+  final ImagePicker _imagePicker = ImagePicker();
 
   @override
   void initState() {
     super.initState();
 
-    languageService.addListener(
-      _onLanguageChanged,
-    );
+    languageService.addListener(_onLanguageChanged);
 
     _loadCollectorData();
   }
 
   @override
   void dispose() {
-    languageService.removeListener(
-      _onLanguageChanged,
-    );
+    languageService.removeListener(_onLanguageChanged);
 
     super.dispose();
   }
@@ -94,56 +74,36 @@ class _CollectorProfileScreenState
 
   Future<void> _loadCollectorData() async {
     try {
-      final collector =
-          await CollectorStorageService.getCollector();
+      final collector = await CollectorStorageService.getCollector();
 
-      final prefs =
-          await SharedPreferences.getInstance();
+      final prefs = await SharedPreferences.getInstance();
 
-      final savedPhotoPath =
-          prefs.getString(_photoStorageKey);
+      final savedPhotoPath = prefs.getString(_photoStorageKey);
 
       if (!mounted) return;
 
       setState(() {
-        _fullName =
-            collector?['full_name']?.toString() ??
-                'Collector';
+        _fullName = collector?['full_name']?.toString() ?? 'Collector';
 
-        _collectorId =
-            collector?['collector_id']?.toString() ??
-                '---';
+        _collectorId = collector?['collector_id']?.toString() ?? '---';
 
-        _nicNumber =
-            collector?['nic_number']?.toString() ??
-                '---';
+        _nicNumber = collector?['nic_number']?.toString() ?? '---';
 
-        _phoneNumber =
-            collector?['phone_number']?.toString() ??
-                '---';
+        _phoneNumber = collector?['phone_number']?.toString() ?? '---';
 
-        _routeName =
-            collector?['route_name']?.toString() ??
-                'Not Assigned';
+        _routeName = collector?['route_name']?.toString() ?? 'Not Assigned';
 
         _collectionCenter =
-            collector?['collection_center']
-                    ?.toString() ??
-                'Not Assigned';
+            collector?['collection_center']?.toString() ?? 'Not Assigned';
 
-        _district =
-            collector?['district']?.toString() ??
-                'Not Assigned';
+        _district = collector?['district']?.toString() ?? 'Not Assigned';
 
-        _profilePhotoPath =
-            savedPhotoPath;
+        _profilePhotoPath = savedPhotoPath;
 
         _isLoading = false;
       });
     } catch (error) {
-      debugPrint(
-        'Collector profile load error: $error',
-      );
+      debugPrint('Collector profile load error: $error');
 
       if (!mounted) return;
 
@@ -166,52 +126,33 @@ class _CollectorProfileScreenState
   }
 
   Widget _buildLanguageSelector() {
-    final bool sinhalaSelected =
-        languageService.isSinhala;
+    final bool sinhalaSelected = languageService.isSinhala;
 
     return PopupMenuButton<String>(
       onSelected: _selectLanguage,
-
       offset: const Offset(0, 48),
-
       color: Colors.white,
-
       elevation: 8,
-
       shape: RoundedRectangleBorder(
-        borderRadius:
-            BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(14),
       ),
-
       itemBuilder: (context) => [
         PopupMenuItem<String>(
           value: 'si',
           child: Row(
             children: [
-              const Text(
-                '🇱🇰',
-                style: TextStyle(
-                  fontSize: 19,
-                ),
-              ),
-
+              const Text('🇱🇰', style: TextStyle(fontSize: 19)),
               const SizedBox(width: 10),
-
               Text(
                 'සිංහල',
                 style: TextStyle(
-                  color: sinhalaSelected
-                      ? primaryGreen
-                      : Colors.black87,
+                  color: sinhalaSelected ? primaryGreen : Colors.black87,
                   fontSize: 15,
-                  fontWeight: sinhalaSelected
-                      ? FontWeight.w700
-                      : FontWeight.w500,
+                  fontWeight:
+                      sinhalaSelected ? FontWeight.w700 : FontWeight.w500,
                 ),
               ),
-
               const Spacer(),
-
               if (sinhalaSelected)
                 const Icon(
                   Icons.check_circle,
@@ -221,35 +162,22 @@ class _CollectorProfileScreenState
             ],
           ),
         ),
-
         PopupMenuItem<String>(
           value: 'en',
           child: Row(
             children: [
-              const Text(
-                '🇬🇧',
-                style: TextStyle(
-                  fontSize: 19,
-                ),
-              ),
-
+              const Text('🇬🇧', style: TextStyle(fontSize: 19)),
               const SizedBox(width: 10),
-
               Text(
                 'English',
                 style: TextStyle(
-                  color: !sinhalaSelected
-                      ? primaryGreen
-                      : Colors.black87,
+                  color: !sinhalaSelected ? primaryGreen : Colors.black87,
                   fontSize: 15,
-                  fontWeight: !sinhalaSelected
-                      ? FontWeight.w700
-                      : FontWeight.w500,
+                  fontWeight:
+                      !sinhalaSelected ? FontWeight.w700 : FontWeight.w500,
                 ),
               ),
-
               const Spacer(),
-
               if (!sinhalaSelected)
                 const Icon(
                   Icons.check_circle,
@@ -260,20 +188,12 @@ class _CollectorProfileScreenState
           ),
         ),
       ],
-
       child: Container(
-        padding:
-            const EdgeInsets.symmetric(
-          horizontal: 13,
-          vertical: 9,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius:
-              BorderRadius.circular(22),
-          border: Border.all(
-            color: borderColor,
-          ),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: borderColor),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -283,26 +203,18 @@ class _CollectorProfileScreenState
               size: 15,
               color: primaryGreen,
             ),
-
             const SizedBox(width: 6),
-
             Text(
-              sinhalaSelected
-                  ? 'සිංහල'
-                  : 'English',
+              sinhalaSelected ? 'සිංහල' : 'English',
               style: const TextStyle(
                 fontSize: 9.5,
-                fontWeight:
-                    FontWeight.w700,
+                fontWeight: FontWeight.w700,
                 color: primaryGreen,
               ),
             ),
-
             const SizedBox(width: 3),
-
             const Icon(
-              Icons
-                  .keyboard_arrow_down_rounded,
+              Icons.keyboard_arrow_down_rounded,
               size: 17,
               color: primaryGreen,
             ),
@@ -320,106 +232,61 @@ class _CollectorProfileScreenState
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
-      shape:
-          const RoundedRectangleBorder(
-        borderRadius:
-            BorderRadius.vertical(
-          top: Radius.circular(22),
-        ),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       builder: (sheetContext) {
         return SafeArea(
           child: Padding(
-            padding:
-                const EdgeInsets.fromLTRB(
-              20,
-              12,
-              20,
-              20,
-            ),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
             child: Column(
-              mainAxisSize:
-                  MainAxisSize.min,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
                   width: 42,
                   height: 4,
                   decoration: BoxDecoration(
-                    color:
-                        const Color(
-                      0xFFD0D5D2,
-                    ),
-                    borderRadius:
-                        BorderRadius.circular(
-                      10,
-                    ),
+                    color: const Color(0xFFD0D5D2),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                 ),
-
                 const SizedBox(height: 18),
-
                 Align(
-                  alignment:
-                      Alignment.centerLeft,
+                  alignment: Alignment.centerLeft,
                   child: Text(
-                    isSinhala
-                        ? 'පැතිකඩ ඡායාරූපය'
-                        : 'Profile Photo',
-                    style:
-                        const TextStyle(
+                    isSinhala ? 'පැතිකඩ ඡායාරූපය' : 'Profile Photo',
+                    style: const TextStyle(
                       fontSize: 15,
-                      fontWeight:
-                          FontWeight.w700,
+                      fontWeight: FontWeight.w700,
                       color: textDark,
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 5),
-
                 Align(
-                  alignment:
-                      Alignment.centerLeft,
+                  alignment: Alignment.centerLeft,
                   child: Text(
                     isSinhala
                         ? 'ඔබගේ ඡායාරූපය යාවත්කාලීන කරන ආකාරය තෝරන්න.'
                         : 'Choose how you want to update your photo.',
-                    style:
-                        const TextStyle(
-                      fontSize: 10,
-                      color: textGrey,
-                    ),
+                    style: const TextStyle(fontSize: 10, color: textGrey),
                   ),
                 ),
-
                 const SizedBox(height: 18),
-
                 _PhotoOptionTile(
-                  icon:
-                      Icons.camera_alt_outlined,
-                  title: isSinhala
-                      ? 'ඡායාරූපයක් ගන්න'
-                      : 'Take Photo',
+                  icon: Icons.camera_alt_outlined,
+                  title: isSinhala ? 'ඡායාරූපයක් ගන්න' : 'Take Photo',
                   subtitle: isSinhala
                       ? 'ඔබගේ කැමරාව භාවිතා කරන්න'
                       : 'Use your camera',
                   onTap: () {
-                    Navigator.pop(
-                      sheetContext,
-                    );
-
-                    _pickProfilePhoto(
-                      ImageSource.camera,
-                    );
+                    Navigator.pop(sheetContext);
+                    _pickProfilePhoto(ImageSource.camera);
                   },
                 ),
-
                 const SizedBox(height: 10),
-
                 _PhotoOptionTile(
-                  icon:
-                      Icons
-                          .photo_library_outlined,
+                  icon: Icons.photo_library_outlined,
                   title: isSinhala
                       ? 'ගැලරියෙන් තෝරන්න'
                       : 'Choose from Gallery',
@@ -427,80 +294,48 @@ class _CollectorProfileScreenState
                       ? 'ඔබගේ උපාංගයෙන් ඡායාරූපයක් තෝරන්න'
                       : 'Select a photo from your device',
                   onTap: () {
-                    Navigator.pop(
-                      sheetContext,
-                    );
-
-                    _pickProfilePhoto(
-                      ImageSource.gallery,
-                    );
+                    Navigator.pop(sheetContext);
+                    _pickProfilePhoto(ImageSource.gallery);
                   },
                 ),
-
-                if (_profilePhotoPath !=
-                        null &&
-                    _profilePhotoPath!
-                        .isNotEmpty) ...[
+                if (_profilePhotoPath != null &&
+                    _profilePhotoPath!.isNotEmpty) ...[
                   const SizedBox(height: 10),
-
                   _PhotoOptionTile(
-                    icon:
-                        Icons.delete_outline,
+                    icon: Icons.delete_outline,
                     title: isSinhala
                         ? 'ඡායාරූපය ඉවත් කරන්න'
                         : 'Remove Photo',
                     subtitle: isSinhala
                         ? 'පෙරනිමි පැතිකඩ අයිකනය භාවිතා කරන්න'
                         : 'Use the default profile icon',
-                    iconColor:
-                        const Color(
-                      0xFFD92D20,
-                    ),
+                    iconColor: const Color(0xFFD92D20),
                     onTap: () {
-                      Navigator.pop(
-                        sheetContext,
-                      );
-
+                      Navigator.pop(sheetContext);
                       _removeProfilePhoto();
                     },
                   ),
                 ],
-
                 const SizedBox(height: 8),
-
                 SizedBox(
                   width: double.infinity,
                   height: 46,
                   child: TextButton(
                     onPressed: () {
-                      Navigator.pop(
-                        sheetContext,
-                      );
+                      Navigator.pop(sheetContext);
                     },
-                    style:
-                        TextButton.styleFrom(
-                      backgroundColor:
-                          const Color(
-                        0xFFF7F9F7,
-                      ),
-                      shape:
-                          RoundedRectangleBorder(
-                        borderRadius:
-                            BorderRadius.circular(
-                          10,
-                        ),
+                    style: TextButton.styleFrom(
+                      backgroundColor: const Color(0xFFF7F9F7),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
                       ),
                     ),
                     child: Text(
-                      isSinhala
-                          ? 'අවලංගු කරන්න'
-                          : 'Cancel',
-                      style:
-                          const TextStyle(
+                      isSinhala ? 'අවලංගු කරන්න' : 'Cancel',
+                      style: const TextStyle(
                         color: textGrey,
                         fontSize: 11,
-                        fontWeight:
-                            FontWeight.w700,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -517,12 +352,9 @@ class _CollectorProfileScreenState
   // PICK PROFILE PHOTO
   // =========================================================
 
-  Future<void> _pickProfilePhoto(
-    ImageSource source,
-  ) async {
+  Future<void> _pickProfilePhoto(ImageSource source) async {
     try {
-      final XFile? pickedFile =
-          await _imagePicker.pickImage(
+      final XFile? pickedFile = await _imagePicker.pickImage(
         source: source,
         imageQuality: 85,
         maxWidth: 1000,
@@ -533,23 +365,17 @@ class _CollectorProfileScreenState
         return;
       }
 
-      final prefs =
-          await SharedPreferences.getInstance();
+      final prefs = await SharedPreferences.getInstance();
 
-      await prefs.setString(
-        _photoStorageKey,
-        pickedFile.path,
-      );
+      await prefs.setString(_photoStorageKey, pickedFile.path);
 
       if (!mounted) return;
 
       setState(() {
-        _profilePhotoPath =
-            pickedFile.path;
+        _profilePhotoPath = pickedFile.path;
       });
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(
+      ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             isSinhala
@@ -560,14 +386,11 @@ class _CollectorProfileScreenState
         ),
       );
     } catch (error) {
-      debugPrint(
-        'Profile photo selection error: $error',
-      );
+      debugPrint('Profile photo selection error: $error');
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(
+      ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             isSinhala
@@ -586,12 +409,9 @@ class _CollectorProfileScreenState
 
   Future<void> _removeProfilePhoto() async {
     try {
-      final prefs =
-          await SharedPreferences.getInstance();
+      final prefs = await SharedPreferences.getInstance();
 
-      await prefs.remove(
-        _photoStorageKey,
-      );
+      await prefs.remove(_photoStorageKey);
 
       if (!mounted) return;
 
@@ -599,8 +419,7 @@ class _CollectorProfileScreenState
         _profilePhotoPath = null;
       });
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(
+      ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             isSinhala
@@ -611,9 +430,7 @@ class _CollectorProfileScreenState
         ),
       );
     } catch (error) {
-      debugPrint(
-        'Remove profile photo error: $error',
-      );
+      debugPrint('Remove profile photo error: $error');
     }
   }
 
@@ -622,12 +439,9 @@ class _CollectorProfileScreenState
   // =========================================================
 
   Widget _buildProfileAvatar() {
-    final hasPhoto =
-        _profilePhotoPath != null &&
-            _profilePhotoPath!.isNotEmpty &&
-            File(
-              _profilePhotoPath!,
-            ).existsSync();
+    final hasPhoto = _profilePhotoPath != null &&
+        _profilePhotoPath!.isNotEmpty &&
+        File(_profilePhotoPath!).existsSync();
 
     return GestureDetector(
       onTap: _showPhotoOptions,
@@ -637,17 +451,14 @@ class _CollectorProfileScreenState
           Container(
             width: 68,
             height: 68,
-            decoration:
-                const BoxDecoration(
+            decoration: const BoxDecoration(
               color: Color(0xFFDDEFE2),
               shape: BoxShape.circle,
             ),
             child: ClipOval(
               child: hasPhoto
                   ? Image.file(
-                      File(
-                        _profilePhotoPath!,
-                      ),
+                      File(_profilePhotoPath!),
                       width: 68,
                       height: 68,
                       fit: BoxFit.cover,
@@ -659,15 +470,13 @@ class _CollectorProfileScreenState
                     ),
             ),
           ),
-
           Positioned(
             right: -2,
             bottom: -2,
             child: Container(
               width: 25,
               height: 25,
-              decoration:
-                  const BoxDecoration(
+              decoration: const BoxDecoration(
                 color: primaryGreen,
                 shape: BoxShape.circle,
               ),
@@ -685,89 +494,61 @@ class _CollectorProfileScreenState
 
   // =========================================================
   // LOGOUT
+  //
+  // After logout the navigation stack becomes:
+  //   [ WelcomeScreen, CollectorLoginScreen ]
+  // so the back arrow on the login screen returns to Welcome.
   // =========================================================
 
   Future<void> _logout() async {
-    final shouldLogout =
-        await showDialog<bool>(
+    final shouldLogout = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
           backgroundColor: Colors.white,
           surfaceTintColor: Colors.white,
-          shape:
-              RoundedRectangleBorder(
-            borderRadius:
-                BorderRadius.circular(14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
           ),
           title: Text(
-            isSinhala
-                ? 'ඉවත් වන්න'
-                : 'Logout',
+            isSinhala ? 'ඉවත් වන්න' : 'Logout',
             style: const TextStyle(
               color: textDark,
-              fontWeight:
-                  FontWeight.w700,
+              fontWeight: FontWeight.w700,
             ),
           ),
           content: Text(
             isSinhala
                 ? 'ඔබගේ එකතුකරු ගිණුමෙන් ඉවත් වීමට අවශ්‍ය බව විශ්වාසද?'
                 : 'Are you sure you want to logout from your collector account?',
-            style: const TextStyle(
-              color: textGrey,
-              fontSize: 13,
-            ),
+            style: const TextStyle(color: textGrey, fontSize: 13),
           ),
           actions: [
             TextButton(
               onPressed: () {
-                Navigator.pop(
-                  dialogContext,
-                  false,
-                );
+                Navigator.pop(dialogContext, false);
               },
               child: Text(
-                isSinhala
-                    ? 'අවලංගු කරන්න'
-                    : 'Cancel',
-                style:
-                    const TextStyle(
+                isSinhala ? 'අවලංගු කරන්න' : 'Cancel',
+                style: const TextStyle(
                   color: primaryGreen,
-                  fontWeight:
-                      FontWeight.w700,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
             ElevatedButton(
               onPressed: () {
-                Navigator.pop(
-                  dialogContext,
-                  true,
-                );
+                Navigator.pop(dialogContext, true);
               },
-              style:
-                  ElevatedButton.styleFrom(
-                backgroundColor:
-                    const Color(
-                  0xFFD92D20,
-                ),
-                foregroundColor:
-                    Colors.white,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFD92D20),
+                foregroundColor: Colors.white,
                 elevation: 0,
-                shape:
-                    RoundedRectangleBorder(
-                  borderRadius:
-                      BorderRadius.circular(
-                    8,
-                  ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
                 ),
               ),
-              child: Text(
-                isSinhala
-                    ? 'ඉවත් වන්න'
-                    : 'Logout',
-              ),
+              child: Text(isSinhala ? 'ඉවත් වන්න' : 'Logout'),
             ),
           ],
         );
@@ -778,18 +559,25 @@ class _CollectorProfileScreenState
       return;
     }
 
-    await CollectorStorageService
-        .clearSession();
+    await CollectorStorageService.clearSession();
 
     if (!mounted) return;
 
-    Navigator.of(context)
-        .pushAndRemoveUntil(
+    final navigator = Navigator.of(context);
+
+    // 1. Clear the whole stack and make Welcome the root screen
+    navigator.pushAndRemoveUntil(
       MaterialPageRoute(
-        builder: (_) =>
-            const CollectorLoginScreen(),
+        builder: (_) => const WelcomeScreen(),
       ),
       (route) => false,
+    );
+
+    // 2. Push Collector Login on top of Welcome
+    navigator.push(
+      MaterialPageRoute(
+        builder: (_) => const CollectorLoginScreen(),
+      ),
     );
   }
 
@@ -805,106 +593,59 @@ class _CollectorProfileScreenState
         child: Column(
           children: [
             _buildHeader(),
-
             Expanded(
               child: RefreshIndicator(
                 color: primaryGreen,
-                onRefresh:
-                    _loadCollectorData,
-                child:
-                    SingleChildScrollView(
-                  physics:
-                      const AlwaysScrollableScrollPhysics(
-                    parent:
-                        BouncingScrollPhysics(),
+                onRefresh: _loadCollectorData,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
                   ),
-                  padding:
-                      const EdgeInsets
-                          .fromLTRB(
-                    14,
-                    16,
-                    14,
-                    24,
-                  ),
+                  padding: const EdgeInsets.fromLTRB(14, 16, 14, 24),
                   child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _buildProfileHeader(),
-
-                      const SizedBox(
-                        height: 22,
-                      ),
-
+                      const SizedBox(height: 22),
                       Text(
                         isSinhala
                             ? 'පෞද්ගලික තොරතුරු'
                             : 'Personal Information',
-                        style:
-                            const TextStyle(
+                        style: const TextStyle(
                           fontSize: 11,
-                          fontWeight:
-                              FontWeight.w700,
+                          fontWeight: FontWeight.w700,
                           color: textDark,
                         ),
                       ),
-
-                      const SizedBox(
-                        height: 8,
-                      ),
-
+                      const SizedBox(height: 8),
                       _buildPersonalInformationCard(),
-
-                      const SizedBox(
-                        height: 16,
-                      ),
-
+                      const SizedBox(height: 16),
                       Text(
                         isSinhala
                             ? 'එකතු කිරීමේ පැවරීම'
                             : 'Collection Assignment',
-                        style:
-                            const TextStyle(
+                        style: const TextStyle(
                           fontSize: 11,
-                          fontWeight:
-                              FontWeight.w700,
+                          fontWeight: FontWeight.w700,
                           color: textDark,
                         ),
                       ),
-
-                      const SizedBox(
-                        height: 8,
-                      ),
-
+                      const SizedBox(height: 8),
                       _buildAssignmentCard(),
-
-                      const SizedBox(
-                        height: 16,
-                      ),
-
+                      const SizedBox(height: 16),
                       Text(
                         isSinhala
                             ? 'ගිණුම සහ සැකසුම්'
                             : 'Account & Settings',
-                        style:
-                            const TextStyle(
+                        style: const TextStyle(
                           fontSize: 11,
-                          fontWeight:
-                              FontWeight.w700,
+                          fontWeight: FontWeight.w700,
                           color: textDark,
                         ),
                       ),
-
-                      const SizedBox(
-                        height: 8,
-                      ),
-
+                      const SizedBox(height: 8),
                       _buildSettingsCard(),
-
-                      const SizedBox(
-                        height: 14,
-                      ),
-
+                      const SizedBox(height: 14),
                       _buildLogoutButton(),
                     ],
                   ),
@@ -926,18 +667,12 @@ class _CollectorProfileScreenState
       height: 56,
       width: double.infinity,
       alignment: Alignment.center,
-      decoration:
-          const BoxDecoration(
-        color: primaryGreen,
-      ),
+      decoration: const BoxDecoration(color: primaryGreen),
       child: Text(
-        isSinhala
-            ? 'පැතිකඩ'
-            : 'Profile',
+        isSinhala ? 'පැතිකඩ' : 'Profile',
         style: const TextStyle(
           fontSize: 15,
-          fontWeight:
-              FontWeight.w700,
+          fontWeight: FontWeight.w700,
           color: Colors.white,
         ),
       ),
@@ -951,75 +686,41 @@ class _CollectorProfileScreenState
   Widget _buildProfileHeader() {
     return Container(
       width: double.infinity,
-      padding:
-          const EdgeInsets.symmetric(
-        horizontal: 16,
-        vertical: 16,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius:
-            BorderRadius.circular(12),
-        border: Border.all(
-          color: borderColor,
-        ),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: borderColor),
         boxShadow: [
           BoxShadow(
-            color:
-                Colors.black.withOpacity(
-              0.02,
-            ),
+            color: Colors.black.withOpacity(0.02),
             blurRadius: 6,
-            offset:
-                const Offset(0, 2),
+            offset: const Offset(0, 2),
           ),
         ],
       ),
       child: Row(
         children: [
           _buildProfileAvatar(),
-
-          const SizedBox(
-            width: 14,
-          ),
-
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  _isLoading
-                      ? '...'
-                      : _fullName,
-                  style:
-                      const TextStyle(
+                  _isLoading ? '...' : _fullName,
+                  style: const TextStyle(
                     fontSize: 15,
-                    fontWeight:
-                        FontWeight.w700,
+                    fontWeight: FontWeight.w700,
                     color: textDark,
                   ),
                 ),
-
-                const SizedBox(
-                  height: 4,
-                ),
-
+                const SizedBox(height: 4),
                 Text(
-                  isSinhala
-                      ? 'එකතුකරු'
-                      : 'Collector',
-                  style:
-                      const TextStyle(
-                    fontSize: 10.5,
-                    color: textGrey,
-                  ),
+                  isSinhala ? 'එකතුකරු' : 'Collector',
+                  style: const TextStyle(fontSize: 10.5, color: textGrey),
                 ),
-
-                const SizedBox(
-                  height: 4,
-                ),
-
+                const SizedBox(height: 4),
                 Text(
                   _isLoading
                       ? (isSinhala
@@ -1028,34 +729,21 @@ class _CollectorProfileScreenState
                       : (isSinhala
                           ? 'එකතුකරු ID: $_collectorId'
                           : 'Collector ID: $_collectorId'),
-                  style:
-                      const TextStyle(
+                  style: const TextStyle(
                     fontSize: 9,
-                    fontWeight:
-                        FontWeight.w500,
-                    color:
-                        Color(0xFF98A2B3),
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFF98A2B3),
                   ),
                 ),
-
-                const SizedBox(
-                  height: 6,
-                ),
-
+                const SizedBox(height: 6),
                 GestureDetector(
-                  onTap:
-                      _showPhotoOptions,
+                  onTap: _showPhotoOptions,
                   child: Text(
-                    isSinhala
-                        ? 'ඡායාරූපය වෙනස් කරන්න'
-                        : 'Change photo',
-                    style:
-                        const TextStyle(
+                    isSinhala ? 'ඡායාරූපය වෙනස් කරන්න' : 'Change photo',
+                    style: const TextStyle(
                       fontSize: 8.5,
-                      fontWeight:
-                          FontWeight.w700,
-                      color:
-                          primaryGreen,
+                      fontWeight: FontWeight.w700,
+                      color: primaryGreen,
                     ),
                   ),
                 ),
@@ -1076,43 +764,25 @@ class _CollectorProfileScreenState
       width: double.infinity,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius:
-            BorderRadius.circular(10),
-        border: Border.all(
-          color: borderColor,
-        ),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: borderColor),
       ),
       child: Column(
         children: [
           _ProfileRow(
-            label: isSinhala
-                ? 'ජා.හැ.අංකය'
-                : 'NIC',
-            value: _isLoading
-                ? '...'
-                : _nicNumber,
+            label: isSinhala ? 'ජා.හැ.අංකය' : 'NIC',
+            value: _isLoading ? '...' : _nicNumber,
           ),
-
           _ProfileRow(
-            label: isSinhala
-                ? 'දුරකථන අංකය'
-                : 'Phone Number',
-            value: _isLoading
-                ? '...'
-                : _phoneNumber,
+            label: isSinhala ? 'දුරකථන අංකය' : 'Phone Number',
+            value: _isLoading ? '...' : _phoneNumber,
           ),
-
           _ProfileRow(
-            label: isSinhala
-                ? 'දිස්ත්‍රික්කය'
-                : 'District',
+            label: isSinhala ? 'දිස්ත්‍රික්කය' : 'District',
             value: _isLoading
                 ? '...'
-                : (_district ==
-                        'Not Assigned'
-                    ? (isSinhala
-                        ? 'පවරා නැත'
-                        : 'Not Assigned')
+                : (_district == 'Not Assigned'
+                    ? (isSinhala ? 'පවරා නැත' : 'Not Assigned')
                     : _district),
             showDivider: false,
           ),
@@ -1130,39 +800,27 @@ class _CollectorProfileScreenState
       width: double.infinity,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius:
-            BorderRadius.circular(10),
-        border: Border.all(
-          color: borderColor,
-        ),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: borderColor),
       ),
       child: Column(
         children: [
           _ProfileRow(
-            label: isSinhala
-                ? 'පවරා ඇති මාර්ගය'
-                : 'Assigned Route',
+            label: isSinhala ? 'පවරා ඇති මාර්ගය' : 'Assigned Route',
             value: _isLoading
                 ? '...'
-                : (_routeName ==
-                        'Not Assigned'
-                    ? (isSinhala
-                        ? 'පවරා නැත'
-                        : 'Not Assigned')
+                : (_routeName == 'Not Assigned'
+                    ? (isSinhala ? 'පවරා නැත' : 'Not Assigned')
                     : _routeName),
           ),
-
           _ProfileRow(
             label: isSinhala
                 ? 'එකතු කිරීමේ මධ්‍යස්ථානය'
                 : 'Collection Center',
             value: _isLoading
                 ? '...'
-                : (_collectionCenter ==
-                        'Not Assigned'
-                    ? (isSinhala
-                        ? 'පවරා නැත'
-                        : 'Not Assigned')
+                : (_collectionCenter == 'Not Assigned'
+                    ? (isSinhala ? 'පවරා නැත' : 'Not Assigned')
                     : _collectionCenter),
             showDivider: false,
           ),
@@ -1180,19 +838,15 @@ class _CollectorProfileScreenState
       width: double.infinity,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius:
-            BorderRadius.circular(10),
-        border: Border.all(
-          color: borderColor,
-        ),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: borderColor),
       ),
       child: Column(
         children: [
           // LANGUAGE
           _LanguageTile(
             isSinhala: isSinhala,
-            languageSelector:
-                _buildLanguageSelector(),
+            languageSelector: _buildLanguageSelector(),
           ),
         ],
       ),
@@ -1209,36 +863,19 @@ class _CollectorProfileScreenState
       height: 46,
       child: TextButton(
         onPressed: _logout,
-        style:
-            TextButton.styleFrom(
-          foregroundColor:
-              const Color(
-            0xFFD92D20,
-          ),
-          backgroundColor:
-              const Color(
-            0xFFFFF3F2,
-          ),
-          shape:
-              RoundedRectangleBorder(
-            borderRadius:
-                BorderRadius.circular(
-              9,
-            ),
+        style: TextButton.styleFrom(
+          foregroundColor: const Color(0xFFD92D20),
+          backgroundColor: const Color(0xFFFFF3F2),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(9),
           ),
         ),
         child: Text(
-          isSinhala
-              ? 'ඉවත් වන්න'
-              : 'Logout',
-          style:
-              const TextStyle(
+          isSinhala ? 'ඉවත් වන්න' : 'Logout',
+          style: const TextStyle(
             fontSize: 10.5,
-            fontWeight:
-                FontWeight.w700,
-            color: Color(
-              0xFFD92D20,
-            ),
+            fontWeight: FontWeight.w700,
+            color: Color(0xFFD92D20),
           ),
         ),
       ),
@@ -1250,8 +887,7 @@ class _CollectorProfileScreenState
 // LANGUAGE TILE
 // =========================================================
 
-class _LanguageTile
-    extends StatelessWidget {
+class _LanguageTile extends StatelessWidget {
   final bool isSinhala;
   final Widget languageSelector;
 
@@ -1261,75 +897,50 @@ class _LanguageTile
   });
 
   @override
-  Widget build(
-    BuildContext context,
-  ) {
+  Widget build(BuildContext context) {
     return Padding(
-      padding:
-          const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 11,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
       child: Row(
         children: [
           Container(
             width: 34,
             height: 34,
-            decoration:
-                BoxDecoration(
-              color:
-                  const Color(0xFFEEF7F0),
-              borderRadius:
-                  BorderRadius.circular(
-                9,
-              ),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEEF7F0),
+              borderRadius: BorderRadius.circular(9),
             ),
             child: const Icon(
               Icons.language_rounded,
               size: 18,
-              color:
-                  Color(0xFF0B6B2D),
+              color: Color(0xFF0B6B2D),
             ),
           ),
-
           const SizedBox(width: 11),
-
           Expanded(
             child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  isSinhala
-                      ? 'භාෂාව'
-                      : 'Language',
-                  style:
-                      const TextStyle(
+                  isSinhala ? 'භාෂාව' : 'Language',
+                  style: const TextStyle(
                     fontSize: 10.5,
-                    fontWeight:
-                        FontWeight.w700,
-                    color:
-                        Color(0xFF252B28),
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF252B28),
                   ),
                 ),
-
                 const SizedBox(height: 2),
-
                 Text(
                   isSinhala
                       ? 'යෙදුමේ භාෂාව වෙනස් කරන්න'
                       : 'Change app language',
-                  style:
-                      const TextStyle(
+                  style: const TextStyle(
                     fontSize: 8.5,
-                    color:
-                        Color(0xFF667085),
+                    color: Color(0xFF667085),
                   ),
                 ),
               ],
             ),
           ),
-
           languageSelector,
         ],
       ),
@@ -1341,8 +952,7 @@ class _LanguageTile
 // PHOTO OPTION TILE
 // =========================================================
 
-class _PhotoOptionTile
-    extends StatelessWidget {
+class _PhotoOptionTile extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
@@ -1354,96 +964,61 @@ class _PhotoOptionTile
     required this.title,
     required this.subtitle,
     required this.onTap,
-    this.iconColor =
-        const Color(0xFF0B6B2D),
+    this.iconColor = const Color(0xFF0B6B2D),
   });
 
   @override
-  Widget build(
-    BuildContext context,
-  ) {
+  Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius:
-          BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(12),
       child: Container(
         width: double.infinity,
-        padding:
-            const EdgeInsets.symmetric(
-          horizontal: 13,
-          vertical: 12,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
         decoration: BoxDecoration(
-          color:
-              const Color(0xFFF8FAF8),
-          borderRadius:
-              BorderRadius.circular(12),
-          border: Border.all(
-            color:
-                const Color(0xFFE7ECE8),
-          ),
+          color: const Color(0xFFF8FAF8),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFE7ECE8)),
         ),
         child: Row(
           children: [
             Container(
               width: 40,
               height: 40,
-              decoration:
-                  BoxDecoration(
-                color: iconColor
-                    .withOpacity(.10),
-                shape:
-                    BoxShape.circle,
+              decoration: BoxDecoration(
+                color: iconColor.withOpacity(.10),
+                shape: BoxShape.circle,
               ),
-              child: Icon(
-                icon,
-                size: 19,
-                color: iconColor,
-              ),
+              child: Icon(icon, size: 19, color: iconColor),
             ),
-
             const SizedBox(width: 12),
-
             Expanded(
               child: Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     title,
-                    style:
-                        const TextStyle(
+                    style: const TextStyle(
                       fontSize: 11,
-                      fontWeight:
-                          FontWeight.w700,
-                      color:
-                          Color(0xFF252B28),
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF252B28),
                     ),
                   ),
-
-                  const SizedBox(
-                    height: 3,
-                  ),
-
+                  const SizedBox(height: 3),
                   Text(
                     subtitle,
-                    style:
-                        const TextStyle(
+                    style: const TextStyle(
                       fontSize: 8.5,
-                      color:
-                          Color(0xFF667085),
+                      color: Color(0xFF667085),
                     ),
                   ),
                 ],
               ),
             ),
-
             const Icon(
-              Icons
-                  .chevron_right_rounded,
+              Icons.chevron_right_rounded,
               size: 18,
-              color:
-                  Color(0xFF98A2B3),
+              color: Color(0xFF98A2B3),
             ),
           ],
         ),
@@ -1456,8 +1031,7 @@ class _PhotoOptionTile
 // PROFILE INFORMATION ROW
 // =========================================================
 
-class _ProfileRow
-    extends StatelessWidget {
+class _ProfileRow extends StatelessWidget {
   final String label;
   final String value;
   final bool showDivider;
@@ -1469,53 +1043,34 @@ class _ProfileRow
   });
 
   @override
-  Widget build(
-    BuildContext context,
-  ) {
+  Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding:
-          const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 11,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
       decoration: BoxDecoration(
         border: showDivider
             ? const Border(
-                bottom: BorderSide(
-                  color:
-                      Color(0xFFE7ECE8),
-                ),
+                bottom: BorderSide(color: Color(0xFFE7ECE8)),
               )
             : null,
       ),
       child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
-            style:
-                const TextStyle(
+            style: const TextStyle(
               fontSize: 8.5,
-              color:
-                  Color(0xFF667085),
+              color: Color(0xFF667085),
             ),
           ),
-
-          const SizedBox(
-            height: 3,
-          ),
-
+          const SizedBox(height: 3),
           Text(
             value,
-            style:
-                const TextStyle(
+            style: const TextStyle(
               fontSize: 10.5,
-              fontWeight:
-                  FontWeight.w700,
-              color:
-                  Color(0xFF252B28),
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF252B28),
               height: 1.35,
             ),
           ),
