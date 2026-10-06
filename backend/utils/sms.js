@@ -5,7 +5,7 @@
 async function sendTextLkSms({ phoneNumber, message }) {
   try {
     const apiToken = process.env.TEXTLK_API_TOKEN;
-    const senderId = process.env.TEXTLK_SENDER_ID || 'TextLKDemo';
+    const senderId = process.env.TEXTLK_SENDER_ID || 'TEA ZONE';
 
     if (!apiToken) {
       console.error('TEXTLK_API_TOKEN is missing in .env');

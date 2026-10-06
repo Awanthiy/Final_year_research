@@ -14,7 +14,7 @@ async function sendTextLkSms({
   try {
     const apiToken = process.env.TEXTLK_API_TOKEN;
     const senderId =
-      process.env.TEXTLK_SENDER_ID || 'TextLKDemo';
+      process.env.TEXTLK_SENDER_ID || 'TEA ZONE';
 
     if (!apiToken) {
       console.error(
