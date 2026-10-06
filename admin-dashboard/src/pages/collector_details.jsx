@@ -17,6 +17,8 @@ import {
   CalendarDays,
   RefreshCw,
   ChevronRight,
+  ChevronDown,
+  Check,
 } from "lucide-react";
 
 import {
@@ -60,6 +62,102 @@ const getInitial = (name) => {
     .charAt(0)
     .toUpperCase();
 };
+
+/* =========================================================
+   CUSTOM DROPDOWN (same style as Collectors / Farmers page)
+========================================================= */
+
+function CustomDropdown({
+  value,
+  onChange,
+  options,
+  icon: Icon,
+  placeholder,
+}) {
+  const [open, setOpen] = useState(false);
+
+  const selected = options.find(
+    (option) => option.value === value
+  );
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() =>
+          setOpen((prev) => !prev)
+        }
+        className="h-10 w-full min-w-[180px] rounded-xl border border-[#E7ECE9] bg-[#FAFBFA] px-4 text-[11px] text-[#18211D] transition hover:border-[#0B6B2D]"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2">
+            {Icon && (
+              <Icon
+                size={14}
+                className="flex-shrink-0 text-[#98A2B3]"
+              />
+            )}
+
+            <span className="truncate">
+              {selected?.label ||
+                placeholder}
+            </span>
+          </div>
+
+          <ChevronDown
+            size={14}
+            className={`flex-shrink-0 transition-transform ${
+              open ? "rotate-180" : ""
+            }`}
+          />
+        </div>
+      </button>
+
+      {open && (
+        <>
+          <div
+            className="fixed inset-0 z-10"
+            onClick={() =>
+              setOpen(false)
+            }
+          />
+
+          <div className="absolute z-20 mt-2 max-h-72 w-full overflow-y-auto rounded-xl border border-[#E7ECE9] bg-white shadow-lg">
+            {options.length === 0 ? (
+              <div className="px-4 py-3 text-[10px] text-[#98A2B3]">
+                No options available
+              </div>
+            ) : (
+              options.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => {
+                    onChange(option.value);
+                    setOpen(false);
+                  }}
+                  className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-[10px] text-[#475467] transition hover:bg-[#EDF8F0]"
+                >
+                  <span className="truncate">
+                    {option.label}
+                  </span>
+
+                  {value ===
+                    option.value && (
+                    <Check
+                      size={14}
+                      className="flex-shrink-0 text-[#0B6B2D]"
+                    />
+                  )}
+                </button>
+              ))
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
 
 /* =========================================================
    MAIN COMPONENT
@@ -242,6 +340,19 @@ const CollectorDetails = () => {
   };
 
   /* =========================================================
+     ROUTE OPTIONS (for custom dropdown)
+  ========================================================= */
+
+  const routeOptions = useMemo(
+    () =>
+      availableRoutes.map((route) => ({
+        value: String(route.id),
+        label: route.route_name,
+      })),
+    [availableRoutes]
+  );
+
+  /* =========================================================
      FILTER FARMERS
   ========================================================= */
 
@@ -288,12 +399,6 @@ const CollectorDetails = () => {
     let currentMonthValue = 0;
 
     const now = new Date();
-
-    const currentYear =
-      now.getFullYear();
-
-    const currentMonth =
-      now.getMonth();
 
     farmers.forEach((farmer) => {
       totalCollections += Number(
@@ -872,9 +977,10 @@ const CollectorDetails = () => {
 
       {/* =====================================================
           OPERATIONAL ASSIGNMENT
+          (no overflow-hidden here so the dropdown list is not clipped)
       ===================================================== */}
 
-      <section className="mt-5 overflow-hidden rounded-2xl border border-[#E7ECE9] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
+      <section className="mt-5 rounded-2xl border border-[#E7ECE9] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
 
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#EEF1EF] px-6 py-5">
 
@@ -977,36 +1083,19 @@ const CollectorDetails = () => {
                   Collection Route
                 </label>
 
-                <select
+                <CustomDropdown
                   value={
                     selectedRouteId
                   }
-                  onChange={(event) =>
-                    setSelectedRouteId(
-                      event.target.value
-                    )
+                  onChange={
+                    setSelectedRouteId
                   }
-                  className="h-11 w-full rounded-xl border border-[#DDE5E0] bg-white px-3 text-[11px] font-medium text-[#18211D] outline-none transition focus:border-[#0B6B2D]"
-                >
-
-                  <option value="">
-                    Select a route
-                  </option>
-
-                  {availableRoutes.map(
-                    (route) => (
-                      <option
-                        key={route.id}
-                        value={route.id}
-                      >
-                        {
-                          route.route_name
-                        }
-                      </option>
-                    )
-                  )}
-
-                </select>
+                  options={
+                    routeOptions
+                  }
+                  icon={MapPin}
+                  placeholder="Select a route"
+                />
 
               </div>
 
