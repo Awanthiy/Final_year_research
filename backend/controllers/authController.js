@@ -934,6 +934,37 @@ const register = async (req, res) => {
     );
 
     // ------------------------------------------------------
+    // ADMIN NOTIFICATION
+    // ------------------------------------------------------
+
+    try {
+      await pool.query(
+        `
+        INSERT INTO admin_notifications
+        (
+          title,
+          message,
+          type,
+          reference_id,
+          is_read
+        )
+        VALUES (?, ?, ?, ?, FALSE)
+        `,
+        [
+          'New Farmer Registration',
+          `A new farmer ${full_name.trim()} (${farmerId}) has registered and is waiting for administrator approval.`,
+          'new_farmer',
+          result.insertId,
+        ]
+      );
+    } catch (notificationError) {
+      console.error(
+        'Admin notification insert error:',
+        notificationError
+      );
+    }
+
+    // ------------------------------------------------------
     // RESPONSE
     // ------------------------------------------------------
 
