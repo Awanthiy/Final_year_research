@@ -29,12 +29,7 @@ const ITEMS_PER_PAGE = 10;
 // SUMMARY CARD
 // ==========================================================
 
-function SummaryCard({
-  title,
-  value,
-  icon: Icon,
-  iconClass,
-}) {
+function SummaryCard({ title, value, icon: Icon, iconClass }) {
   return (
     <div className="rounded-2xl border border-[#E7ECE9] bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
       <div className="flex items-center justify-between">
@@ -43,9 +38,7 @@ function SummaryCard({
             {title}
           </p>
 
-          <p className="mt-1 text-[20px] font-bold text-[#18211D]">
-            {value}
-          </p>
+          <p className="mt-1 text-[20px] font-bold text-[#18211D]">{value}</p>
         </div>
 
         <div
@@ -64,19 +57,12 @@ function SummaryCard({
 
 function StatusBadge({ status }) {
   const normalizedStatus =
-    typeof status === "string"
-      ? status.trim().toLowerCase()
-      : "";
+    typeof status === "string" ? status.trim().toLowerCase() : "";
 
   const styles = {
-    active:
-      "bg-[#EDF8F0] text-[#0B6B2D]",
-
-    pending:
-      "bg-[#FFF7E8] text-[#B76E00]",
-
-    rejected:
-      "bg-[#FFF1F0] text-[#D92D20]",
+    active: "bg-[#EDF8F0] text-[#0B6B2D]",
+    pending: "bg-[#FFF7E8] text-[#B76E00]",
+    rejected: "bg-[#FFF1F0] text-[#D92D20]",
   };
 
   const labels = {
@@ -88,13 +74,10 @@ function StatusBadge({ status }) {
   return (
     <span
       className={`inline-flex items-center rounded-full px-3 py-1.5 text-[10px] font-semibold ${
-        styles[normalizedStatus] ||
-        "bg-gray-50 text-gray-600"
+        styles[normalizedStatus] || "bg-gray-50 text-gray-600"
       }`}
     >
-      {labels[normalizedStatus] ||
-        status ||
-        "Unknown"}
+      {labels[normalizedStatus] || status || "Unknown"}
     </span>
   );
 }
@@ -103,41 +86,25 @@ function StatusBadge({ status }) {
 // CUSTOM DROPDOWN
 // ==========================================================
 
-function CustomDropdown({
-  value,
-  onChange,
-  options,
-  icon: Icon,
-  placeholder,
-}) {
+function CustomDropdown({ value, onChange, options, icon: Icon, placeholder }) {
   const [open, setOpen] = useState(false);
 
-  const selected = options.find(
-    (option) => option.value === value
-  );
+  const selected = options.find((option) => option.value === value);
 
   return (
     <div className="relative">
       <button
         type="button"
-        onClick={() =>
-          setOpen((prev) => !prev)
-        }
+        onClick={() => setOpen((prev) => !prev)}
         className="h-10 w-full min-w-[180px] rounded-xl border border-[#E7ECE9] bg-[#FAFBFA] px-4 text-[11px] text-[#18211D] transition hover:border-[#0B6B2D]"
       >
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
             {Icon && (
-              <Icon
-                size={14}
-                className="flex-shrink-0 text-[#98A2B3]"
-              />
+              <Icon size={14} className="flex-shrink-0 text-[#98A2B3]" />
             )}
 
-            <span className="truncate">
-              {selected?.label ||
-                placeholder}
-            </span>
+            <span className="truncate">{selected?.label || placeholder}</span>
           </div>
 
           <ChevronDown
@@ -151,12 +118,7 @@ function CustomDropdown({
 
       {open && (
         <>
-          <div
-            className="fixed inset-0 z-10"
-            onClick={() =>
-              setOpen(false)
-            }
-          />
+          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
 
           <div className="absolute z-20 mt-2 max-h-72 w-full overflow-y-auto rounded-xl border border-[#E7ECE9] bg-white shadow-lg">
             {options.length === 0 ? (
@@ -174,16 +136,10 @@ function CustomDropdown({
                   }}
                   className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-[10px] text-[#475467] transition hover:bg-[#EDF8F0]"
                 >
-                  <span className="truncate">
-                    {option.label}
-                  </span>
+                  <span className="truncate">{option.label}</span>
 
-                  {value ===
-                    option.value && (
-                    <Check
-                      size={14}
-                      className="flex-shrink-0 text-[#0B6B2D]"
-                    />
+                  {value === option.value && (
+                    <Check size={14} className="flex-shrink-0 text-[#0B6B2D]" />
                   )}
                 </button>
               ))
@@ -202,12 +158,9 @@ function CustomDropdown({
 export default function Farmers() {
   const navigate = useNavigate();
 
-  const [searchParams, setSearchParams] =
-    useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [farmers, setFarmers] = useState(
-    []
-  );
+  const [farmers, setFarmers] = useState([]);
 
   const [summary, setSummary] = useState({
     total: 0,
@@ -216,42 +169,29 @@ export default function Farmers() {
     rejected: 0,
   });
 
-  const [loading, setLoading] =
-    useState(true);
+  const [loading, setLoading] = useState(true);
 
-  const [refreshing, setRefreshing] =
-    useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const [error, setError] =
-    useState("");
+  const [error, setError] = useState("");
 
-  const [search, setSearch] =
-    useState(
-      searchParams.get("search") || ""
-    );
+  const [search, setSearch] = useState(searchParams.get("search") || "");
 
-  const [statusFilter, setStatusFilter] =
-    useState(
-      searchParams.get("status") ||
-        "all"
-    );
+  const [statusFilter, setStatusFilter] = useState(
+    searchParams.get("status") || "all"
+  );
 
-  const [areaFilter, setAreaFilter] =
-    useState(
-      searchParams.get("area") ||
-        "all"
-    );
+  const [areaFilter, setAreaFilter] = useState(
+    searchParams.get("area") || "all"
+  );
 
-  const [currentPage, setCurrentPage] =
-    useState(1);
+  const [currentPage, setCurrentPage] = useState(1);
 
   // ========================================================
   // FETCH FARMERS
   // ========================================================
 
-  const fetchFarmers = async (
-    showRefresh = false
-  ) => {
+  const fetchFarmers = async (showRefresh = false) => {
     try {
       if (showRefresh) {
         setRefreshing(true);
@@ -261,62 +201,37 @@ export default function Farmers() {
 
       setError("");
 
-      const params =
-        new URLSearchParams();
+      const params = new URLSearchParams();
 
-      if (
-        statusFilter &&
-        statusFilter !== "all"
-      ) {
-        params.append(
-          "status",
-          statusFilter
-        );
+      if (statusFilter && statusFilter !== "all") {
+        params.append("status", statusFilter);
       }
 
       if (search.trim()) {
-        params.append(
-          "search",
-          search.trim()
-        );
+        params.append("search", search.trim());
       }
 
-      const queryString =
-        params.toString();
+      const queryString = params.toString();
 
       const farmersUrl = queryString
         ? `${API_BASE_URL}?${queryString}`
         : API_BASE_URL;
 
-      const response = await fetch(
-        farmersUrl
-      );
+      const response = await fetch(farmersUrl);
 
       if (!response.ok) {
-        throw new Error(
-          `Failed to fetch farmers (${response.status})`
-        );
+        throw new Error(`Failed to fetch farmers (${response.status})`);
       }
 
-      const data =
-        await response.json();
+      const data = await response.json();
 
-      console.log(
-        "Farmers API response:",
-        data
-      );
+      console.log("Farmers API response:", data);
 
       if (!data.success) {
-        throw new Error(
-          data.message ||
-            "Failed to load farmers"
-        );
+        throw new Error(data.message || "Failed to load farmers");
       }
 
-      const farmerList =
-        Array.isArray(data.farmers)
-          ? data.farmers
-          : [];
+      const farmerList = Array.isArray(data.farmers) ? data.farmers : [];
 
       setFarmers(farmerList);
 
@@ -325,23 +240,14 @@ export default function Farmers() {
       // ----------------------------------------------------
 
       try {
-        const summaryResponse =
-          await fetch(
-            `${API_BASE_URL}/summary`
-          );
+        const summaryResponse = await fetch(`${API_BASE_URL}/summary`);
 
         if (summaryResponse.ok) {
-          const summaryData =
-            await summaryResponse.json();
+          const summaryData = await summaryResponse.json();
 
-          console.log(
-            "Farmers summary:",
-            summaryData
-          );
+          console.log("Farmers summary:", summaryData);
 
-          if (
-            summaryData.success
-          ) {
+          if (summaryData.success) {
             setSummary(
               summaryData.summary || {
                 total: 0,
@@ -352,24 +258,13 @@ export default function Farmers() {
             );
           }
         }
-      } catch (
-        summaryError
-      ) {
-        console.error(
-          "Summary fetch error:",
-          summaryError
-        );
+      } catch (summaryError) {
+        console.error("Summary fetch error:", summaryError);
       }
     } catch (err) {
-      console.error(
-        "Fetch farmers error:",
-        err
-      );
+      console.error("Fetch farmers error:", err);
 
-      setError(
-        err.message ||
-          "Unable to load farmers"
-      );
+      setError(err.message || "Unable to load farmers");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -392,35 +287,19 @@ export default function Farmers() {
     const params = {};
 
     if (search.trim()) {
-      params.search =
-        search.trim();
+      params.search = search.trim();
     }
 
-    if (
-      statusFilter &&
-      statusFilter !== "all"
-    ) {
-      params.status =
-        statusFilter;
+    if (statusFilter && statusFilter !== "all") {
+      params.status = statusFilter;
     }
 
-    if (
-      areaFilter &&
-      areaFilter !== "all"
-    ) {
-      params.area =
-        areaFilter;
+    if (areaFilter && areaFilter !== "all") {
+      params.area = areaFilter;
     }
 
-    setSearchParams(params, {
-      replace: true,
-    });
-  }, [
-    search,
-    statusFilter,
-    areaFilter,
-    setSearchParams,
-  ]);
+    setSearchParams(params, { replace: true });
+  }, [search, statusFilter, areaFilter, setSearchParams]);
 
   // ========================================================
   // RESET PAGE WHEN FILTERS CHANGE
@@ -428,11 +307,7 @@ export default function Farmers() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [
-    search,
-    statusFilter,
-    areaFilter,
-  ]);
+  }, [search, statusFilter, areaFilter]);
 
   // ========================================================
   // GET ALL UNIQUE ROUTES FROM API
@@ -443,35 +318,20 @@ export default function Farmers() {
 
     farmers.forEach((farmer) => {
       const route =
-        typeof farmer.route_name ===
-        "string"
-          ? farmer.route_name.trim()
-          : "";
+        typeof farmer.route_name === "string" ? farmer.route_name.trim() : "";
 
       if (!route) {
         return;
       }
 
-      const normalizedRoute =
-        route.toLowerCase();
+      const normalizedRoute = route.toLowerCase();
 
-      if (
-        !routeMap.has(
-          normalizedRoute
-        )
-      ) {
-        routeMap.set(
-          normalizedRoute,
-          route
-        );
+      if (!routeMap.has(normalizedRoute)) {
+        routeMap.set(normalizedRoute, route);
       }
     });
 
-    return Array.from(
-      routeMap.values()
-    ).sort((a, b) =>
-      a.localeCompare(b)
-    );
+    return Array.from(routeMap.values()).sort((a, b) => a.localeCompare(b));
   }, [farmers]);
 
   // ========================================================
@@ -480,16 +340,11 @@ export default function Farmers() {
 
   const areaOptions = useMemo(() => {
     return [
-      {
-        value: "all",
-        label: "All Areas",
-      },
-      ...availableRoutes.map(
-        (route) => ({
-          value: route,
-          label: route,
-        })
-      ),
+      { value: "all", label: "All Areas" },
+      ...availableRoutes.map((route) => ({
+        value: route,
+        label: route,
+      })),
     ];
   }, [availableRoutes]);
 
@@ -498,38 +353,21 @@ export default function Farmers() {
   // ========================================================
 
   const filteredFarmers = useMemo(() => {
-    if (
-      !areaFilter ||
-      areaFilter === "all"
-    ) {
+    if (!areaFilter || areaFilter === "all") {
       return farmers;
     }
 
-    const selectedRoute =
-      areaFilter
-        .trim()
-        .toLowerCase();
+    const selectedRoute = areaFilter.trim().toLowerCase();
 
-    return farmers.filter(
-      (farmer) => {
-        const farmerRoute =
-          typeof farmer.route_name ===
-          "string"
-            ? farmer.route_name
-                .trim()
-                .toLowerCase()
-            : "";
+    return farmers.filter((farmer) => {
+      const farmerRoute =
+        typeof farmer.route_name === "string"
+          ? farmer.route_name.trim().toLowerCase()
+          : "";
 
-        return (
-          farmerRoute ===
-          selectedRoute
-        );
-      }
-    );
-  }, [
-    farmers,
-    areaFilter,
-  ]);
+      return farmerRoute === selectedRoute;
+    });
+  }, [farmers, areaFilter]);
 
   // ========================================================
   // PAGINATION
@@ -537,67 +375,37 @@ export default function Farmers() {
 
   const totalPages = Math.max(
     1,
-    Math.ceil(
-      filteredFarmers.length /
-        ITEMS_PER_PAGE
-    )
+    Math.ceil(filteredFarmers.length / ITEMS_PER_PAGE)
   );
 
-  const safeCurrentPage =
-    Math.min(
-      Math.max(currentPage, 1),
-      totalPages
-    );
+  const safeCurrentPage = Math.min(Math.max(currentPage, 1), totalPages);
 
-  const startIndex =
-    (safeCurrentPage - 1) *
-    ITEMS_PER_PAGE;
+  const startIndex = (safeCurrentPage - 1) * ITEMS_PER_PAGE;
 
-  const endIndex =
-    startIndex +
-    ITEMS_PER_PAGE;
+  const endIndex = startIndex + ITEMS_PER_PAGE;
 
-  const paginatedFarmers =
-    filteredFarmers.slice(
-      startIndex,
-      endIndex
-    );
+  const paginatedFarmers = filteredFarmers.slice(startIndex, endIndex);
 
   // ========================================================
   // PAGE SAFETY
   // ========================================================
 
   useEffect(() => {
-    if (
-      currentPage !==
-      safeCurrentPage
-    ) {
-      setCurrentPage(
-        safeCurrentPage
-      );
+    if (currentPage !== safeCurrentPage) {
+      setCurrentPage(safeCurrentPage);
     }
-  }, [
-    currentPage,
-    safeCurrentPage,
-  ]);
+  }, [currentPage, safeCurrentPage]);
 
   // ========================================================
   // PAGINATION FUNCTIONS
   // ========================================================
 
   const goToPreviousPage = () => {
-    setCurrentPage((page) =>
-      Math.max(1, page - 1)
-    );
+    setCurrentPage((page) => Math.max(1, page - 1));
   };
 
   const goToNextPage = () => {
-    setCurrentPage((page) =>
-      Math.min(
-        totalPages,
-        page + 1
-      )
-    );
+    setCurrentPage((page) => Math.min(totalPages, page + 1));
   };
 
   // ========================================================
@@ -612,31 +420,17 @@ export default function Farmers() {
   };
 
   const hasFilters =
-    search.trim() !== "" ||
-    statusFilter !== "all" ||
-    areaFilter !== "all";
+    search.trim() !== "" || statusFilter !== "all" || areaFilter !== "all";
 
   // ========================================================
   // STATUS OPTIONS
   // ========================================================
 
   const statusOptions = [
-    {
-      value: "all",
-      label: "All Status",
-    },
-    {
-      value: "pending",
-      label: "Pending",
-    },
-    {
-      value: "active",
-      label: "Active",
-    },
-    {
-      value: "rejected",
-      label: "Rejected",
-    },
+    { value: "all", label: "All Status" },
+    { value: "pending", label: "Pending" },
+    { value: "active", label: "Active" },
+    { value: "rejected", label: "Rejected" },
   ];
 
   // ========================================================
@@ -647,14 +441,9 @@ export default function Farmers() {
     return (
       <div className="min-h-[500px] flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <RefreshCw
-            size={20}
-            className="animate-spin text-[#0B6B2D]"
-          />
+          <RefreshCw size={20} className="animate-spin text-[#0B6B2D]" />
 
-          <p className="text-[11px] text-[#667085]">
-            Loading farmers...
-          </p>
+          <p className="text-[11px] text-[#667085]">Loading farmers...</p>
         </div>
       </div>
     );
@@ -667,39 +456,17 @@ export default function Farmers() {
   return (
     <div className="w-full">
       {/* ==================================================
-          HEADER
+          PAGE ACTION (title removed)
       ================================================== */}
 
-      <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <h1 className="text-[20px] font-bold text-[#18211D]">
-            Farmers
-          </h1>
-
-          <p className="mt-1 text-[10px] text-[#667085]">
-            Manage registered farmers
-            and their collection
-            information.
-          </p>
-        </div>
-
+      <div className="mb-5 flex justify-end">
         <button
           type="button"
-          onClick={() =>
-            fetchFarmers(true)
-          }
+          onClick={() => fetchFarmers(true)}
           disabled={refreshing}
           className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#0B6B2D] px-4 text-[10px] font-semibold text-white transition hover:bg-[#095B26] disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <RefreshCw
-            size={14}
-            className={
-              refreshing
-                ? "animate-spin"
-                : ""
-            }
-          />
-
+          <RefreshCw size={14} className={refreshing ? "animate-spin" : ""} />
           Refresh
         </button>
       </div>
@@ -714,9 +481,7 @@ export default function Farmers() {
 
           <button
             type="button"
-            onClick={() =>
-              fetchFarmers(true)
-            }
+            onClick={() => fetchFarmers(true)}
             className="rounded-lg px-2 py-1 text-[10px] font-semibold hover:bg-[#FDE8E6]"
           >
             Retry
@@ -775,25 +540,17 @@ export default function Farmers() {
             <input
               type="text"
               value={search}
-              onChange={(e) =>
-                setSearch(
-                  e.target.value
-                )
-              }
+              onChange={(e) => setSearch(e.target.value)}
               placeholder="Search farmer ID, name, NIC, phone or route..."
               className={`h-10 w-full rounded-xl border border-[#E7ECE9] bg-[#FAFBFA] pl-9 ${
-                search
-                  ? "pr-10"
-                  : "pr-3"
+                search ? "pr-10" : "pr-3"
               } text-[11px] text-[#18211D] outline-none transition focus:border-[#0B6B2D] focus:bg-white`}
             />
 
             {search && (
               <button
                 type="button"
-                onClick={() =>
-                  setSearch("")
-                }
+                onClick={() => setSearch("")}
                 className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-[#98A2B3] transition hover:bg-[#EDF8F0] hover:text-[#0B6B2D]"
                 title="Clear search"
               >
@@ -806,9 +563,7 @@ export default function Farmers() {
 
           <CustomDropdown
             value={statusFilter}
-            onChange={
-              setStatusFilter
-            }
+            onChange={setStatusFilter}
             options={statusOptions}
             placeholder="All Status"
           />
@@ -846,67 +601,42 @@ export default function Farmers() {
           <table className="w-full min-w-[1050px]">
             <thead>
               <tr className="border-b border-[#EEF1EF] bg-[#FAFBFA]">
-                <th className="px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
-                  Farmer ID
-                </th>
-
-                <th className="px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
-                  Farmer
-                </th>
-
-                <th className="px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
-                  NIC
-                </th>
-
-                <th className="px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
-                  Phone
-                </th>
-
-                <th className="px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
-                  Route
-                </th>
-
-                <th className="px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
-                  Total Weight
-                </th>
-
-                <th className="px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
-                  Collections
-                </th>
-
-                <th className="px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
-                  Status
-                </th>
-
-                <th className="px-5 py-3 text-right text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
-                  Action
-                </th>
+                {[
+                  ["Farmer ID", "text-left"],
+                  ["Farmer", "text-left"],
+                  ["NIC", "text-left"],
+                  ["Phone", "text-left"],
+                  ["Route", "text-left"],
+                  ["Total Weight", "text-left"],
+                  ["Collections", "text-left"],
+                  ["Status", "text-left"],
+                  ["Action", "text-right"],
+                ].map(([heading, align]) => (
+                  <th
+                    key={heading}
+                    className={`px-5 py-3 ${align} text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]`}
+                  >
+                    {heading}
+                  </th>
+                ))}
               </tr>
             </thead>
 
             <tbody>
               {/* EMPTY */}
 
-              {paginatedFarmers.length ===
-                0 && (
+              {paginatedFarmers.length === 0 && (
                 <tr>
-                  <td
-                    colSpan="9"
-                    className="px-5 py-12 text-center"
-                  >
+                  <td colSpan="9" className="px-5 py-12 text-center">
                     <div className="flex flex-col items-center">
-                      <Users
-                        size={28}
-                        className="text-[#98A2B3]"
-                      />
+                      <Users size={28} className="text-[#98A2B3]" />
 
                       <p className="mt-3 text-[12px] font-semibold text-[#475467]">
                         No farmers found
                       </p>
 
                       <p className="mt-1 text-[10px] text-[#98A2B3]">
-                        Try changing your
-                        search or filter.
+                        Try changing your search or filter.
                       </p>
                     </div>
                   </td>
@@ -915,142 +645,110 @@ export default function Farmers() {
 
               {/* DATA */}
 
-              {paginatedFarmers.map(
-                (farmer) => {
-                  const totalWeight =
-                    Number(
-                      farmer.total_weight
-                    ) || 0;
+              {paginatedFarmers.map((farmer) => {
+                const totalWeight = Number(farmer.total_weight) || 0;
 
-                  const collectionCount =
-                    Number(
-                      farmer.collections
-                    ) || 0;
+                const collectionCount = Number(farmer.collections) || 0;
 
-                  return (
-                    <tr
-                      key={
-                        farmer.id ||
-                        farmer.farmer_id
-                      }
-                      className="border-b border-[#EEF1EF] last:border-b-0 transition hover:bg-[#FAFBFA]"
-                    >
-                      {/* FARMER ID */}
+                return (
+                  <tr
+                    key={farmer.id || farmer.farmer_id}
+                    className="border-b border-[#EEF1EF] last:border-b-0 transition hover:bg-[#FAFBFA]"
+                  >
+                    {/* FARMER ID */}
 
-                      <td className="px-5 py-4">
-                        <p className="text-[11px] font-bold text-[#0B6B2D]">
-                          {farmer.farmer_id ||
-                            "---"}
+                    <td className="px-5 py-4">
+                      <p className="text-[11px] font-bold text-[#0B6B2D]">
+                        {farmer.farmer_id || "---"}
+                      </p>
+                    </td>
+
+                    {/* FARMER */}
+
+                    <td className="px-5 py-4">
+                      <div>
+                        <p className="text-[11px] font-semibold text-[#18211D]">
+                          {farmer.full_name || "---"}
                         </p>
-                      </td>
 
-                      {/* FARMER */}
-
-                      <td className="px-5 py-4">
-                        <div>
-                          <p className="text-[11px] font-semibold text-[#18211D]">
-                            {farmer.full_name ||
-                              "---"}
-                          </p>
-
-                          <p className="mt-1 text-[9px] text-[#98A2B3]">
-                            {farmer.district ||
-                              "Sri Lanka"}
-                          </p>
-                        </div>
-                      </td>
-
-                      {/* NIC */}
-
-                      <td className="px-5 py-4">
-                        <p className="text-[10px] font-medium text-[#475467]">
-                          {farmer.nic_number ||
-                            "---"}
+                        <p className="mt-1 text-[9px] text-[#98A2B3]">
+                          {farmer.district || "Sri Lanka"}
                         </p>
-                      </td>
+                      </div>
+                    </td>
 
-                      {/* PHONE */}
+                    {/* NIC */}
 
-                      <td className="px-5 py-4">
-                        <p className="text-[10px] font-medium text-[#475467]">
-                          {farmer.phone_number ||
-                            "---"}
-                        </p>
-                      </td>
+                    <td className="px-5 py-4">
+                      <p className="text-[10px] font-medium text-[#475467]">
+                        {farmer.nic_number || "---"}
+                      </p>
+                    </td>
 
-                      {/* ROUTE */}
+                    {/* PHONE */}
 
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-1.5">
-                          <MapPin
-                            size={13}
-                            className="text-[#0B6B2D]"
-                          />
+                    <td className="px-5 py-4">
+                      <p className="text-[10px] font-medium text-[#475467]">
+                        {farmer.phone_number || "---"}
+                      </p>
+                    </td>
 
-                          <span className="text-[10px] font-medium text-[#475467]">
-                            {farmer.route_name ||
-                              "---"}
-                          </span>
-                        </div>
-                      </td>
+                    {/* ROUTE */}
 
-                      {/* TOTAL WEIGHT */}
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-1.5">
+                        <MapPin size={13} className="text-[#0B6B2D]" />
 
-                      <td className="px-5 py-4">
-                        <div className="flex items-baseline">
-                          <span className="text-[10px] font-semibold text-[#18211D]">
-                            {totalWeight.toFixed(
-                              1
-                            )}
-                          </span>
-
-                          <span className="ml-1 text-[9px] text-[#98A2B3]">
-                            kg
-                          </span>
-                        </div>
-                      </td>
-
-                      {/* COLLECTIONS */}
-
-                      <td className="px-5 py-4">
-                        <span className="text-[10px] font-semibold text-[#18211D]">
-                          {collectionCount}
+                        <span className="text-[10px] font-medium text-[#475467]">
+                          {farmer.route_name || "---"}
                         </span>
-                      </td>
+                      </div>
+                    </td>
 
-                      {/* STATUS */}
+                    {/* TOTAL WEIGHT */}
 
-                      <td className="px-5 py-4">
-                        <StatusBadge
-                          status={
-                            farmer.status
-                          }
-                        />
-                      </td>
+                    <td className="px-5 py-4">
+                      <div className="flex items-baseline">
+                        <span className="text-[10px] font-semibold text-[#18211D]">
+                          {totalWeight.toFixed(1)}
+                        </span>
 
-                      {/* ACTION */}
+                        <span className="ml-1 text-[9px] text-[#98A2B3]">
+                          kg
+                        </span>
+                      </div>
+                    </td>
 
-                      <td className="px-5 py-4 text-right">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            navigate(
-                              `/farmers/${farmer.farmer_id}`
-                            )
-                          }
-                          disabled={
-                            !farmer.farmer_id
-                          }
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E7ECE9] bg-white text-[#475467] transition hover:border-[#0B6B2D] hover:bg-[#EDF8F0] hover:text-[#0B6B2D] disabled:cursor-not-allowed disabled:opacity-40"
-                          title="View Farmer Details"
-                        >
-                          <Eye size={15} />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                }
-              )}
+                    {/* COLLECTIONS */}
+
+                    <td className="px-5 py-4">
+                      <span className="text-[10px] font-semibold text-[#18211D]">
+                        {collectionCount}
+                      </span>
+                    </td>
+
+                    {/* STATUS */}
+
+                    <td className="px-5 py-4">
+                      <StatusBadge status={farmer.status} />
+                    </td>
+
+                    {/* ACTION */}
+
+                    <td className="px-5 py-4 text-right">
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/farmers/${farmer.farmer_id}`)}
+                        disabled={!farmer.farmer_id}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E7ECE9] bg-white text-[#475467] transition hover:border-[#0B6B2D] hover:bg-[#EDF8F0] hover:text-[#0B6B2D] disabled:cursor-not-allowed disabled:opacity-40"
+                        title="View Farmer Details"
+                      >
+                        <Eye size={15} />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -1059,8 +757,7 @@ export default function Farmers() {
             PAGINATION
         ================================================== */}
 
-        {filteredFarmers.length >
-          0 && (
+        {filteredFarmers.length > 0 && (
           <div className="flex flex-col gap-3 border-t border-[#EEF1EF] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-[10px] text-[#667085]">
               Showing{" "}
@@ -1069,10 +766,7 @@ export default function Farmers() {
               </span>{" "}
               to{" "}
               <span className="font-semibold text-[#18211D]">
-                {Math.min(
-                  endIndex,
-                  filteredFarmers.length
-                )}
+                {Math.min(endIndex, filteredFarmers.length)}
               </span>{" "}
               of{" "}
               <span className="font-semibold text-[#18211D]">
@@ -1084,41 +778,26 @@ export default function Farmers() {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                disabled={
-                  safeCurrentPage === 1
-                }
-                onClick={
-                  goToPreviousPage
-                }
+                disabled={safeCurrentPage === 1}
+                onClick={goToPreviousPage}
                 className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E7ECE9] bg-white text-[#475467] transition hover:bg-[#F5F7F6] disabled:cursor-not-allowed disabled:opacity-40"
                 aria-label="Previous page"
               >
-                <ChevronLeft
-                  size={14}
-                />
+                <ChevronLeft size={14} />
               </button>
 
               <span className="min-w-[70px] text-center text-[10px] font-medium text-[#667085]">
-                Page{" "}
-                {safeCurrentPage} of{" "}
-                {totalPages}
+                Page {safeCurrentPage} of {totalPages}
               </span>
 
               <button
                 type="button"
-                disabled={
-                  safeCurrentPage ===
-                  totalPages
-                }
-                onClick={
-                  goToNextPage
-                }
+                disabled={safeCurrentPage === totalPages}
+                onClick={goToNextPage}
                 className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E7ECE9] bg-white text-[#475467] transition hover:bg-[#F5F7F6] disabled:cursor-not-allowed disabled:opacity-40"
                 aria-label="Next page"
               >
-                <ChevronRight
-                  size={14}
-                />
+                <ChevronRight size={14} />
               </button>
             </div>
           </div>
