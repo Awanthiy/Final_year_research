@@ -18,7 +18,8 @@ import {
   TrendingUp,
   CalendarDays,
   AlertCircle,
-  Eye,
+  ChevronDown,
+  Check,
 } from "lucide-react";
 
 import {
@@ -75,6 +76,89 @@ const formatDate = (value) => {
 };
 
 /* =========================================================
+   CUSTOM DROPDOWN (same style as Collectors / Farmers pages)
+========================================================= */
+
+function CustomDropdown({
+  value,
+  onChange,
+  options,
+  icon: Icon,
+  placeholder,
+  disabled = false,
+}) {
+  const [open, setOpen] = useState(false);
+
+  const selected = options.find((option) => option.value === value);
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setOpen((prev) => !prev)}
+        className="h-10 w-full rounded-xl border border-[#E7ECE9] bg-[#FAFBFA] px-4 text-[11px] text-[#18211D] transition hover:border-[#0B6B2D] disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2">
+            {Icon && (
+              <Icon size={14} className="flex-shrink-0 text-[#98A2B3]" />
+            )}
+
+            <span
+              className={`truncate ${
+                selected ? "" : "text-[#98A2B3]"
+              }`}
+            >
+              {selected?.label || placeholder}
+            </span>
+          </div>
+
+          <ChevronDown
+            size={14}
+            className={`flex-shrink-0 transition-transform ${
+              open ? "rotate-180" : ""
+            }`}
+          />
+        </div>
+      </button>
+
+      {open && (
+        <>
+          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
+
+          <div className="absolute z-20 mt-2 max-h-72 w-full overflow-y-auto rounded-xl border border-[#E7ECE9] bg-white shadow-lg">
+            {options.length === 0 ? (
+              <div className="px-4 py-3 text-[10px] text-[#98A2B3]">
+                No routes available
+              </div>
+            ) : (
+              options.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => {
+                    onChange(option.value);
+                    setOpen(false);
+                  }}
+                  className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-[10px] text-[#475467] transition hover:bg-[#EDF8F0]"
+                >
+                  <span className="truncate">{option.label}</span>
+
+                  {value === option.value && (
+                    <Check size={14} className="flex-shrink-0 text-[#0B6B2D]" />
+                  )}
+                </button>
+              ))
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/* =========================================================
    STATUS BADGE
 ========================================================= */
 
@@ -96,8 +180,7 @@ const StatusBadge = ({ status }) => {
   return (
     <span
       className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ${
-        styles[normalizedStatus] ||
-        "bg-[#F2F4F7] text-[#667085]"
+        styles[normalizedStatus] || "bg-[#F2F4F7] text-[#667085]"
       }`}
     >
       {labels[normalizedStatus] || status || "Unknown"}
@@ -127,8 +210,7 @@ const CollectionStatusBadge = ({ status }) => {
   return (
     <span
       className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ${
-        styles[normalizedStatus] ||
-        "bg-[#F2F4F7] text-[#667085]"
+        styles[normalizedStatus] || "bg-[#F2F4F7] text-[#667085]"
       }`}
     >
       {labels[normalizedStatus] || status || "Unknown"}
@@ -152,18 +234,14 @@ const SummaryCard = ({
     <div className="rounded-2xl border border-[#E7ECE9] bg-white p-5 shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-[11px] font-medium text-[#667085]">
-            {title}
-          </p>
+          <p className="text-[11px] font-medium text-[#667085]">{title}</p>
 
           <p className="mt-2 text-[24px] font-bold tracking-[-0.03em] text-[#18211D]">
             {value}
           </p>
 
           {subtitle && (
-            <p className="mt-1 text-[9px] text-[#98A2B3]">
-              {subtitle}
-            </p>
+            <p className="mt-1 text-[9px] text-[#98A2B3]">{subtitle}</p>
           )}
         </div>
 
@@ -181,11 +259,7 @@ const SummaryCard = ({
    INFO ITEM
 ========================================================= */
 
-const InfoItem = ({
-  icon: Icon,
-  label,
-  value,
-}) => {
+const InfoItem = ({ icon: Icon, label, value }) => {
   return (
     <div className="flex items-start gap-3">
       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F3F8F4] text-[#0B6B2D]">
@@ -209,12 +283,7 @@ const InfoItem = ({
    SECTION HEADER
 ========================================================= */
 
-const SectionHeader = ({
-  icon: Icon,
-  title,
-  description,
-  rightContent,
-}) => {
+const SectionHeader = ({ icon: Icon, title, description, rightContent }) => {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF1EF] px-5 py-4">
       <div className="flex items-center gap-3">
@@ -223,14 +292,10 @@ const SectionHeader = ({
         </div>
 
         <div>
-          <h2 className="text-[14px] font-bold text-[#18211D]">
-            {title}
-          </h2>
+          <h2 className="text-[14px] font-bold text-[#18211D]">{title}</h2>
 
           {description && (
-            <p className="mt-1 text-[9px] text-[#667085]">
-              {description}
-            </p>
+            <p className="mt-1 text-[9px] text-[#667085]">{description}</p>
           )}
         </div>
       </div>
@@ -241,42 +306,10 @@ const SectionHeader = ({
 };
 
 /* =========================================================
-   ASSIGNMENT CARD
-========================================================= */
-
-const AssignmentCard = ({
-  icon: Icon,
-  label,
-  value,
-}) => {
-  return (
-    <div className="rounded-xl border border-[#E7ECE9] bg-[#FAFCFB] p-4">
-      <div className="flex items-start gap-3">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#EDF6F0] text-[#0B6B2D]">
-          <Icon size={15} />
-        </div>
-
-        <div className="min-w-0">
-          <p className="text-[9px] font-medium uppercase tracking-[0.04em] text-[#98A2B3]">
-            {label}
-          </p>
-
-          <p className="mt-1 break-words text-[10px] font-semibold text-[#18211D]">
-            {value || "Not Assigned"}
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-/* =========================================================
    EMPTY CHART
 ========================================================= */
 
-const EmptyChart = ({
-  message = "No monthly data available.",
-}) => {
+const EmptyChart = ({ message = "No monthly data available." }) => {
   return (
     <div className="flex h-[280px] flex-col items-center justify-center text-center">
       <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F3F8F4] text-[#98A2B3]">
@@ -295,23 +328,17 @@ const EmptyChart = ({
 };
 
 /* =========================================================
-   CHART TOOLTIP - COLLECTION
+   CHART TOOLTIPS
 ========================================================= */
 
-const CollectionTooltip = ({
-  active,
-  payload,
-  label,
-}) => {
+const CollectionTooltip = ({ active, payload, label }) => {
   if (!active || !payload || !payload.length) {
     return null;
   }
 
   return (
     <div className="rounded-xl border border-[#E7ECE9] bg-white px-3 py-2 shadow-lg">
-      <p className="text-[9px] font-semibold text-[#667085]">
-        {label}
-      </p>
+      <p className="text-[9px] font-semibold text-[#667085]">{label}</p>
 
       <p className="mt-1 text-[10px] font-bold text-[#0B6B2D]">
         {formatNumber(payload[0]?.value)} kg
@@ -320,24 +347,14 @@ const CollectionTooltip = ({
   );
 };
 
-/* =========================================================
-   CHART TOOLTIP - EARNINGS
-========================================================= */
-
-const EarningsTooltip = ({
-  active,
-  payload,
-  label,
-}) => {
+const EarningsTooltip = ({ active, payload, label }) => {
   if (!active || !payload || !payload.length) {
     return null;
   }
 
   return (
     <div className="rounded-xl border border-[#E7ECE9] bg-white px-3 py-2 shadow-lg">
-      <p className="text-[9px] font-semibold text-[#667085]">
-        {label}
-      </p>
+      <p className="text-[9px] font-semibold text-[#667085]">{label}</p>
 
       <p className="mt-1 text-[10px] font-bold text-[#2563EB]">
         {formatCurrency(payload[0]?.value)}
@@ -357,33 +374,19 @@ const FarmerRegistrationDetails = () => {
   const [farmer, setFarmer] = useState(null);
   const [routes, setRoutes] = useState([]);
 
-  const [selectedRouteId, setSelectedRouteId] =
-    useState("");
+  const [selectedRouteId, setSelectedRouteId] = useState("");
 
-  const [collectionSummary, setCollectionSummary] =
-    useState(null);
+  const [collectionSummary, setCollectionSummary] = useState(null);
 
-  const [isLoading, setIsLoading] =
-    useState(true);
-
-  const [isRefreshing, setIsRefreshing] =
-    useState(false);
-
-  const [routesLoading, setRoutesLoading] =
-    useState(true);
-
-  const [summaryLoading, setSummaryLoading] =
-    useState(false);
-
-  const [actionLoading, setActionLoading] =
-    useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [routesLoading, setRoutesLoading] = useState(true);
+  const [summaryLoading, setSummaryLoading] = useState(false);
+  const [actionLoading, setActionLoading] = useState(false);
 
   const [error, setError] = useState("");
-  const [actionError, setActionError] =
-    useState("");
-
-  const [successMessage, setSuccessMessage] =
-    useState("");
+  const [actionError, setActionError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
 
   /* =======================================================
      LOAD FARMER
@@ -395,36 +398,23 @@ const FarmerRegistrationDetails = () => {
     try {
       setError("");
 
-      const response = await fetch(
-        `${FARMER_API}/${farmerId}`
-      );
+      const response = await fetch(`${FARMER_API}/${farmerId}`);
 
       const data = await response.json();
 
       if (!response.ok || !data.success) {
-        throw new Error(
-          data.message ||
-            "Failed to load farmer details."
-        );
+        throw new Error(data.message || "Failed to load farmer details.");
       }
 
       setFarmer(data.farmer);
 
       setSelectedRouteId(
-        data.farmer?.route_id
-          ? String(data.farmer.route_id)
-          : ""
+        data.farmer?.route_id ? String(data.farmer.route_id) : ""
       );
     } catch (err) {
-      console.error(
-        "Load farmer error:",
-        err
-      );
+      console.error("Load farmer error:", err);
 
-      setError(
-        err.message ||
-          "Could not load farmer details."
-      );
+      setError(err.message || "Could not load farmer details.");
 
       throw err;
     }
@@ -438,30 +428,19 @@ const FarmerRegistrationDetails = () => {
     try {
       setRoutesLoading(true);
 
-      const response = await fetch(
-        ROUTES_API
-      );
+      const response = await fetch(ROUTES_API);
 
       const data = await response.json();
 
       if (!response.ok || !data.success) {
-        throw new Error(
-          data.message ||
-            "Failed to load collection routes."
-        );
+        throw new Error(data.message || "Failed to load collection routes.");
       }
 
       setRoutes(data.routes || []);
     } catch (err) {
-      console.error(
-        "Load routes error:",
-        err
-      );
+      console.error("Load routes error:", err);
 
-      setActionError(
-        err.message ||
-          "Failed to load collection routes."
-      );
+      setActionError(err.message || "Failed to load collection routes.");
     } finally {
       setRoutesLoading(false);
     }
@@ -471,46 +450,33 @@ const FarmerRegistrationDetails = () => {
      LOAD COLLECTION SUMMARY
   ======================================================= */
 
-  const loadCollectionSummary =
-    useCallback(async () => {
-      if (!farmerId) return;
+  const loadCollectionSummary = useCallback(async () => {
+    if (!farmerId) return;
 
-      try {
-        setSummaryLoading(true);
+    try {
+      setSummaryLoading(true);
 
-        const response = await fetch(
-          COLLECTION_SUMMARY_API(farmerId)
-        );
+      const response = await fetch(COLLECTION_SUMMARY_API(farmerId));
 
-        const data = await response.json();
+      const data = await response.json();
 
-        if (!response.ok || !data.success) {
-          throw new Error(
-            data.message ||
-              "Failed to load collection summary."
-          );
-        }
-
-        setCollectionSummary({
-          summary: data.summary || {},
-          monthly: Array.isArray(data.monthly)
-            ? data.monthly
-            : [],
-          recent: Array.isArray(data.recent)
-            ? data.recent
-            : [],
-        });
-      } catch (err) {
-        console.error(
-          "Collection summary error:",
-          err
-        );
-
-        setCollectionSummary(null);
-      } finally {
-        setSummaryLoading(false);
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Failed to load collection summary.");
       }
-    }, [farmerId]);
+
+      setCollectionSummary({
+        summary: data.summary || {},
+        monthly: Array.isArray(data.monthly) ? data.monthly : [],
+        recent: Array.isArray(data.recent) ? data.recent : [],
+      });
+    } catch (err) {
+      console.error("Collection summary error:", err);
+
+      setCollectionSummary(null);
+    } finally {
+      setSummaryLoading(false);
+    }
+  }, [farmerId]);
 
   /* =======================================================
      INITIAL LOAD
@@ -524,16 +490,10 @@ const FarmerRegistrationDetails = () => {
         setIsLoading(true);
         setError("");
 
-        await Promise.all([
-          loadFarmer(),
-          loadRoutes(),
-        ]);
+        await Promise.all([loadFarmer(), loadRoutes()]);
       } catch (err) {
         if (mounted) {
-          setError(
-            err.message ||
-              "Could not load farmer details."
-          );
+          setError(err.message || "Could not load farmer details.");
         }
       } finally {
         if (mounted) {
@@ -547,29 +507,34 @@ const FarmerRegistrationDetails = () => {
     return () => {
       mounted = false;
     };
-  }, [
-    loadFarmer,
-    loadRoutes,
-  ]);
+  }, [loadFarmer, loadRoutes]);
 
   /* =======================================================
      LOAD COLLECTIONS WHEN ACTIVE / REJECTED
   ======================================================= */
 
   useEffect(() => {
-    if (
-      farmer &&
-      String(farmer.status).toLowerCase() !==
-        "pending"
-    ) {
+    if (farmer && String(farmer.status).toLowerCase() !== "pending") {
       loadCollectionSummary();
     } else {
       setCollectionSummary(null);
     }
-  }, [
-    farmer,
-    loadCollectionSummary,
-  ]);
+  }, [farmer, loadCollectionSummary]);
+
+  /* =======================================================
+     ROUTE OPTIONS (only routes from the routes table)
+  ======================================================= */
+
+  const routeOptions = useMemo(
+    () =>
+      routes.map((route) => ({
+        value: String(route.id),
+        label: route.collection_center
+          ? `${route.route_name} — ${route.collection_center}`
+          : route.route_name,
+      })),
+    [routes]
+  );
 
   /* =======================================================
      SELECTED ROUTE
@@ -580,15 +545,8 @@ const FarmerRegistrationDetails = () => {
       return null;
     }
 
-    return routes.find(
-      (route) =>
-        String(route.id) ===
-        String(selectedRouteId)
-    );
-  }, [
-    routes,
-    selectedRouteId,
-  ]);
+    return routes.find((route) => String(route.id) === String(selectedRouteId));
+  }, [routes, selectedRouteId]);
 
   /* =======================================================
      APPROVE
@@ -615,33 +573,24 @@ const FarmerRegistrationDetails = () => {
       setActionError("");
       setSuccessMessage("");
 
-      const response = await fetch(
-        `${FARMER_API}/${farmerId}/approve`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type":
-              "application/json",
-          },
-          body: JSON.stringify({
-            route_id:
-              Number(selectedRouteId),
-          }),
-        }
-      );
+      const response = await fetch(`${FARMER_API}/${farmerId}/approve`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          route_id: Number(selectedRouteId),
+        }),
+      });
 
       const data = await response.json();
 
       if (!response.ok || !data.success) {
-        throw new Error(
-          data.message ||
-            "Failed to approve farmer."
-        );
+        throw new Error(data.message || "Failed to approve farmer.");
       }
 
       setSuccessMessage(
-        data.message ||
-          "Farmer approved and route assigned successfully."
+        data.message || "Farmer approved and route assigned successfully."
       );
 
       await loadFarmer();
@@ -652,15 +601,9 @@ const FarmerRegistrationDetails = () => {
         setSuccessMessage("");
       }, 4000);
     } catch (err) {
-      console.error(
-        "Approve farmer error:",
-        err
-      );
+      console.error("Approve farmer error:", err);
 
-      setActionError(
-        err.message ||
-          "Failed to approve farmer."
-      );
+      setActionError(err.message || "Failed to approve farmer.");
     } finally {
       setActionLoading(false);
     }
@@ -674,9 +617,7 @@ const FarmerRegistrationDetails = () => {
     if (!farmerId) return;
 
     const confirmed = window.confirm(
-      `Are you sure you want to reject ${
-        farmer?.full_name || "this farmer"
-      }?`
+      `Are you sure you want to reject ${farmer?.full_name || "this farmer"}?`
     );
 
     if (!confirmed) return;
@@ -686,25 +627,18 @@ const FarmerRegistrationDetails = () => {
       setActionError("");
       setSuccessMessage("");
 
-      const response = await fetch(
-        `${FARMER_API}/${farmerId}/reject`,
-        {
-          method: "PATCH",
-        }
-      );
+      const response = await fetch(`${FARMER_API}/${farmerId}/reject`, {
+        method: "PATCH",
+      });
 
       const data = await response.json();
 
       if (!response.ok || !data.success) {
-        throw new Error(
-          data.message ||
-            "Failed to reject farmer."
-        );
+        throw new Error(data.message || "Failed to reject farmer.");
       }
 
       setSuccessMessage(
-        data.message ||
-          "Farmer registration rejected successfully."
+        data.message || "Farmer registration rejected successfully."
       );
 
       await loadFarmer();
@@ -713,15 +647,9 @@ const FarmerRegistrationDetails = () => {
         setSuccessMessage("");
       }, 4000);
     } catch (err) {
-      console.error(
-        "Reject farmer error:",
-        err
-      );
+      console.error("Reject farmer error:", err);
 
-      setActionError(
-        err.message ||
-          "Failed to reject farmer."
-      );
+      setActionError(err.message || "Failed to reject farmer.");
     } finally {
       setActionLoading(false);
     }
@@ -739,17 +667,13 @@ const FarmerRegistrationDetails = () => {
       await loadFarmer();
       await loadRoutes();
 
-      const currentStatus =
-        String(farmer?.status || "").toLowerCase();
+      const currentStatus = String(farmer?.status || "").toLowerCase();
 
       if (currentStatus !== "pending") {
         await loadCollectionSummary();
       }
     } catch (err) {
-      setActionError(
-        err.message ||
-          "Failed to refresh farmer details."
-      );
+      setActionError(err.message || "Failed to refresh farmer details.");
     } finally {
       setIsRefreshing(false);
     }
@@ -784,9 +708,7 @@ const FarmerRegistrationDetails = () => {
       <div className="w-full">
         <button
           type="button"
-          onClick={() =>
-            navigate("/farmers")
-          }
+          onClick={() => navigate("/farmers")}
           className="flex h-10 items-center gap-2 rounded-xl border border-[#E7ECE9] bg-white px-4 text-[10px] font-semibold text-[#667085] transition hover:bg-[#F8FAF9] hover:text-[#0B6B2D]"
         >
           <ArrowLeft size={15} />
@@ -806,8 +728,7 @@ const FarmerRegistrationDetails = () => {
               </p>
 
               <p className="mt-1 text-[10px] text-[#B42318]">
-                {error ||
-                  "Farmer not found."}
+                {error || "Farmer not found."}
               </p>
 
               <button
@@ -829,21 +750,15 @@ const FarmerRegistrationDetails = () => {
      DATA
   ======================================================= */
 
-  const normalizedStatus = String(
-    farmer.status || ""
-  ).toLowerCase();
+  const normalizedStatus = String(farmer.status || "").toLowerCase();
 
-  const isPending =
-    normalizedStatus === "pending";
+  const isPending = normalizedStatus === "pending";
 
-  const summary =
-    collectionSummary?.summary || {};
+  const summary = collectionSummary?.summary || {};
 
-  const monthly =
-    collectionSummary?.monthly || [];
+  const monthly = collectionSummary?.monthly || [];
 
-  const recent =
-    collectionSummary?.recent || [];
+  const recent = collectionSummary?.recent || [];
 
   const hasCollectionData =
     monthly.length > 0 ||
@@ -853,18 +768,13 @@ const FarmerRegistrationDetails = () => {
 
   return (
     <div className="w-full pb-8">
-
-      {/* ==================================================
-          HEADER
-      ================================================== */}
+      {/* HEADER */}
 
       <section className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() =>
-              navigate("/farmers")
-            }
+            onClick={() => navigate("/farmers")}
             className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#E7ECE9] bg-white text-[#667085] transition hover:bg-[#F8FAF9] hover:text-[#0B6B2D]"
           >
             <ArrowLeft size={16} />
@@ -881,9 +791,7 @@ const FarmerRegistrationDetails = () => {
                   Farmer Details
                 </h1>
 
-                <StatusBadge
-                  status={farmer.status}
-                />
+                <StatusBadge status={farmer.status} />
               </div>
 
               <p className="mt-1 text-[10px] text-[#667085]">
@@ -896,35 +804,22 @@ const FarmerRegistrationDetails = () => {
         <button
           type="button"
           onClick={handleRefresh}
-          disabled={
-            isRefreshing ||
-            actionLoading
-          }
+          disabled={isRefreshing || actionLoading}
           className="flex h-10 items-center justify-center gap-2 rounded-xl border border-[#E7ECE9] bg-white px-3 text-[10px] font-semibold text-[#475467] transition hover:bg-[#F8FAF9] disabled:cursor-not-allowed disabled:opacity-60"
         >
           <RefreshCw
             size={14}
-            className={
-              isRefreshing
-                ? "animate-spin"
-                : ""
-            }
+            className={isRefreshing ? "animate-spin" : ""}
           />
-
           Refresh
         </button>
       </section>
 
-      {/* ==================================================
-          ALERTS
-      ================================================== */}
+      {/* ALERTS */}
 
       {successMessage && (
         <div className="mt-5 flex items-center gap-2 rounded-xl border border-[#B7DFC2] bg-[#F0F9F2] px-4 py-3">
-          <CheckCircle2
-            size={15}
-            className="shrink-0 text-[#0B6B2D]"
-          />
+          <CheckCircle2 size={15} className="shrink-0 text-[#0B6B2D]" />
 
           <p className="text-[10px] font-semibold text-[#0B6B2D]">
             {successMessage}
@@ -934,10 +829,7 @@ const FarmerRegistrationDetails = () => {
 
       {actionError && (
         <div className="mt-5 flex items-center gap-2 rounded-xl border border-[#F7C5C1] bg-[#FFF4F3] px-4 py-3">
-          <AlertCircle
-            size={15}
-            className="shrink-0 text-[#B42318]"
-          />
+          <AlertCircle size={15} className="shrink-0 text-[#B42318]" />
 
           <p className="text-[10px] font-semibold text-[#B42318]">
             {actionError}
@@ -945,9 +837,7 @@ const FarmerRegistrationDetails = () => {
 
           <button
             type="button"
-            onClick={() =>
-              setActionError("")
-            }
+            onClick={() => setActionError("")}
             className="ml-auto text-[16px] leading-none text-[#B42318]"
           >
             ×
@@ -955,12 +845,9 @@ const FarmerRegistrationDetails = () => {
         </div>
       )}
 
-      {/* ==================================================
-          FARMER INFORMATION + COLLECTOR
-      ================================================== */}
+      {/* FARMER INFORMATION + COLLECTOR */}
 
       <section className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-3">
-
         {/* FARMER INFORMATION */}
 
         <div className="xl:col-span-2 overflow-hidden rounded-2xl border border-[#E7ECE9] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
@@ -968,60 +855,36 @@ const FarmerRegistrationDetails = () => {
             icon={UserRound}
             title="Farmer Information"
             description="Registration and contact details."
-            rightContent={
-              <StatusBadge
-                status={farmer.status}
-              />
-            }
+            rightContent={<StatusBadge status={farmer.status} />}
           />
 
           <div className="grid grid-cols-1 gap-x-10 gap-y-5 p-5 sm:grid-cols-2">
             <InfoItem
               icon={UserRound}
               label="Full Name"
-              value={
-                farmer.full_name
-              }
+              value={farmer.full_name}
             />
 
             <InfoItem
               icon={CreditCard}
               label="NIC Number"
-              value={
-                farmer.nic_number
-              }
+              value={farmer.nic_number}
             />
 
             <InfoItem
               icon={Phone}
               label="Phone Number"
-              value={
-                farmer.phone_number
-              }
+              value={farmer.phone_number}
             />
 
-            <InfoItem
-              icon={MapPin}
-              label="District"
-              value={
-                farmer.district
-              }
-            />
+            <InfoItem icon={MapPin} label="District" value={farmer.district} />
 
-            <InfoItem
-              icon={Route}
-              label="Route"
-              value={
-                farmer.route_name
-              }
-            />
+            <InfoItem icon={Route} label="Route" value={farmer.route_name} />
 
             <InfoItem
               icon={Building2}
               label="Collection Center"
-              value={
-                farmer.collection_center
-              }
+              value={farmer.collection_center}
             />
           </div>
         </div>
@@ -1040,48 +903,34 @@ const FarmerRegistrationDetails = () => {
               <>
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EDF6F0] text-[12px] font-bold text-[#0B6B2D]">
-                    {farmer.collector_name
-                      .charAt(0)
-                      .toUpperCase()}
+                    {farmer.collector_name.charAt(0).toUpperCase()}
                   </div>
 
                   <div className="min-w-0">
                     <p className="truncate text-[11px] font-semibold text-[#18211D]">
-                      {
-                        farmer.collector_name
-                      }
+                      {farmer.collector_name}
                     </p>
 
                     <p className="mt-1 text-[9px] text-[#98A2B3]">
                       Collector ID:{" "}
-                      {farmer.collector_id ||
-                        farmer.collectorId ||
-                        "—"}
+                      {farmer.collector_id || farmer.collectorId || "—"}
                     </p>
                   </div>
                 </div>
 
                 {farmer.collector_phone && (
                   <div className="mt-5 flex items-center gap-2 rounded-xl border border-[#E7ECE9] bg-[#FAFCFB] px-3 py-3">
-                    <Phone
-                      size={14}
-                      className="text-[#0B6B2D]"
-                    />
+                    <Phone size={14} className="text-[#0B6B2D]" />
 
                     <span className="text-[10px] font-medium text-[#475467]">
-                      {
-                        farmer.collector_phone
-                      }
+                      {farmer.collector_phone}
                     </span>
                   </div>
                 )}
               </>
             ) : (
               <div className="flex min-h-[130px] flex-col items-center justify-center rounded-xl border border-[#EEF1EF] bg-[#FAFCFB] px-4 text-center">
-                <Users
-                  size={25}
-                  className="text-[#98A2B3]"
-                />
+                <Users size={25} className="text-[#98A2B3]" />
 
                 <p className="mt-2 text-[10px] font-semibold text-[#475467]">
                   No collector assigned
@@ -1096,13 +945,11 @@ const FarmerRegistrationDetails = () => {
         </div>
       </section>
 
-      {/* ==================================================
-          PENDING ROUTE ASSIGNMENT
-      ================================================== */}
+      {/* PENDING ROUTE ASSIGNMENT
+          NOTE: no overflow-hidden here, otherwise the dropdown menu gets clipped */}
 
       {isPending && (
-        <section className="mt-5 overflow-hidden rounded-2xl border border-[#E7ECE9] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
-
+        <section className="mt-5 rounded-2xl border border-[#E7ECE9] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
           <SectionHeader
             icon={Route}
             title="Collection Route Assignment"
@@ -1110,62 +957,35 @@ const FarmerRegistrationDetails = () => {
           />
 
           <div className="p-5">
-
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-
               <div>
                 <label className="mb-2 block text-[9px] font-semibold uppercase tracking-[0.04em] text-[#667085]">
                   Collection Route
-                  <span className="ml-1 text-[#D92D20]">
-                    *
-                  </span>
+                  <span className="ml-1 text-[#D92D20]">*</span>
                 </label>
 
-                <select
-                  value={
-                    selectedRouteId
-                  }
-                  onChange={(event) => {
-                    setSelectedRouteId(
-                      event.target.value
-                    );
+                <CustomDropdown
+                  value={selectedRouteId}
+                  onChange={(routeId) => {
+                    setSelectedRouteId(routeId);
                     setActionError("");
                   }}
-                  disabled={
-                    routesLoading ||
-                    actionLoading
-                  }
-                  className="h-10 w-full rounded-xl border border-[#E7ECE9] bg-white px-3 text-[10px] font-medium text-[#475467] outline-none transition focus:border-[#0B6B2D]"
-                >
-                  <option value="">
-                    {routesLoading
+                  options={routeOptions}
+                  icon={Route}
+                  placeholder={
+                    routesLoading
                       ? "Loading routes..."
-                      : "Select a collection route"}
-                  </option>
-
-                  {routes.map(
-                    (route) => (
-                      <option
-                        key={route.id}
-                        value={route.id}
-                      >
-                        {route.route_name}
-                        {route.collection_center
-                          ? ` — ${route.collection_center}`
-                          : ""}
-                      </option>
-                    )
-                  )}
-                </select>
+                      : "Select a collection route"
+                  }
+                  disabled={routesLoading || actionLoading}
+                />
               </div>
 
               {selectedRoute ? (
                 <div className="rounded-xl border border-[#DDE8E0] bg-[#F8FBF9] p-4">
                   <div className="flex items-start gap-3">
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#EAF5ED] text-[#0B6B2D]">
-                      <Route
-                        size={15}
-                      />
+                      <Route size={15} />
                     </div>
 
                     <div>
@@ -1174,23 +994,17 @@ const FarmerRegistrationDetails = () => {
                       </p>
 
                       <p className="mt-1 text-[11px] font-semibold text-[#18211D]">
-                        {
-                          selectedRoute.route_name
-                        }
+                        {selectedRoute.route_name}
                       </p>
 
                       <p className="mt-1 text-[9px] text-[#667085]">
                         Collection Center:{" "}
-                        {selectedRoute.collection_center ||
-                          "—"}
+                        {selectedRoute.collection_center || "—"}
                       </p>
 
                       {selectedRoute.collector_name && (
                         <p className="mt-1 text-[9px] text-[#667085]">
-                          Collector:{" "}
-                          {
-                            selectedRoute.collector_name
-                          }
+                          Collector: {selectedRoute.collector_name}
                         </p>
                       )}
                     </div>
@@ -1199,54 +1013,44 @@ const FarmerRegistrationDetails = () => {
               ) : (
                 <div className="flex items-center rounded-xl border border-dashed border-[#DDE7E0] bg-[#FAFCFB] px-4 py-3">
                   <p className="text-[9px] leading-4 text-[#98A2B3]">
-                    Select a route to view the collection center and assigned collector.
+                    Select a route to view the collection center and assigned
+                    collector.
                   </p>
                 </div>
               )}
             </div>
 
             <p className="mt-4 text-[9px] leading-4 text-[#667085]">
-              The farmer will automatically belong to the active collector assigned to the selected route.
+              The farmer will automatically belong to the active collector
+              assigned to the selected route.
             </p>
 
             <div className="mt-5 flex flex-wrap justify-end gap-2">
-
               <button
                 type="button"
                 onClick={handleReject}
-                disabled={
-                  actionLoading
-                }
+                disabled={actionLoading}
                 className="flex h-9 items-center justify-center gap-2 rounded-xl border border-[#F2B8B5] bg-white px-4 text-[10px] font-semibold text-[#D92D20] transition hover:bg-[#FFF4F3] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {actionLoading ? (
                   <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#F2B8B5] border-t-[#D92D20]" />
                 ) : (
-                  <XCircle
-                    size={14}
-                  />
+                  <XCircle size={14} />
                 )}
-
                 Reject
               </button>
 
               <button
                 type="button"
                 onClick={handleApprove}
-                disabled={
-                  actionLoading ||
-                  !selectedRouteId
-                }
+                disabled={actionLoading || !selectedRouteId}
                 className="flex h-9 items-center justify-center gap-2 rounded-xl bg-[#0B6B2D] px-4 text-[10px] font-semibold text-white transition hover:bg-[#095A26] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {actionLoading ? (
                   <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
                 ) : (
-                  <CheckCircle2
-                    size={14}
-                  />
+                  <CheckCircle2 size={14} />
                 )}
-
                 Approve Farmer
               </button>
             </div>
@@ -1254,13 +1058,10 @@ const FarmerRegistrationDetails = () => {
         </section>
       )}
 
-      {/* ==================================================
-          COLLECTION & EARNINGS
-      ================================================== */}
+      {/* COLLECTION & EARNINGS */}
 
       {!isPending && (
         <section className="mt-5">
-
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 className="text-[14px] font-bold text-[#18211D]">
@@ -1274,89 +1075,69 @@ const FarmerRegistrationDetails = () => {
 
             {summaryLoading && (
               <div className="flex items-center gap-2 text-[9px] font-medium text-[#667085]">
-                <RefreshCw
-                  size={12}
-                  className="animate-spin"
-                />
-
+                <RefreshCw size={12} className="animate-spin" />
                 Updating...
               </div>
             )}
           </div>
 
-          {/* ==================================================
-              SUMMARY CARDS
-          ================================================== */}
+          {/* SUMMARY CARDS */}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-
             <SummaryCard
               title="Total Collected"
-              value={`${formatNumber(
-                summary.total_kg
-              )} kg`}
+              value={`${formatNumber(summary.total_kg)} kg`}
               subtitle="All valid collections"
               icon={Scale}
             />
 
             <SummaryCard
               title="This Month"
-              value={`${formatNumber(
-                summary.this_month_kg
-              )} kg`}
+              value={`${formatNumber(summary.this_month_kg)} kg`}
               subtitle="Current month collection"
               icon={CalendarDays}
             />
 
             <SummaryCard
               title="Total Earnings"
-              value={formatCurrency(
-                summary.total_earnings
-              )}
+              value={formatCurrency(summary.total_earnings)}
               subtitle="Estimated earnings"
               icon={Wallet}
             />
 
             <SummaryCard
               title="This Month Earnings"
-              value={formatCurrency(
-                summary.this_month_earnings
-              )}
+              value={formatCurrency(summary.this_month_earnings)}
               subtitle="Current month earnings"
               icon={TrendingUp}
             />
           </div>
 
-          {/* ==================================================
-              NO DATA
-          ================================================== */}
+          {/* NO DATA */}
 
-          {!summaryLoading &&
-            !hasCollectionData && (
-              <div className="mt-5 rounded-2xl border border-[#E7ECE9] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
-                <div className="flex min-h-[220px] flex-col items-center justify-center px-5 text-center">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F3F8F4] text-[#98A2B3]">
-                    <Scale size={20} />
-                  </div>
-
-                  <p className="mt-3 text-[11px] font-semibold text-[#18211D]">
-                    No collection data available
-                  </p>
-
-                  <p className="mt-1 max-w-md text-[9px] leading-4 text-[#667085]">
-                    Collection and earnings will appear here after this farmer has tea collection records.
-                  </p>
+          {!summaryLoading && !hasCollectionData && (
+            <div className="mt-5 rounded-2xl border border-[#E7ECE9] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
+              <div className="flex min-h-[220px] flex-col items-center justify-center px-5 text-center">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F3F8F4] text-[#98A2B3]">
+                  <Scale size={20} />
                 </div>
-              </div>
-            )}
 
-          {/* ==================================================
-              CHARTS
-          ================================================== */}
+                <p className="mt-3 text-[11px] font-semibold text-[#18211D]">
+                  No collection data available
+                </p>
+
+                <p className="mt-1 max-w-md text-[9px] leading-4 text-[#667085]">
+                  Collection and earnings will appear here after this farmer
+                  has tea collection records.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* CHARTS */}
 
           {hasCollectionData && (
             <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-2">
-
               {/* MONTHLY COLLECTION */}
 
               <div className="overflow-hidden rounded-2xl border border-[#E7ECE9] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
@@ -1372,22 +1153,12 @@ const FarmerRegistrationDetails = () => {
 
                 <div className="p-4">
                   {monthly.length === 0 ? (
-                    <EmptyChart
-                      message="Monthly collection records will appear here."
-                    />
+                    <EmptyChart message="Monthly collection records will appear here." />
                   ) : (
-                    <ResponsiveContainer
-                      width="100%"
-                      height={280}
-                    >
+                    <ResponsiveContainer width="100%" height={280}>
                       <AreaChart
                         data={monthly}
-                        margin={{
-                          top: 10,
-                          right: 10,
-                          left: -18,
-                          bottom: 0,
-                        }}
+                        margin={{ top: 10, right: 10, left: -18, bottom: 0 }}
                       >
                         <CartesianGrid
                           strokeDasharray="3 3"
@@ -1397,28 +1168,18 @@ const FarmerRegistrationDetails = () => {
 
                         <XAxis
                           dataKey="month"
-                          tick={{
-                            fontSize: 9,
-                            fill: "#667085",
-                          }}
+                          tick={{ fontSize: 9, fill: "#667085" }}
                           axisLine={false}
                           tickLine={false}
                         />
 
                         <YAxis
-                          tick={{
-                            fontSize: 9,
-                            fill: "#667085",
-                          }}
+                          tick={{ fontSize: 9, fill: "#667085" }}
                           axisLine={false}
                           tickLine={false}
                         />
 
-                        <Tooltip
-                          content={
-                            <CollectionTooltip />
-                          }
-                        />
+                        <Tooltip content={<CollectionTooltip />} />
 
                         <Area
                           type="monotone"
@@ -1448,22 +1209,12 @@ const FarmerRegistrationDetails = () => {
 
                 <div className="p-4">
                   {monthly.length === 0 ? (
-                    <EmptyChart
-                      message="Monthly earnings records will appear here."
-                    />
+                    <EmptyChart message="Monthly earnings records will appear here." />
                   ) : (
-                    <ResponsiveContainer
-                      width="100%"
-                      height={280}
-                    >
+                    <ResponsiveContainer width="100%" height={280}>
                       <AreaChart
                         data={monthly}
-                        margin={{
-                          top: 10,
-                          right: 10,
-                          left: -8,
-                          bottom: 0,
-                        }}
+                        margin={{ top: 10, right: 10, left: -8, bottom: 0 }}
                       >
                         <CartesianGrid
                           strokeDasharray="3 3"
@@ -1473,28 +1224,18 @@ const FarmerRegistrationDetails = () => {
 
                         <XAxis
                           dataKey="month"
-                          tick={{
-                            fontSize: 9,
-                            fill: "#667085",
-                          }}
+                          tick={{ fontSize: 9, fill: "#667085" }}
                           axisLine={false}
                           tickLine={false}
                         />
 
                         <YAxis
-                          tick={{
-                            fontSize: 9,
-                            fill: "#667085",
-                          }}
+                          tick={{ fontSize: 9, fill: "#667085" }}
                           axisLine={false}
                           tickLine={false}
                         />
 
-                        <Tooltip
-                          content={
-                            <EarningsTooltip />
-                          }
-                        />
+                        <Tooltip content={<EarningsTooltip />} />
 
                         <Area
                           type="monotone"
@@ -1511,13 +1252,10 @@ const FarmerRegistrationDetails = () => {
             </div>
           )}
 
-          {/* ==================================================
-              RECENT COLLECTIONS
-          ================================================== */}
+          {/* RECENT COLLECTIONS */}
 
           {hasCollectionData && (
             <div className="mt-5 overflow-hidden rounded-2xl border border-[#E7ECE9] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
-
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF1EF] px-5 py-4">
                 <div>
                   <h3 className="text-[12px] font-bold text-[#18211D]">
@@ -1530,20 +1268,14 @@ const FarmerRegistrationDetails = () => {
                 </div>
 
                 <span className="text-[9px] font-medium text-[#98A2B3]">
-                  {recent.length} record
-                  {recent.length === 1
-                    ? ""
-                    : "s"}
+                  {recent.length} record{recent.length === 1 ? "" : "s"}
                 </span>
               </div>
 
               {recent.length === 0 ? (
                 <div className="flex min-h-[180px] items-center justify-center px-5 text-center">
                   <div>
-                    <Scale
-                      size={28}
-                      className="mx-auto text-[#98A2B3]"
-                    />
+                    <Scale size={28} className="mx-auto text-[#98A2B3]" />
 
                     <p className="mt-3 text-[10px] font-semibold text-[#475467]">
                       No recent collection records
@@ -1559,93 +1291,64 @@ const FarmerRegistrationDetails = () => {
                   <table className="w-full min-w-[900px] border-collapse">
                     <thead>
                       <tr className="bg-[#FAFBFA]">
-                        <th className="border-b border-[#EEF1EF] px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
-                          Date
-                        </th>
-
-                        <th className="border-b border-[#EEF1EF] px-5 py-3 text-left text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
-                          Collection ID
-                        </th>
-
-                        <th className="border-b border-[#EEF1EF] px-5 py-3 text-right text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
-                          Weight
-                        </th>
-
-                        <th className="border-b border-[#EEF1EF] px-5 py-3 text-right text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
-                          Rate / Kg
-                        </th>
-
-                        <th className="border-b border-[#EEF1EF] px-5 py-3 text-right text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
-                          Deductions
-                        </th>
-
-                        <th className="border-b border-[#EEF1EF] px-5 py-3 text-right text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
-                          Amount
-                        </th>
-
-                        <th className="border-b border-[#EEF1EF] px-5 py-3 text-center text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]">
-                          Status
-                        </th>
+                        {[
+                          ["Date", "text-left"],
+                          ["Collection ID", "text-left"],
+                          ["Weight", "text-right"],
+                          ["Rate / Kg", "text-right"],
+                          ["Deductions", "text-right"],
+                          ["Amount", "text-right"],
+                          ["Status", "text-center"],
+                        ].map(([heading, align]) => (
+                          <th
+                            key={heading}
+                            className={`border-b border-[#EEF1EF] px-5 py-3 ${align} text-[9px] font-semibold uppercase tracking-[0.04em] text-[#98A2B3]`}
+                          >
+                            {heading}
+                          </th>
+                        ))}
                       </tr>
                     </thead>
 
                     <tbody>
-                      {recent.map(
-                        (item, index) => (
-                          <tr
-                            key={
-                              item.id ||
-                              item.collection_id ||
-                              `${item.date}-${index}`
-                            }
-                            className="transition hover:bg-[#FBFCFB]"
-                          >
-                            <td className="whitespace-nowrap border-b border-[#F0F2F1] px-5 py-3.5 text-[10px] font-medium text-[#475467]">
-                              {formatDate(
-                                item.date
-                              )}
-                            </td>
+                      {recent.map((item, index) => (
+                        <tr
+                          key={
+                            item.id ||
+                            item.collection_id ||
+                            `${item.date}-${index}`
+                          }
+                          className="transition hover:bg-[#FBFCFB]"
+                        >
+                          <td className="whitespace-nowrap border-b border-[#F0F2F1] px-5 py-3.5 text-[10px] font-medium text-[#475467]">
+                            {formatDate(item.date)}
+                          </td>
 
-                            <td className="whitespace-nowrap border-b border-[#F0F2F1] px-5 py-3.5 text-[10px] font-semibold text-[#18211D]">
-                              {item.collection_id ||
-                                `#${item.id}`}
-                            </td>
+                          <td className="whitespace-nowrap border-b border-[#F0F2F1] px-5 py-3.5 text-[10px] font-semibold text-[#18211D]">
+                            {item.collection_id || `#${item.id}`}
+                          </td>
 
-                            <td className="whitespace-nowrap border-b border-[#F0F2F1] px-5 py-3.5 text-right text-[10px] font-bold text-[#18211D]">
-                              {formatNumber(
-                                item.kg
-                              )}{" "}
-                              kg
-                            </td>
+                          <td className="whitespace-nowrap border-b border-[#F0F2F1] px-5 py-3.5 text-right text-[10px] font-bold text-[#18211D]">
+                            {formatNumber(item.kg)} kg
+                          </td>
 
-                            <td className="whitespace-nowrap border-b border-[#F0F2F1] px-5 py-3.5 text-right text-[10px] text-[#667085]">
-                              {formatCurrency(
-                                item.rate
-                              )}
-                            </td>
+                          <td className="whitespace-nowrap border-b border-[#F0F2F1] px-5 py-3.5 text-right text-[10px] text-[#667085]">
+                            {formatCurrency(item.rate)}
+                          </td>
 
-                            <td className="whitespace-nowrap border-b border-[#F0F2F1] px-5 py-3.5 text-right text-[10px] text-[#667085]">
-                              {formatCurrency(
-                                item.deductions
-                              )}
-                            </td>
+                          <td className="whitespace-nowrap border-b border-[#F0F2F1] px-5 py-3.5 text-right text-[10px] text-[#667085]">
+                            {formatCurrency(item.deductions)}
+                          </td>
 
-                            <td className="whitespace-nowrap border-b border-[#F0F2F1] px-5 py-3.5 text-right text-[10px] font-bold text-[#0B6B2D]">
-                              {formatCurrency(
-                                item.amount
-                              )}
-                            </td>
+                          <td className="whitespace-nowrap border-b border-[#F0F2F1] px-5 py-3.5 text-right text-[10px] font-bold text-[#0B6B2D]">
+                            {formatCurrency(item.amount)}
+                          </td>
 
-                            <td className="border-b border-[#F0F2F1] px-5 py-3.5 text-center">
-                              <CollectionStatusBadge
-                                status={
-                                  item.status
-                                }
-                              />
-                            </td>
-                          </tr>
-                        )
-                      )}
+                          <td className="border-b border-[#F0F2F1] px-5 py-3.5 text-center">
+                            <CollectionStatusBadge status={item.status} />
+                          </td>
+                        </tr>
+                      ))}
                     </tbody>
                   </table>
                 </div>
@@ -1655,9 +1358,7 @@ const FarmerRegistrationDetails = () => {
         </section>
       )}
 
-      {/* ==================================================
-          REGISTRATION STATUS
-      ================================================== */}
+      {/* REGISTRATION STATUS */}
 
       <section className="mt-5 rounded-2xl border border-[#E7ECE9] bg-white p-5 shadow-[0_1px_3px_rgba(16,24,40,0.03)]">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1671,43 +1372,33 @@ const FarmerRegistrationDetails = () => {
             </p>
           </div>
 
-          <StatusBadge
-            status={farmer.status}
-          />
+          <StatusBadge status={farmer.status} />
         </div>
 
         <div className="mt-4 rounded-xl bg-[#FAFCFB] px-4 py-3">
-          {normalizedStatus ===
-            "pending" && (
+          {normalizedStatus === "pending" && (
             <p className="text-[9px] leading-4 text-[#667085]">
-              Select the farmer's collection route and approve the registration to activate the farmer account.
+              Select the farmer's collection route and approve the registration
+              to activate the farmer account.
             </p>
           )}
 
-          {normalizedStatus ===
-            "active" && (
+          {normalizedStatus === "active" && (
             <p className="text-[9px] leading-4 text-[#667085]">
-              This farmer is approved and currently assigned to a collection route.
+              This farmer is approved and currently assigned to a collection
+              route.
             </p>
           )}
 
-          {normalizedStatus ===
-            "rejected" && (
+          {normalizedStatus === "rejected" && (
             <p className="text-[9px] leading-4 text-[#667085]">
               This farmer registration has been rejected.
             </p>
           )}
 
-          {![
-            "pending",
-            "active",
-            "rejected",
-          ].includes(
-            normalizedStatus
-          ) && (
+          {!["pending", "active", "rejected"].includes(normalizedStatus) && (
             <p className="text-[9px] leading-4 text-[#667085]">
-              Current registration status:{" "}
-              {farmer.status || "Unknown"}.
+              Current registration status: {farmer.status || "Unknown"}.
             </p>
           )}
         </div>
