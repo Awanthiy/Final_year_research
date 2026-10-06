@@ -8,6 +8,7 @@ import {
   Wallet,
   AlertCircle,
   Check,
+  ChevronDown,
   X,
 } from "lucide-react";
 
@@ -141,6 +142,50 @@ const TYPE_LABELS = {
 };
 
 // ==========================================================
+// STATIC OPTIONS
+// ==========================================================
+
+const RECIPIENT_OPTIONS = [
+  { value: "all-farmers", label: "All Farmers" },
+  { value: "all-collectors", label: "All Collectors" },
+  { value: "farmer", label: "Selected Farmer" },
+  { value: "collector", label: "Selected Collector" },
+];
+
+const NOTIFICATION_TYPE_OPTIONS = [
+  { value: "General Announcement", label: "General Announcement" },
+  { value: "Monthly Payment Issued", label: "Monthly Payment Issued" },
+  { value: "Advance Request Update", label: "Advance Request Update" },
+  { value: "Collection Update", label: "Collection Update" },
+  { value: "Verification Update", label: "Verification Update" },
+];
+
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+// All 12 months of the current year
+const CURRENT_YEAR = new Date().getFullYear();
+
+const MONTH_OPTIONS = MONTH_NAMES.map((month) => ({
+  value: `${month} ${CURRENT_YEAR}`,
+  label: `${month} ${CURRENT_YEAR}`,
+}));
+
+const DEFAULT_MONTH = `${MONTH_NAMES[new Date().getMonth()]} ${CURRENT_YEAR}`;
+
+// ==========================================================
 // SHARED STYLES
 // ==========================================================
 
@@ -150,10 +195,90 @@ const thClass =
 const labelClass =
   "mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.04em] text-[#667085]";
 
-const selectClass =
-  "box-border h-10 w-full min-w-0 rounded-xl border border-[#E7ECE9] bg-white px-3 text-[10px] font-medium text-[#475467] outline-none transition focus:border-[#0B6B2D] focus:ring-2 focus:ring-[#EAF5ED]";
-
 const tdClass = "px-3 py-3 sm:px-5 sm:py-4";
+
+// ==========================================================
+// CUSTOM DROPDOWN (same style as Collectors / Farmers pages)
+// ==========================================================
+
+function CustomDropdown({ value, onChange, options, icon: Icon, placeholder }) {
+  const [open, setOpen] = useState(false);
+
+  const selected = options.find(
+    (option) => String(option.value) === String(value)
+  );
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((previous) => !previous)}
+        className="h-10 w-full min-w-0 rounded-xl border border-[#E7ECE9] bg-[#FAFBFA] px-4 text-[11px] text-[#18211D] transition hover:border-[#0B6B2D]"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2">
+            {Icon && (
+              <Icon size={14} className="flex-shrink-0 text-[#98A2B3]" />
+            )}
+
+            <span
+              className={`truncate ${
+                selected ? "" : "text-[#98A2B3]"
+              }`}
+            >
+              {selected?.label || placeholder}
+            </span>
+          </div>
+
+          <ChevronDown
+            size={14}
+            className={`flex-shrink-0 transition-transform ${
+              open ? "rotate-180" : ""
+            }`}
+          />
+        </div>
+      </button>
+
+      {open && (
+        <>
+          <div
+            className="fixed inset-0 z-10"
+            onClick={() => setOpen(false)}
+          />
+
+          <div className="absolute z-20 mt-2 max-h-72 w-full overflow-y-auto rounded-xl border border-[#E7ECE9] bg-white shadow-lg">
+            {options.length === 0 ? (
+              <div className="px-4 py-3 text-[10px] text-[#98A2B3]">
+                No options available
+              </div>
+            ) : (
+              options.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => {
+                    onChange(option.value);
+                    setOpen(false);
+                  }}
+                  className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-[10px] text-[#475467] transition hover:bg-[#EDF8F0]"
+                >
+                  <span className="truncate">{option.label}</span>
+
+                  {String(value) === String(option.value) && (
+                    <Check
+                      size={14}
+                      className="flex-shrink-0 text-[#0B6B2D]"
+                    />
+                  )}
+                </button>
+              ))
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
 
 // ==========================================================
 // COMPONENT
@@ -184,10 +309,10 @@ function Notifications() {
   const [notificationType, setNotificationType] = useState(
     "Monthly Payment Issued"
   );
-  const [paymentMonth, setPaymentMonth] = useState("August 2026");
+  const [paymentMonth, setPaymentMonth] = useState(DEFAULT_MONTH);
   const [title, setTitle] = useState("Monthly Payment Issued");
   const [messageText, setMessageText] = useState(
-    "Your August 2026 tea collection payment has been issued. Please check your registered bank account."
+    `Your ${DEFAULT_MONTH} tea collection payment has been issued. Please check your registered bank account.`
   );
 
   // SEARCH
@@ -206,6 +331,28 @@ function Notifications() {
   // SELECTED ADVANCE REQUEST
   const [selectedAdvanceRequestId, setSelectedAdvanceRequestId] =
     useState(null);
+
+  // ========================================================
+  // DROPDOWN OPTIONS FOR FARMERS / COLLECTORS
+  // ========================================================
+
+  const farmerOptions = useMemo(
+    () =>
+      farmers.map((farmer) => ({
+        value: String(farmer.id),
+        label: `${farmer.name} (${farmer.farmerCode || farmer.id})`,
+      })),
+    [farmers]
+  );
+
+  const collectorOptions = useMemo(
+    () =>
+      collectors.map((collector) => ({
+        value: String(collector.id),
+        label: `${collector.name} (${collector.id})`,
+      })),
+    [collectors]
+  );
 
   // ========================================================
   // LOAD ALL DATA
@@ -355,6 +502,16 @@ function Notifications() {
       default:
         return "general";
     }
+  };
+
+  // ========================================================
+  // RECIPIENT TYPE CHANGE
+  // ========================================================
+
+  const handleRecipientTypeChange = (value) => {
+    setRecipientType(value);
+    setSelectedRecipient("");
+    setSelectedAdvanceRequestId(null);
   };
 
   // ========================================================
@@ -658,9 +815,7 @@ function Notifications() {
 
       setMessage({
         type: "error",
-        text:
-          error.message ||
-          `Failed to ${action} advance request.`,
+        text: error.message || `Failed to ${action} advance request.`,
       });
     } finally {
       setProcessingRequest(false);
@@ -1003,7 +1158,7 @@ function Notifications() {
 
       <div
         id="send-notification-section"
-        className="mb-5 scroll-mt-5 overflow-hidden rounded-2xl border border-[#E7ECE9] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.03)]"
+        className="mb-5 scroll-mt-5 rounded-2xl border border-[#E7ECE9] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.03)]"
       >
         <div className="border-b border-[#EEF1EF] px-5 py-4">
           <p className="text-[9px] font-medium uppercase tracking-[0.05em] text-[#98A2B3]">
@@ -1026,20 +1181,13 @@ function Notifications() {
             <div>
               <label className={labelClass}>Recipient</label>
 
-              <select
+              <CustomDropdown
                 value={recipientType}
-                onChange={(event) => {
-                  setRecipientType(event.target.value);
-                  setSelectedRecipient("");
-                  setSelectedAdvanceRequestId(null);
-                }}
-                className={selectClass}
-              >
-                <option value="all-farmers">All Farmers</option>
-                <option value="all-collectors">All Collectors</option>
-                <option value="farmer">Selected Farmer</option>
-                <option value="collector">Selected Collector</option>
-              </select>
+                onChange={handleRecipientTypeChange}
+                options={RECIPIENT_OPTIONS}
+                icon={Users}
+                placeholder="Select recipient type"
+              />
             </div>
 
             {/* SELECTED RECIPIENT */}
@@ -1049,33 +1197,27 @@ function Notifications() {
                   Select {recipientType === "farmer" ? "Farmer" : "Collector"}
                 </label>
 
-                <select
+                <CustomDropdown
                   value={selectedRecipient}
-                  onChange={(event) => {
-                    setSelectedRecipient(event.target.value);
+                  onChange={(value) => {
+                    setSelectedRecipient(value);
 
                     if (recipientType === "farmer") {
                       setSelectedAdvanceRequestId(null);
                     }
                   }}
-                  className={selectClass}
-                >
-                  <option value="">Select recipient</option>
-
-                  {recipientType === "farmer" &&
-                    farmers.map((farmer) => (
-                      <option key={farmer.id} value={farmer.id}>
-                        {farmer.name} ({farmer.farmerCode || farmer.id})
-                      </option>
-                    ))}
-
-                  {recipientType === "collector" &&
-                    collectors.map((collector) => (
-                      <option key={collector.id} value={collector.id}>
-                        {collector.name} ({collector.id})
-                      </option>
-                    ))}
-                </select>
+                  options={
+                    recipientType === "farmer"
+                      ? farmerOptions
+                      : collectorOptions
+                  }
+                  icon={User}
+                  placeholder={
+                    recipientType === "farmer"
+                      ? "Select farmer"
+                      : "Select collector"
+                  }
+                />
               </div>
             )}
 
@@ -1083,27 +1225,13 @@ function Notifications() {
             <div>
               <label className={labelClass}>Notification Type</label>
 
-              <select
+              <CustomDropdown
                 value={notificationType}
-                onChange={(event) =>
-                  handleNotificationTypeChange(event.target.value)
-                }
-                className={selectClass}
-              >
-                <option value="General Announcement">
-                  General Announcement
-                </option>
-                <option value="Monthly Payment Issued">
-                  Monthly Payment Issued
-                </option>
-                <option value="Advance Request Update">
-                  Advance Request Update
-                </option>
-                <option value="Collection Update">Collection Update</option>
-                <option value="Verification Update">
-                  Verification Update
-                </option>
-              </select>
+                onChange={handleNotificationTypeChange}
+                options={NOTIFICATION_TYPE_OPTIONS}
+                icon={Send}
+                placeholder="Select notification type"
+              />
             </div>
 
             {/* PAYMENT MONTH */}
@@ -1111,20 +1239,13 @@ function Notifications() {
               <div>
                 <label className={labelClass}>Payment Month</label>
 
-                <select
+                <CustomDropdown
                   value={paymentMonth}
-                  onChange={(event) => handleMonthChange(event.target.value)}
-                  className={selectClass}
-                >
-                  <option>August 2026</option>
-                  <option>July 2026</option>
-                  <option>June 2026</option>
-                  <option>May 2026</option>
-                  <option>April 2026</option>
-                  <option>March 2026</option>
-                  <option>February 2026</option>
-                  <option>January 2026</option>
-                </select>
+                  onChange={handleMonthChange}
+                  options={MONTH_OPTIONS}
+                  icon={Clock}
+                  placeholder="Select month"
+                />
               </div>
             )}
 
@@ -1137,7 +1258,7 @@ function Notifications() {
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 placeholder="Enter notification title"
-                className="box-border h-10 w-full min-w-0 rounded-xl border border-[#E7ECE9] bg-white px-3 text-[10px] font-medium text-[#475467] outline-none transition placeholder:text-[#98A2B3] focus:border-[#0B6B2D] focus:ring-2 focus:ring-[#EAF5ED]"
+                className="box-border h-10 w-full min-w-0 rounded-xl border border-[#E7ECE9] bg-[#FAFBFA] px-4 text-[11px] text-[#18211D] outline-none transition placeholder:text-[#98A2B3] focus:border-[#0B6B2D]"
               />
             </div>
 
@@ -1150,7 +1271,7 @@ function Notifications() {
                 value={messageText}
                 onChange={(event) => setMessageText(event.target.value)}
                 placeholder="Enter notification message"
-                className="box-border w-full min-w-0 resize-none rounded-xl border border-[#E7ECE9] bg-white px-3 py-3 text-[10px] font-medium text-[#475467] outline-none transition placeholder:text-[#98A2B3] focus:border-[#0B6B2D] focus:ring-2 focus:ring-[#EAF5ED]"
+                className="box-border w-full min-w-0 resize-none rounded-xl border border-[#E7ECE9] bg-[#FAFBFA] px-4 py-3 text-[11px] text-[#18211D] outline-none transition placeholder:text-[#98A2B3] focus:border-[#0B6B2D]"
               />
             </div>
           </div>
