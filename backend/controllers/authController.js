@@ -898,40 +898,62 @@ const register = async (req, res) => {
       );
 
     // ------------------------------------------------------
-    // GENERATE FARMER ID
-    // ------------------------------------------------------
-
-    const farmerId =
-      'F' +
-      Date.now().toString().slice(-8);
-
-    // ------------------------------------------------------
     // INSERT FARMER
+    // farmer_id (FRM00077 format) is generated from the auto-increment
+    // id, so it is unique and always follows the same pattern.
     // ------------------------------------------------------
 
-    const [result] = await pool.query(
-      `
-      INSERT INTO farmers (
-        farmer_id,
-        full_name,
-        nic_number,
-        phone_number,
-        password_hash,
-        district,
-        status
-      )
+    const connection = await pool.getConnection();
 
-      VALUES (?, ?, ?, ?, ?, ?, 'pending')
-      `,
-      [
-        farmerId,
-        full_name.trim(),
-        nic_number.trim(),
-        phone_number.trim(),
-        passwordHash,
-        district || null,
-      ]
-    );
+    let result;
+    let farmerId;
+
+    try {
+      await connection.beginTransaction();
+
+      [result] = await connection.query(
+        `
+        INSERT INTO farmers (
+          full_name,
+          nic_number,
+          phone_number,
+          password_hash,
+          district,
+          status
+        )
+
+        VALUES (?, ?, ?, ?, ?, 'pending')
+        `,
+        [
+          full_name.trim(),
+          nic_number.trim(),
+          phone_number.trim(),
+          passwordHash,
+          district || null,
+        ]
+      );
+
+      // FRM + 5 digit padded id  ->  FRM00077
+      farmerId =
+        'FRM' +
+        String(result.insertId).padStart(5, '0');
+
+      await connection.query(
+        `
+        UPDATE farmers
+        SET farmer_id = ?
+        WHERE id = ?
+        `,
+        [farmerId, result.insertId]
+      );
+
+      await connection.commit();
+    } catch (insertError) {
+      await connection.rollback();
+      throw insertError;
+    } finally {
+      connection.release();
+    }
 
     // ------------------------------------------------------
     // ADMIN NOTIFICATION
